@@ -417,7 +417,6 @@ final class CellGlass {
     }
 
     private static boolean arrangeDock(ViewGroup viewGroup) {
-        int i;
         float f;
         float f2;
         float f3;
@@ -436,71 +435,52 @@ final class CellGlass {
         float f12 = 0.0f;
         float f13 = 0.0f;
         int i2 = 0;
-        int i3 = 0;
+        int i = 0;
         boolean z = true;
-        int i4 = 0;
-        while (true) {
-            i = i3;
-            if (i4 >= viewGroup.getChildCount()) {
-                break;
-            }
+        for (int i4 = 0; i4 < viewGroup.getChildCount(); i4++) {
             View childAt = viewGroup.getChildAt(i4);
-            if (childAt.getVisibility() == 0 && childAt.getAlpha() > 0.0f && childAt.getWidth() > 0) {
-                if (childAt.getHeight() <= 0) {
-                    i3 = i;
-                } else {
-                    i++;
-                    float[] fArr = TRAY_OFF;
-                    fArr[0] = childAt.getLeft();
-                    fArr[1] = childAt.getTop();
-                    TextView iconIn = iconIn(childAt, 0, fArr);
-                    if (iconIn != null && shape(iconIn)) {
-                        left = fArr[0] + RECT.left;
-                        top = fArr[1] + RECT.top;
-                        left2 = fArr[0] + RECT.right;
-                        height = fArr[1] + RECT.bottom;
-                        if (RECT.width() > f12) {
-                            f12 = RECT.width();
-                            f13 = RECT_CORNER[0];
-                        }
-                        if (i2 < MAX_DOCK && DockLayout.canPlace(iconIn)) {
-                            D_ICON[i2] = iconIn;
-                            D_X[i2] = (RECT.width() / 2.0f) + left;
-                            D_Y[i2] = (RECT.height() / 2.0f) + top;
-                            D_SIZE[i2] = RECT.width();
-                            D_PX[i2] = RECT.centerX();
-                            D_PY[i2] = RECT.centerY();
-                            D_CORNER[i2] = RECT_CORNER[0];
-                            i2++;
-                        } else {
-                            z = TRACE;
-                        }
-                    } else {
-                        z = TRACE;
-                        float min = Math.min(childAt.getWidth(), childAt.getHeight()) * 0.08f;
-                        left = childAt.getLeft() + min;
-                        top = childAt.getTop() + min;
-                        left2 = (childAt.getLeft() + childAt.getWidth()) - min;
-                        height = (childAt.getHeight() + childAt.getTop()) - min;
-                    }
-                    if (left < f8) {
-                        f8 = left;
-                    }
-                    if (top < f9) {
-                        f9 = top;
-                    }
-                    if (left2 > f10) {
-                        f10 = left2;
-                    }
-                    if (height > f11) {
-                        i3 = i;
-                        f11 = height;
-                    }
-                }
-                i4++;
+            if (childAt.getVisibility() != View.VISIBLE || childAt.getAlpha() <= 0.0f
+                    || childAt.getWidth() <= 0 || childAt.getHeight() <= 0) {
+                continue;
             }
-            i3 = i;
-            i4++;
+            i++;
+            float[] fArr = TRAY_OFF;
+            fArr[0] = childAt.getLeft();
+            fArr[1] = childAt.getTop();
+            TextView iconIn = iconIn(childAt, 0, fArr);
+            if (iconIn != null && shape(iconIn)) {
+                left = fArr[0] + RECT.left;
+                top = fArr[1] + RECT.top;
+                left2 = fArr[0] + RECT.right;
+                height = fArr[1] + RECT.bottom;
+                if (RECT.width() > f12) {
+                    f12 = RECT.width();
+                    f13 = RECT_CORNER[0];
+                }
+                if (i2 < MAX_DOCK && DockLayout.canPlace(iconIn)) {
+                    D_ICON[i2] = iconIn;
+                    D_X[i2] = (RECT.width() / 2.0f) + left;
+                    D_Y[i2] = (RECT.height() / 2.0f) + top;
+                    D_SIZE[i2] = RECT.width();
+                    D_PX[i2] = RECT.centerX();
+                    D_PY[i2] = RECT.centerY();
+                    D_CORNER[i2] = RECT_CORNER[0];
+                    i2++;
+                } else {
+                    z = false;
+                }
+            } else {
+                z = false;
+                float min = Math.min(childAt.getWidth(), childAt.getHeight()) * 0.08f;
+                left = childAt.getLeft() + min;
+                top = childAt.getTop() + min;
+                left2 = (childAt.getLeft() + childAt.getWidth()) - min;
+                height = (childAt.getHeight() + childAt.getTop()) - min;
+            }
+            if (left < f8) f8 = left;
+            if (top < f9) f9 = top;
+            if (left2 > f10) f10 = left2;
+            if (height > f11) f11 = height;
         }
         if (i == 0 || f10 <= f8 || f11 <= f9) {
             DockLayout.clear();

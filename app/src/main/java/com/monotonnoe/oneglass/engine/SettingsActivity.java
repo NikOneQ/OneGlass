@@ -969,14 +969,11 @@ public final class SettingsActivity extends Activity {
             ImageDecoder.Source createSource = ImageDecoder.createSource(getContentResolver(), uri);
             onHeaderDecodedListener = SettingsActivity$$Lambda$38.instance;
             Bitmap decodeBitmap = ImageDecoder.decodeBitmap(createSource, onHeaderDecodedListener);
-            FileOutputStream fileOutputStream = new FileOutputStream(file);
-            try {
+            try (FileOutputStream fileOutputStream = new FileOutputStream(file)) {
                 decodeBitmap.compress(Bitmap.CompressFormat.JPEG, 92, fileOutputStream);
-                fileOutputStream.close();
-                decodeBitmap.recycle();
-                return file.renameTo(pictureFile());
-            } finally {
             }
+            decodeBitmap.recycle();
+            return file.renameTo(pictureFile());
         } catch (Throwable th) {
             file.delete();
             return false;
@@ -1000,16 +997,9 @@ public final class SettingsActivity extends Activity {
         for (int i = PERCENT; i < this.glass.length; i++) {
             properties.setProperty(Settings.GLASS_KEYS[i], "" + this.glass[i]);
         }
-        try {
-            OutputStream openOutputStream = getContentResolver().openOutputStream(uri, "wt");
-            try {
-                properties.store(openOutputStream, "Blur Icons 8.71");
-                transferStatus(getString(R.string.transfer_exported));
-                if (openOutputStream != null) {
-                    openOutputStream.close();
-                }
-            } finally {
-            }
+        try (OutputStream openOutputStream = getContentResolver().openOutputStream(uri, "wt")) {
+            properties.store(openOutputStream, "OneGlass " + Config.VERSION);
+            transferStatus(getString(R.string.transfer_exported));
         } catch (Throwable th) {
             transferStatus(getString(R.string.transfer_failed, new Object[]{String.valueOf(th.getMessage())}));
         }
@@ -1023,12 +1013,10 @@ public final class SettingsActivity extends Activity {
         Boolean bool;
         Properties properties = new Properties();
         try {
-            InputStream openInputStream = getContentResolver().openInputStream(uri);
-            try {
+            try (InputStream openInputStream = getContentResolver().openInputStream(uri)) {
                 properties.load(openInputStream);
-                if (openInputStream != null) {
-                    openInputStream.close();
-                }
+            }
+            {
                 int i5 = this.opacity;
                 int i6 = this.style;
                 int i7 = this.tintColor;
@@ -1075,7 +1063,7 @@ public final class SettingsActivity extends Activity {
                     this.style = i3;
                     this.tintColor = i4;
                     this.glass = iArr;
-                    this.glass[44] = PERCENT;
+                    this.glass[Settings.LOAD_READOUT] = 0;
                     if (bool != null) {
                         this.prefs.edit().putBoolean("white_foreground", bool.booleanValue()).apply();
                     }
@@ -1085,7 +1073,6 @@ public final class SettingsActivity extends Activity {
                 } catch (Throwable th) {
                     transferStatus(getString(R.string.transfer_failed, new Object[]{String.valueOf(th.getMessage())}));
                 }
-            } finally {
             }
         } catch (Throwable th2) {
             transferStatus(getString(R.string.transfer_failed, new Object[]{String.valueOf(th2.getMessage())}));

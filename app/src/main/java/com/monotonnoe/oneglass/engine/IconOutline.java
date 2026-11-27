@@ -142,11 +142,8 @@ final class IconOutline {
         IconOutline iconOutline = typical;
         if (file != null && iconOutline != null) {
             try {
-                FileOutputStream fileOutputStream = new FileOutputStream(file);
-                try {
+                try (FileOutputStream fileOutputStream = new FileOutputStream(file)) {
                     fileOutputStream.write((iconOutline.left + "," + iconOutline.top + "," + iconOutline.right + "," + iconOutline.bottom + "," + iconOutline.corner).getBytes("UTF-8"));
-                    fileOutputStream.close();
-                } finally {
                 }
             } catch (Throwable th) {
                 XLog.e("icon outline: save", th);
