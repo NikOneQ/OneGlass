@@ -337,16 +337,16 @@ public final class SettingsActivity extends Activity {
                 z = false;
             } else if (!string.startsWith("[8.71]")) {
                 z = true;
-                i = 2130837520;
+                i = R.string.status_restart;
             } else if (this.style == 1) {
                 i = R.string.status_active_blur;
                 z = false;
             } else if (string.contains("off, plain blur") || string.contains("BUT")) {
                 z = false;
-                i = 2130837519;
+                i = R.string.status_blur_only;
             } else {
                 z = false;
-                i = 2130837517;
+                i = R.string.status_active;
             }
             this.statusHome.setText(i);
             this.statusHome.setTextColor(z ? this.ui.red : this.ui.secondaryLabel);
@@ -360,12 +360,12 @@ public final class SettingsActivity extends Activity {
             if (str == null || str.isEmpty()) {
                 i2 = R.string.status_not_running;
             } else if (!z2) {
-                i2 = 2130837517;
+                i2 = R.string.status_active;
             }
             textView.setText(i2);
             this.statusLock.setTextColor(z2 ? this.ui.red : this.ui.secondaryLabel);
             if (this.statusFooter != null) {
-                this.statusFooter.setText(i == 2130837519 ? getString(R.string.status_hint_picture) + "\n\n" + getString(R.string.status_hint) : getString(R.string.status_hint));
+                this.statusFooter.setText(i == R.string.status_blur_only ? getString(R.string.status_hint_picture) + "\n\n" + getString(R.string.status_hint) : getString(R.string.status_hint));
             }
         }
     }
@@ -384,11 +384,11 @@ public final class SettingsActivity extends Activity {
                 i = R.string.status_not_running;
                 z = false;
             } else if (!str.startsWith("[8.71]")) {
-                i = 2130837520;
+                i = R.string.status_restart;
             } else if (str.contains("buttons: not drawn yet")) {
                 z = false;
             } else if (str.contains("the font has no SF Symbols")) {
-                i = 2130837696;
+                i = R.string.lock_symbols_state_missing;
             } else if (str.contains(", no SF Pro")) {
                 i = R.string.lock_symbols_state_none;
                 z = false;
