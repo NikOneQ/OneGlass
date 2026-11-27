@@ -199,5 +199,4 @@
         <item>com.android.systemui</item>
         <item>com.samsung.android.biometrics.app.setting</item>
     </string-array>
-    <string name="page_dock_grid">Dock and iOS 27 grid</string>
 </resources>

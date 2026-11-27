@@ -195,5 +195,4 @@
     <string name="transfer_exported">Экспортировано.</string>
     <string name="transfer_imported">Импортировано значений: %1$d.</string>
     <string name="transfer_failed">Ошибка: %1$s</string>
-    <string name="page_dock_grid">Док и сетка iOS 27</string>
 </resources>

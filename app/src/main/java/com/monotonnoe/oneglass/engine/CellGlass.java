@@ -1,7 +1,5 @@
 package com.monotonnoe.oneglass.engine;
 
-import com.monotonnoe.oneglass.R;
-
 import android.appwidget.AppWidgetHostView;
 import android.content.res.Resources;
 import android.graphics.Canvas;

@@ -292,12 +292,6 @@ public final class SettingsActivity extends Activity {
         lockValue = lock.value;
         updateMainValues();
 
-        // OneGlass: the iOS 27 dock platter (Figma) and the iOS grid live on their own screen
-        s = rows.section(c, null, null);
-        rows.navRow(s.card, 0xFF34C759, Rows.GLYPH_HOME, getString(R.string.page_dock_grid),
-                null, () -> startActivity(new android.content.Intent(this,
-                        com.monotonnoe.oneglass.ui.SettingsActivity.class)));
-
         s = rows.section(c, null, null);
         rows.navRow(s.card, 0xFF8E8E93, Rows.GLYPH_SLIDERS, getString(R.string.page_advanced),
                 null, () -> open(PAGE_ADVANCED));

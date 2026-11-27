@@ -1,7 +1,5 @@
 package com.monotonnoe.oneglass.engine;
 
-import com.monotonnoe.oneglass.R;
-
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Outline;
