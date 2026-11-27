@@ -6,14 +6,10 @@
     <string name="back">Back</string>
     <string name="on">On</string>
     <string name="off">Off</string>
-
-    <!-- Pages -->
     <string name="page_home">Home Screen</string>
     <string name="page_lock">Lock Screen</string>
     <string name="page_advanced">Advanced</string>
     <string name="page_backup">Backup</string>
-
-    <!-- Status -->
     <string name="status">Status</string>
     <string name="status_home">Home Screen</string>
     <string name="status_lock">Lock Screen</string>
@@ -24,8 +20,6 @@
     <string name="status_not_running">Not running</string>
     <string name="status_hint">Enable OneGlass in LSPosed for One UI Home and System UI. After installing or updating, restart the Home screen (Settings › Apps › One UI Home › Force stop); the lock screen needs a restart of the phone.</string>
     <string name="status_hint_picture">The wallpaper is live or cannot be read, so the Home screen uses a plain blur. Choose a picture for the glass on the Home Screen page.</string>
-
-    <!-- Home Screen: preview -->
     <string name="preview_description">Preview of the Home screen with the glass as it is set</string>
     <string name="preview_folder">Folder</string>
     <string name="preview_search">Search</string>
@@ -33,8 +27,6 @@
     <string name="preview_widget_sunny">Sunny</string>
     <string name="tinted">Clear or tinted</string>
     <string name="tinted_hint">Clear is more transparent. Tinted adds a tone behind the glass for more contrast with what is under it.</string>
-
-    <!-- Home Screen: effect and colour -->
     <string name="style">Effect</string>
     <string name="style_hint">Liquid glass bends the wallpaper at the edges, as on iOS 26. It needs a picture wallpaper, or a picture chosen below; otherwise the blur is used.</string>
     <string name="style_liquid">Liquid Glass</string>
@@ -46,8 +38,6 @@
     <string name="tint_value">Colour %1$s.</string>
     <string name="tint_color_hint">Colours the glass of icons, folders and widgets, as strongly as the tint above.</string>
     <string name="tint_invalid">That is not a colour: use #RRGGBB.</string>
-
-    <!-- Home Screen: glass -->
     <string name="group_glass">Glass</string>
     <string name="group_glass_hint">The preview follows as you drag; the Home screen changes when you let go.</string>
     <string name="glass_blur">Frost</string>
@@ -57,6 +47,12 @@
     <string name="group_where">Glass Under</string>
     <string name="glass_folders">Folders</string>
     <string name="glass_widgets">Widgets</string>
+    <string name="glass_dock">Dock</string>
+    <string name="glass_dock_sub">One glass platter, the dock\'s icons at iPhone\'s size and places</string>
+    <string name="dock_size">Dock Icon Size</string>
+    <string name="dock_size_auto">Auto</string>
+    <string name="dock_size_small">Small</string>
+    <string name="dock_size_large">Large</string>
     <string name="glass_search">Search Bar</string>
     <string name="glass_search_sub">Grey glass in the Apps screen</string>
     <string name="glass_drawer">Icons in the Apps Screen</string>
@@ -77,11 +73,14 @@
     <string name="gallery_hint">The photo widget settings apply to the Gallery and Google Photos widgets, and to Photo Tile.</string>
     <string name="group_motion">Light and Motion</string>
     <string name="glass_light">Highlight Follows Tilt</string>
+    <string name="glass_luminance">Adaptive Luminance</string>
     <string name="glass_condense">Condense Animation</string>
     <string name="glass_condense_sub">The lens swells, then settles, as the glass appears</string>
     <string name="group_icons">Icons</string>
     <string name="pack_peel">Remove Icon Packs\' Own Glass</string>
     <string name="pack_peel_sub">For glass icon packs: keeps only the symbol</string>
+    <string name="glyph_tint">White Symbols in Glass Colour</string>
+    <string name="glyph_tint_sub">For glass icon packs: white symbols take the glass\'s colour, as iOS\'s tinted icons</string>
     <string name="hide_badges">Hide Secure Folder Badges</string>
     <string name="icons_hint">Changing these restarts the Home screen.</string>
     <string name="picture">Picture for the Glass</string>
@@ -93,8 +92,6 @@
     <string name="picture_set">Chosen</string>
     <string name="picture_saving">Saving…</string>
     <string name="picture_failed">Could not read that picture.</string>
-
-    <!-- Lock Screen -->
     <string name="group_lock_notif">Notifications</string>
     <string name="lock_notif_glass">Glass Cards</string>
     <string name="lock_notif_bottom">At the Bottom</string>
@@ -123,10 +120,6 @@
     <string name="lock_icons_oneui">One UI\'s</string>
     <string name="lock_icons_own">The Apps\' Own</string>
     <string name="lock_icons_none_chosen">None</string>
-    <plurals name="lock_icons_chosen">
-        <item quantity="one">%1$d app</item>
-        <item quantity="other">%1$d apps</item>
-    </plurals>
     <string name="lock_icons_no_packs">No icon pack is installed: install one made for launchers (Nova, Lawnchair, ADW…).</string>
     <string name="lock_icons_default">Default (the pack\'s, else the app\'s own)</string>
     <string name="lock_icons_app_own">The app\'s own icon</string>
@@ -136,8 +129,6 @@
     <string name="group_fingerprint">Fingerprint</string>
     <string name="lock_hide_fp_icon">Hide the Fingerprint Icon</string>
     <string name="lock_hide_fp_icon_hint">Also add One UI\'s biometrics app to OneGlass\' scope in LSPosed.</string>
-
-    <!-- Advanced -->
     <string name="group_home">Home Screen Glass</string>
     <string name="lens_height">Refraction Edge Width</string>
     <string name="glass_saturation">Vibrancy</string>
@@ -178,25 +169,30 @@
     <string name="glass_reset_confirm">Reset the glass settings?</string>
     <string name="glass_reset_do">Reset</string>
     <string name="glass_reset_hint">Restores every glass setting of the Home screen and the lock screen. Your picture, fonts and notification icons stay.</string>
-
-    <!-- Values -->
     <string name="value_percent">%1$d%%</string>
     <string name="value_dp">%1$s dp</string>
     <string name="value_px">%1$d px</string>
     <string name="value_times">%1$s×</string>
     <string name="value_as_home">As Home Screen</string>
-
-    <!-- Backup -->
     <string name="transfer_export">Export Settings…</string>
     <string name="transfer_import">Import Settings…</string>
     <string name="transfer_hint">All settings in a small text file, to keep or to move to another phone. Importing applies at once.</string>
     <string name="transfer_exported">Exported.</string>
     <string name="transfer_imported">Imported %1$d values.</string>
     <string name="transfer_failed">Failed: %1$s</string>
-
-    <string-array name="xposed_scope">
-        <item>com.sec.android.app.launcher</item>
-        <item>com.android.systemui</item>
-        <item>com.samsung.android.biometrics.app.setting</item>
-    </string-array>
+    <string name="lock_buttons">Buttons</string>
+    <string name="lock_buttons_hint">The two buttons at the bottom can show SF Symbols from your SF Pro file (the module has none of Apple\'s). Without a file of their own they use the notifications\' font when it is SF Pro.</string>
+    <string name="lock_symbols_font">SF Pro for Symbols</string>
+    <string name="lock_left">Left Button</string>
+    <string name="lock_right">Right Button</string>
+    <string name="lock_symbol_auto">Automatic</string>
+    <string name="lock_symbol_app">App Icon</string>
+    <string name="lock_symbols_hint">Automatic: a symbol for the app or action set in One UI (Phone, Messages, Camera, Flashlight…), else its icon. The flashlight lights up with the torch.</string>
+    <string name="lock_symbols_no_font">Choose SF Pro in Buttons first: without it the buttons keep the app\'s icon.</string>
+    <string name="lock_symbols_missing">The chosen font has no SF Symbols: choose SF Pro (its file from Apple\'s SF Pro package) in Buttons.</string>
+    <string name="lock_buttons_state">On the Lock Screen</string>
+    <string name="lock_symbols_state_ok">SF Symbols</string>
+    <string name="lock_symbols_state_missing">No SF Symbols in the font</string>
+    <string name="lock_symbols_state_none">No SF Pro loaded</string>
+    <string name="lock_symbols_state_wait">Lock the screen once</string>
 </resources>

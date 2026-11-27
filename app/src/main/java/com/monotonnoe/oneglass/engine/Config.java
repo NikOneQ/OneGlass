@@ -11,7 +11,10 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "7.1";
+    static final String VERSION = "8.71";
+    /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
+    static int lockLeftSymbol;
+    static int lockRightSymbol;
 
     /**
      * Diagnostics in the LSPosed log: the lock screen's card traces, card and window geometry,
@@ -29,6 +32,14 @@ final class Config {
      */
     static boolean glassIcons = false;
     static boolean blur = true;
+    /** The dock's glass tray behind the Home screen dock icons. */
+    static boolean dockTray = true;
+    /** Dock size step (0 = One UI's). */
+    static int dockSize = 0;
+    static float dockTrayPad = 0.36f;
+    static float dockTrayEdge = 0.02f;
+    static int dockTrayTint = 10;
+    static float dockTrayGain = 1f;
     /** Also blur behind icons in the Apps screen (its own background already dims the wallpaper). */
     static boolean drawer = true;
 
@@ -53,6 +64,8 @@ final class Config {
     /** Frosted like iOS 26 icons: enough to soften the picture, not to erase the lens. */
     static float glassBlur = 0.03f;
     static float glassSaturation = 1.5f;
+    /** Brightness of the glass, 1 = as it is. */
+    static float glassLuminance = 1f;
     /** Liquid glass also under folder icons and app widgets on the Home screen. */
     static boolean glassFolders = true;
     static boolean glassWidgets = true;
@@ -128,6 +141,8 @@ final class Config {
     /** The lock screen clock as iOS 26's glass (LockGlass.IOS26), and in the chosen font. */
     static boolean clockIos26 = true;
     static boolean clockFont;
+    /** Glass icons: the symbol tinted (the tint colour) or left white. */
+    static boolean glyphTint = true;
     static int lockNotifShade = 15;
     static int lockNotifBlur = 6;
     static int lockNotifRim = 50;
@@ -196,6 +211,11 @@ final class Config {
         monoAlpha = number(p, "mono_alpha", monoAlpha);
         legacyGlass = bool(p, "legacy_glass", legacyGlass);
         legacyAlpha = number(p, "legacy_alpha", legacyAlpha);
+        dockTray = bool(p, "dock_tray", dockTray);
+        dockTrayPad = number(p, "dock_tray_pad", dockTrayPad);
+        dockTrayEdge = number(p, "dock_tray_edge", dockTrayEdge);
+        dockTrayTint = integer(p, "dock_tray_tint", dockTrayTint);
+        dockTrayGain = number(p, "dock_tray_gain", dockTrayGain);
         XLog.i("config loaded: " + signature());
     }
 

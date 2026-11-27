@@ -136,7 +136,7 @@ final class Page extends FrameLayout {
             FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.BOTTOM | Gravity.START);
-            bp.leftMargin = ui.px(12);
+            bp.setMarginStart(ui.px(12));
             bp.bottomMargin = ui.px(0);
             bar.addView(back, bp);
         }

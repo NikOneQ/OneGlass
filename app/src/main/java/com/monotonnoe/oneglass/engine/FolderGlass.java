@@ -35,6 +35,7 @@ final class FolderGlass extends Drawable implements Drawable.Callback {
     private static final int MAX_SEARCHES = 5;
     private static boolean reported;
 
+    private String traced = "";
     private final WeakReference<View> viewRef;
     private final Drawable original;
     private final LiquidGlass.Glass glass = new LiquidGlass.Glass();

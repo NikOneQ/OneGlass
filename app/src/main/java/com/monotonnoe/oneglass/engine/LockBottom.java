@@ -32,6 +32,8 @@ final class LockBottom {
 
     private static Class<?> expandable;
     private static Method actualHeight;
+    /** The field behind it, where there is no getter (newer System UI). */
+    private static java.lang.reflect.Field actualHeightField;
     /** The offset this class added to the stack's translation, to take off again. */
     private static float applied;
     private static float lastLogged = -1000f;
@@ -57,6 +59,16 @@ final class LockBottom {
                     actualHeight = k.getDeclaredMethod("getActualHeight");
                     actualHeight.setAccessible(true);
                 } catch (NoSuchMethodException ignored) {
+                }
+            }
+            if (actualHeight == null) {
+                for (Class<?> k = expandable; k != null && actualHeightField == null;
+                        k = k.getSuperclass()) {
+                    try {
+                        actualHeightField = k.getDeclaredField("mActualHeight");
+                        actualHeightField.setAccessible(true);
+                    } catch (NoSuchFieldException ignored) {
+                    }
                 }
             }
         } catch (Throwable t) {
@@ -1639,6 +1651,10 @@ final class LockBottom {
         int h = c.getHeight();
         try {
             Object a = actualHeight != null ? actualHeight.invoke(c) : null;
+            if (a == null && actualHeightField != null && expandable != null
+                    && expandable.isInstance(c)) {
+                a = actualHeightField.getInt(c);
+            }
             if (a instanceof Integer) h = (Integer) a;
         } catch (Throwable ignored) {
         }

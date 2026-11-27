@@ -1,64 +1,134 @@
 package com.monotonnoe.oneglass.engine;
 
+import android.content.res.Configuration;
+import android.graphics.PixelFormat;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.os.SystemClock;
 import android.graphics.BlendMode;
 import android.graphics.Canvas;
-import android.content.res.Configuration;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.os.Trace;
+import android.util.LruCache;
 import android.view.View;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
-
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import com.monotonnoe.oneglass.engine.LiquidGlass;
+import com.monotonnoe.oneglass.engine.SafeHook;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
-/**
- * Live wallpaper blur behind One UI Home app icons.
- *
- * <p>Samsung's {@code View#semSetBlurInfo} mode 0 (what OneUI LiveBlur uses) is backed by
- * {@code ViewRootImpl#createBackgroundBlurDrawable()}: a drawable whose RenderNode reports its
- * on-screen position to SurfaceFlinger as a blur region. Instead of giving the whole cell view a
- * blur background, the icon's compound drawable is wrapped so that this blur drawable is drawn
- * right under the icon bitmap, inside the same canvas. The blur therefore follows every launcher
- * animation of the icon (paging, bounce, folder and app transitions) for free.
- *
- * <p>The blur takes the outline of the icon itself, measured from its pixels
- * ({@link IconOutline}), so it sits exactly behind whatever shape the icon pack draws.
- *
- * <p>The compositor does not see view alpha, so a pre-draw pass mirrors the effective alpha and
- * visibility of each icon onto its blur region.
- */
 final class IconBlur {
-    private static final Map<View, Holder> HOLDERS = new WeakHashMap<>();
-    private static final Map<ViewTreeObserver, Boolean> OBSERVERS = new WeakHashMap<>();
-    private static final ViewTreeObserver.OnPreDrawListener SYNC = () -> {
-        syncAll();
-        return true;
-    };
-
-    private static Method getViewRootImpl;
+    private static final Comparator<Holder> BY_PAGE;
+    private static final Paint COLOR;
+    static final float GLYPH_BOTTOM_L = 0.81f;
+    static final float GLYPH_TINT_MIN_SAT = 0.12f;
+    static final float GLYPH_TOP_L = 0.93f;
+    private static final Paint HUE;
+    static final float ICON_ZOOM = 1.0f;
+    static final float IOS_GLYPH_GAIN = 1.55f;
+    private static final Handler MAIN;
+    private static final Object NONE;
+    private static final Map<View, Boolean> NO_PICTURE_DRAW;
+    private static final LruCache<String, Object> PEELS;
+    private static final ExecutorService PEEL_WORKER;
+    private static final Map<Class<?>, Boolean> PICTURE_HOOKS;
+    private static final Runnable REDRAW_TINTS;
+    private static final Set<String> SCOPES;
+    private static final ViewTreeObserver.OnPreDrawListener SYNC;
+    private static final ArrayList<Holder> SYNC_LIST;
+    private static final Paint TINT;
+    private static int backLines;
+    private static int bareLines;
+    private static boolean bareStackLogged;
+    private static boolean coloured;
+    private static int colouredFor;
     private static Method createBlur;
+    private static boolean folderLogged;
+    private static Method getViewRootImpl;
+    static int holdersGen;
+    private static String lastBare;
+    private static int listedGen;
+    private static int listedSize;
+    private static TextView pendingFolder;
+    private static Drawable pendingPicture;
+    private static boolean reflectionFailed;
+    private static Method setBlurColor;
     private static Method setBlurRadius;
     private static Method setCornerRadius;
-    private static Method setBlurColor;
     private static Method setPorterDuffMode;
-    private static boolean reflectionFailed;
+    private static boolean syncing;
+    private static volatile boolean tintBroken;
+    private static final Map<View, Holder> HOLDERS = new WeakHashMap();
+    private static final Map<ViewTreeObserver, Boolean> OBSERVERS = new WeakHashMap();
+
+    static {
+        ViewTreeObserver.OnPreDrawListener onPreDrawListener;
+        Comparator<Holder> comparator;
+        ThreadFactory threadFactory;
+        Runnable runnable;
+        onPreDrawListener = IconBlur$$Lambda$7.instance;
+        SYNC = onPreDrawListener;
+        PICTURE_HOOKS = new HashMap();
+        NO_PICTURE_DRAW = new WeakHashMap();
+        TINT = new Paint(1);
+        COLOR = new Paint(1);
+        HUE = new Paint(1);
+        COLOR.setBlendMode(BlendMode.COLOR);
+        HUE.setBlendMode(BlendMode.HUE);
+        colouredFor = -1;
+        SYNC_LIST = new ArrayList<>();
+        bareLines = 8;
+        lastBare = "";
+        backLines = 4;
+        comparator = IconBlur$$Lambda$8.instance;
+        BY_PAGE = comparator;
+        listedSize = -1;
+        listedGen = -1;
+        threadFactory = IconBlur$$Lambda$9.instance;
+        PEEL_WORKER = Executors.newSingleThreadExecutor(threadFactory);
+        MAIN = new Handler(Looper.getMainLooper());
+        NONE = new Object();
+        SCOPES = Collections.synchronizedSet(new HashSet());
+        PEELS = new LruCache<>(64);
+        runnable = IconBlur$$Lambda$10.instance;
+        REDRAW_TINTS = runnable;
+    }
+
+    static /* synthetic */ boolean lam$static$0() {
+        syncAll();
+        return true;
+    }
 
     private IconBlur() {
     }
 
-    /** Wraps the drawable a launcher icon view is about to show as its compound drawable. */
     static Drawable wrap(TextView view, Drawable icon) {
         if (icon == null) return icon;
         if (icon instanceof Wrapper) {
@@ -95,56 +165,119 @@ final class IconBlur {
         return w;
     }
 
-    private static boolean folderLogged;
-
-    /**
-     * The glass under a folder icon on the Home screen, as under the icons beside it: drawn
-     * before the folder icon draws itself, under its top drawable (the folder's own frosted
-     * square and its small icons stay on top; a folder icon is not wrapped, its drawable is
-     * the launcher's).
-     */
-    static void drawFolderIconGlass(TextView v, Canvas canvas) {
-        Drawable[] d = v.getCompoundDrawables();
-        Drawable top = d.length > 1 ? d[1] : null;
-        if (!folderLogged) {
-            folderLogged = true;
-            XLog.i("folder icon " + v.getClass().getName() + " " + v.getWidth() + "x"
-                    + v.getHeight() + ": top " + (top == null ? "none"
-                    : top.getClass().getName() + " " + top.getBounds()) + ", background "
-                    + (v.getBackground() == null ? "none" : v.getBackground().getClass()
-                    .getName()));
-        }
-        if (top == null || top.getBounds().isEmpty()) return;
-        Holder h = HOLDERS.get(v);
-        if (h == null) {
-            h = new Holder(v);
-            HOLDERS.put(v, h);
-            holdersGen++;
-            v.addOnAttachStateChangeListener(h);
-            if (v.isAttachedToWindow()) h.onViewAttachedToWindow(v);
-        }
-        // Not measured: a folder's outline is not an app icon's, and measuring it would make
-        // it the outline the folder glass (CellGlass) takes for the pack's app icons.
-        IconOutline outline = null;
-        // Where TextView draws its top drawable: centred across, under the top padding.
-        Rect b = top.getBounds();
-        float hspace = v.getWidth() - v.getCompoundPaddingLeft() - v.getCompoundPaddingRight();
-        float x = v.getScrollX() + v.getCompoundPaddingLeft() + (hspace - b.width()) / 2f;
-        float y = v.getScrollY() + v.getPaddingTop();
-        int save = canvas.save();
-        canvas.translate(x, y);
-        try {
-            h.drawBlur(canvas, b, outline);
-        } finally {
-            canvas.restoreToCount(save);
+    static void drawFolderIconGlass(TextView textView, Canvas canvas) {
+        if (Config.glassFolders) {
+            Drawable[] compoundDrawables = textView.getCompoundDrawables();
+            Drawable drawable = compoundDrawables.length > 1 ? compoundDrawables[1] : null;
+            if (!folderLogged) {
+                folderLogged = true;
+                XLog.i("folder icon " + textView.getClass().getName() + " " + textView.getWidth() + "x" + textView.getHeight() + ": top " + (drawable == null ? "none" : drawable.getClass().getName() + " " + drawable.getBounds()) + ", background " + (textView.getBackground() == null ? "none" : textView.getBackground().getClass().getName()) + "; its glass drawn under its picture's own draw");
+            }
+            Holder holder = HOLDERS.get(textView);
+            if (drawable == null || drawable.getBounds().isEmpty() || standIn(drawable)) {
+                if (holder != null && holder.glass != null) {
+                    holder.glass.markBare();
+                }
+                pendingFolder = null;
+                pendingPicture = null;
+                return;
+            }
+            if (holder == null) {
+                holder = new Holder(textView);
+                HOLDERS.put(textView, holder);
+                holdersGen++;
+                textView.addOnAttachStateChangeListener(holder);
+                if (textView.isAttachedToWindow()) {
+                    holder.onViewAttachedToWindow(textView);
+                }
+            }
+            holder.folderIcon = true;
+            if (!NO_PICTURE_DRAW.containsKey(textView) && hookPictureDraw(drawable.getClass())) {
+                pendingFolder = textView;
+                pendingPicture = drawable;
+                return;
+            }
+            Rect bounds = drawable.getBounds();
+            float width = ((((textView.getWidth() - textView.getCompoundPaddingLeft()) - textView.getCompoundPaddingRight()) - bounds.width()) / 2.0f) + textView.getScrollX() + textView.getCompoundPaddingLeft();
+            float scrollY = textView.getScrollY() + textView.getPaddingTop();
+            int save = canvas.save();
+            try {
+                float[] pendingPlace = DockLayout.pendingPlace(textView);
+                if (pendingPlace != null) {
+                    canvas.translate(pendingPlace[0], pendingPlace[1]);
+                    canvas.scale(pendingPlace[2], pendingPlace[2], pendingPlace[3], pendingPlace[4]);
+                }
+                canvas.translate(width, scrollY);
+                holder.drawBlur(canvas, bounds, IconOutline.typical(textView.getContext()));
+            } finally {
+                canvas.restoreToCount(save);
+            }
         }
     }
 
-    /**
-     * Redraws every icon so a new setting shows immediately. The peeled glyphs stay: they
-     * depend only on the icon (no setting nor picture changes them), and dropping them
-     * showed every pack icon with its own glass until it was peeled again.
-     */
+    private static boolean hookPictureDraw(Class<?> cls) {
+        boolean z;
+        SafeHook.Body body;
+        Boolean bool = PICTURE_HOOKS.get(cls);
+        if (bool != null) {
+            return bool.booleanValue();
+        }
+        for (Class<?> cls2 = cls; cls2 != null && cls2 != Drawable.class; cls2 = cls2.getSuperclass()) {
+            try {
+                if (Modifier.isAbstract(cls2.getDeclaredMethod("draw", Canvas.class).getModifiers())) {
+                    z = false;
+                } else if (PICTURE_HOOKS.containsKey(cls2) && PICTURE_HOOKS.get(cls2).booleanValue()) {
+                    z = true;
+                } else {
+                    try {
+                        body = IconBlur$$Lambda$1.instance;
+                        XposedBridge.hookAllMethods(cls2, "draw", SafeHook.before("folder picture draw", body));
+                        PICTURE_HOOKS.put(cls2, Boolean.TRUE);
+                        XLog.i("folder glass: drawn under " + cls2.getName() + "#draw (" + cls.getName() + ")");
+                        z = true;
+                    } catch (Throwable th) {
+                        XLog.e("folder picture draw hook", th);
+                        z = false;
+                    }
+                }
+                PICTURE_HOOKS.put(cls, Boolean.valueOf(z));
+                return z;
+            } catch (NoSuchMethodException e) {
+            }
+        }
+        z = false;
+        PICTURE_HOOKS.put(cls, Boolean.valueOf(z));
+        return z;
+    }
+
+    public static void beforePictureDraw(XC_MethodHook.MethodHookParam methodHookParam) {
+        TextView textView = pendingFolder;
+        if (textView != null && methodHookParam.thisObject == pendingPicture && methodHookParam.args.length == 1 && (methodHookParam.args[0] instanceof Canvas)) {
+            pendingFolder = null;
+            pendingPicture = null;
+            Holder holder = HOLDERS.get(textView);
+            if (holder != null) {
+                holder.drawBlur((Canvas) methodHookParam.args[0], ((Drawable) methodHookParam.thisObject).getBounds(), IconOutline.typical(textView.getContext()));
+            }
+        }
+    }
+
+    public static void folderDrawn(Object obj) {
+        if (obj == pendingFolder) {
+            pendingFolder = null;
+            pendingPicture = null;
+            if (obj instanceof View) {
+                NO_PICTURE_DRAW.put((View) obj, Boolean.TRUE);
+                XLog.i("folder glass: the folder's picture is not drawn in its onDraw, placed as before");
+                ((View) obj).postInvalidateOnAnimation();
+            }
+        }
+    }
+
+    private static boolean standIn(Drawable drawable) {
+        return (drawable instanceof ColorDrawable) && (((ColorDrawable) drawable).getColor() >>> 24) == 0;
+    }
+
     static void onSettingsChanged() {
         ArrayList<Holder> list;
         synchronized (HOLDERS) {
@@ -158,7 +291,6 @@ final class IconBlur {
         }
     }
 
-    /** Redraws every icon with glass, nothing else changed (the theme switched). */
     static void redrawAll() {
         ArrayList<Holder> list;
         synchronized (HOLDERS) {
@@ -170,7 +302,6 @@ final class IconBlur {
         }
     }
 
-    /** Pack peel was switched off: the glyphs are no longer drawn, their bitmaps can go. */
     static void onPeelOff() {
         PEELS.evictAll();
         ArrayList<Holder> list;
@@ -182,35 +313,47 @@ final class IconBlur {
         }
     }
 
-    /**
-     * The wallpaper moved under the icons: a frame is asked for, and its pre-draw pass records
-     * again the glasses that are on screen (each sees the mapping changed). Off-screen glass,
-     * the Apps screen's included, waits until it is shown.
-     */
     static void onWallpaperMoved() {
-        // The launcher may set the offsets from a worker thread: views only on the main one.
-        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
-            MAIN.post(IconBlur::onWallpaperMoved);
+        TextView textView;
+        Runnable runnable;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            Handler handler = MAIN;
+            runnable = IconBlur$$Lambda$2.instance;
+            handler.post(runnable);
             return;
         }
-        View any = null;
         synchronized (HOLDERS) {
-            for (Holder h : HOLDERS.values()) {
-                TextView v = h.viewRef.get();
-                if (v != null && v.isAttachedToWindow()) {
-                    any = v;
+            Iterator<Holder> it = HOLDERS.values().iterator();
+            while (true) {
+                if (!it.hasNext()) {
+                    textView = null;
+                    break;
+                }
+                textView = it.next().viewRef.get();
+                if (textView != null && textView.isAttachedToWindow()) {
                     break;
                 }
             }
         }
-        if (any != null) LiquidGlass.scheduleFrame(any);
+        if (textView != null) {
+            LiquidGlass.scheduleFrame(textView);
+        }
     }
 
-    /**
-     * The tone the glass gets, as straight ARGB for the lens pass: light or dark with the
-     * theme at {@code alpha}. 0 when there is none, or when a colour was chosen (that tint,
-     * with its hue pass, is painted over the glass as before).
-     */
+    static boolean isWhiteVeil(int i) {
+        return i != 0 && (i & 16777215) == 16777215;
+    }
+
+    static boolean iosUncoloured() {
+        int i = Settings.tintColor;
+        return i == 0 || !isColoured(i);
+    }
+
+    static boolean iosClear(View view) {
+        int i = Settings.tintColor;
+        return (i == 0 || !isColoured(i)) && (view.getResources().getConfiguration().uiMode & 48) != 32;
+    }
+
     static int autoTint(View v, int alpha) {
         if (alpha <= 0 || Settings.tintColor != 0) return 0;
         boolean night = (v.getResources().getConfiguration().uiMode
@@ -218,68 +361,79 @@ final class IconBlur {
         return (Math.min(255, alpha) << 24) | (night ? 0x101010 : 0xFFFFFF);
     }
 
-    private static final Paint TINT = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    private static final Paint HUE = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    static {
-        HUE.setBlendMode(BlendMode.HUE);
+    static int colorAlpha(int i) {
+        return Math.min(255, i * 3);
     }
 
-    /**
-     * "Background opacity": a tone over the blur or glass, in its outline. The automatic tone is
-     * light or dark with the system theme (as F1Live widgets do); a chosen colour also turns the
-     * glass to its hue first, as AndroidLiquidGlass tints do. Shared by icons, folders, widgets.
-     */
-    static void drawTint(Canvas canvas, View v, RectF rect, float corner) {
-        drawTint(canvas, v, rect, corner, Settings.backgroundAlpha);
-    }
-
-    /** As above, with its own tint alpha (the Apps screen, folder panels). */
-    static void drawTint(Canvas canvas, View v, RectF rect, float corner, int alpha) {
-        if (alpha <= 0) return;
-        int color = Settings.tintColor & 0xFFFFFF;
-        if (Settings.tintColor == 0) {
-            boolean night = (v.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            color = night ? 0x101010 : 0xFFFFFF;
-        } else {
-            HUE.setColor((Math.min(255, alpha * 2) << 24) | color);
-            canvas.drawRoundRect(rect, corner, corner, HUE);
+    static boolean isColoured(int i) {
+        int i2 = 16777215 & i;
+        if (i2 == colouredFor) {
+            return coloured;
         }
-        TINT.setColor((alpha << 24) | color);
-        canvas.drawRoundRect(rect, corner, corner, TINT);
+        int i3 = (i2 >> 16) & 255;
+        int i4 = (i2 >> 8) & 255;
+        int i5 = i2 & 255;
+        int max = Math.max(i3, Math.max(i4, i5));
+        int min = Math.min(i3, Math.min(i4, i5));
+        float f = (max + min) / 510.0f;
+        float f2 = (max - min) / 255.0f;
+        coloured = (f2 > 0.0f ? f2 / (ICON_ZOOM - Math.abs((2.0f * f) - ICON_ZOOM)) : 0.0f) >= GLYPH_TINT_MIN_SAT;
+        colouredFor = i2;
+        return coloured;
     }
 
-    /** As above, in an outline of its own (widgets): the path filled, no clip. */
-    static void drawTint(Canvas canvas, View v, android.graphics.Path path, int alpha) {
-        if (alpha <= 0) return;
-        int color = Settings.tintColor & 0xFFFFFF;
-        if (Settings.tintColor == 0) {
-            boolean night = (v.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            color = night ? 0x101010 : 0xFFFFFF;
-        } else {
-            HUE.setColor((Math.min(255, alpha * 2) << 24) | color);
-            canvas.drawPath(path, HUE);
+    static void drawTint(Canvas canvas, View view, RectF rectF, float f) {
+        drawTint(canvas, view, rectF, f, Settings.backgroundAlpha);
+    }
+
+    static void drawTint(Canvas canvas, View view, RectF rectF, float f, int i) {
+        int i2 = 16777215;
+        if (i > 0) {
+            int i3 = Settings.tintColor;
+            if (i3 != 0 && isColoured(i3)) {
+                COLOR.setColor((16777215 & i3) | (colorAlpha(i) << 24));
+                canvas.drawRoundRect(rectF, f, f, COLOR);
+                return;
+            }
+            int i4 = i3 & 16777215;
+            if (i3 == 0) {
+                if ((view.getResources().getConfiguration().uiMode & 48) == 32) {
+                    i2 = 1052688;
+                }
+            } else {
+                HUE.setColor((Math.min(255, i * 2) << 24) | i4);
+                canvas.drawRoundRect(rectF, f, f, HUE);
+                i2 = i4;
+            }
+            TINT.setColor(i2 | (i << 24));
+            canvas.drawRoundRect(rectF, f, f, TINT);
         }
-        TINT.setColor((alpha << 24) | color);
-        canvas.drawPath(path, TINT);
     }
 
-    /** Reused every frame, so the pre-draw pass allocates nothing. Main thread. */
-    private static final ArrayList<Holder> SYNC_LIST = new ArrayList<>();
+    static void drawTint(Canvas canvas, View view, Path path, int i) {
+        int i2 = 16777215;
+        if (i > 0) {
+            int i3 = Settings.tintColor;
+            if (i3 != 0 && isColoured(i3)) {
+                COLOR.setColor((16777215 & i3) | (colorAlpha(i) << 24));
+                canvas.drawPath(path, COLOR);
+                return;
+            }
+            int i4 = i3 & 16777215;
+            if (i3 == 0) {
+                if ((view.getResources().getConfiguration().uiMode & 48) == 32) {
+                    i2 = 1052688;
+                }
+            } else {
+                HUE.setColor((Math.min(255, i * 2) << 24) | i4);
+                canvas.drawPath(path, HUE);
+                i2 = i4;
+            }
+            TINT.setColor(i2 | (i << 24));
+            canvas.drawPath(path, TINT);
+        }
+    }
 
-    /** Lines left for the log about icons drawn without their glass (it stays short). */
-    private static int bareLines = 8;
-    private static boolean bareStackLogged;
-    private static String lastBare = "";
-
-    /**
-     * Logs, a few times per launch, an in-scope icon drawn without its glass: why, how long
-     * after the Home screen came back, and for a software canvas who drew it and which view
-     * holds a software layer, if any.
-     */
     static void noteBare(View v, Canvas canvas, String why) {
         if (!Config.DEBUG || bareLines <= 0 || why.equals(lastBare)) return;
         lastBare = why;
@@ -315,9 +469,6 @@ final class IconBlur {
         XLog.debug(b.toString());
     }
 
-    private static int backLines = 4;
-
-    /** Logs, a few times, the glass coming back after frames without it. */
     static void noteGlassBack(View v, long bareMs) {
         if (!Config.DEBUG || backLines <= 0) return;
         backLines--;
@@ -327,12 +478,6 @@ final class IconBlur {
                 + " (" + v.getClass().getSimpleName() + ")");
     }
 
-    private static boolean syncing;
-
-    /**
-     * The pager scrolled inside the draw (a fling, see {@link PagerScroll}): the glass is
-     * synced again now, in this frame, for where the icons are drawn. Main thread.
-     */
     static void onPagerScrolled() {
         if (syncing || android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return;
         syncing = true;
@@ -359,26 +504,9 @@ final class IconBlur {
         }
     }
 
-    /**
-     * Icons of one page together: their records share the lens shader's content, tint and
-     * geometry, set only when they differ from the record before (the Home and Apps screens
-     * both visible as one slides over the other would otherwise set them on every record).
-     */
-    private static final java.util.Comparator<Holder> BY_PAGE = (a, b) -> {
-        View pa = a.anchor != null ? a.anchor.get() : null;
-        View pb = b.anchor != null ? b.anchor.get() : null;
-        return Integer.compare(System.identityHashCode(pa), System.identityHashCode(pb));
-    };
-
-    /**
-     * Bumped when a holder is added or finds its page: the sorted list of holders is built
-     * again only then (or when the map lost a collected view), not on every pass. Building
-     * and sorting several hundred holders a pass, with the arrays that takes, was a good
-     * part of the pass's time whether anything moved or not.
-     */
-    static int holdersGen;
-    private static int listedSize = -1;
-    private static int listedGen = -1;
+    static /* synthetic */ int lam$static$2(Holder holder, Holder holder2) {
+        return Integer.compare(System.identityHashCode(holder.anchor != null ? holder.anchor.get() : null), System.identityHashCode(holder2.anchor != null ? holder2.anchor.get() : null));
+    }
 
     private static void syncAllTimed() {
         LiquidGlass.nextFrame();
@@ -408,18 +536,28 @@ final class IconBlur {
         }
     }
 
-    /** The Apps screen's own lens and saturation, or the Home screen's (the settings). */
-    static void drawerLens(LiquidGlass.Glass g, boolean drawer) {
-        g.lensHeight = drawer ? Config.drawerLensHeight : -1f;
-        g.lensAmount = drawer ? Config.drawerLensAmount : -1f;
-        g.saturation = drawer ? Config.drawerSaturation : -1f;
-        // What is behind seen as it is in the middle: only the edge band bends it (6.89
-        // magnified the whole icon 1.05x, as measured on iOS 27; asked away).
-        g.zoom = drawer ? 1f : ICON_ZOOM;
+    static void drawerLens(LiquidGlass.Glass glass, boolean z) {
+        homeLens(glass, z, false);
     }
 
-    /** The whole icon's magnification: none, the middle of the glass is flat. */
-    static final float ICON_ZOOM = 1f;
+    static void homeLens(LiquidGlass.Glass glass, boolean z, boolean z2) {
+        float f;
+        glass.iosLook = !z;
+        glass.lensK = z2 ? 1.73f : 0.0f;
+        float f2 = z2 ? 0.098f : 0.166f;
+        float f3 = z2 ? 0.309f : 0.714f;
+        glass.lensHeight = z ? Config.drawerLensHeight : Math.min(0.5f, (f2 * Config.lensHeight) / 0.09f);
+        glass.lensAmount = z ? Config.drawerLensAmount : (Config.lensAmount * f3) / 0.46f;
+        if (z) {
+            f = Config.drawerSaturation;
+        } else {
+            f = (z2 ? 1.3f : 1.37f) * Config.glassSaturation;
+        }
+        glass.saturation = f;
+        if (z) {
+        }
+        glass.zoom = ICON_ZOOM;
+    }
 
     private static boolean resolveReflection() {
         if (createBlur != null) return true;
@@ -445,34 +583,31 @@ final class IconBlur {
         }
     }
 
-    /** Per icon view state. Holds the view weakly: it lives as the value of a WeakHashMap. */
     static final class Holder implements View.OnAttachStateChangeListener {
-        final WeakReference<TextView> viewRef;
-        Wrapper current;
+        WeakReference<View> anchor;
         Drawable blur;
+        IconOutline blurOutline;
         Object blurRoot;
+        boolean clearGlass;
+        Wrapper current;
+        boolean folderIcon;
+        LiquidGlass.Glass glass;
+        long hiddenAt;
+        boolean inDock;
+        boolean inDrawer;
+        boolean inFolder;
         Boolean inScope;
+        boolean placeholder;
+        float regionCorner;
+        final WeakReference<TextView> viewRef;
         int blurAlpha = -1;
         final Rect blurBounds = new Rect();
-        /** The outline the blur region was last shaped to. */
-        IconOutline blurOutline;
-        /** The blur region in canvas coordinates and its corner radius, for the background. */
         final RectF region = new RectF();
-        float regionCorner;
-        /** Liquid glass, when that style is on and the wallpaper is available. */
-        LiquidGlass.Glass glass;
-        /** In the Apps screen, over its blurred wallpaper. */
-        boolean inDrawer;
-        /** In an open folder, over its blurred background. */
-        boolean inFolder;
-        /** The cell layout (or folder, Apps screen) the icon sits in, found with the scope. */
-        WeakReference<View> anchor;
 
-        Holder(TextView view) {
-            viewRef = new WeakReference<>(view);
+        Holder(TextView textView) {
+            this.viewRef = new WeakReference<>(textView);
         }
 
-        /** In an open folder without glass under its icons: the panel is found all the same. */
         void findFolderPanel() {
             TextView v = viewRef.get();
             if (v == null || !Config.blur || !Config.glassFolderPanel || !v.isAttachedToWindow()) {
@@ -482,7 +617,7 @@ final class IconBlur {
             if (inFolder) FolderGlass.onIcon(v);
         }
 
-        @Override
+        @Override // android.view.View.OnAttachStateChangeListener
         public void onViewAttachedToWindow(View v) {
             inScope = null;
             ViewTreeObserver vto = v.getViewTreeObserver();
@@ -494,7 +629,7 @@ final class IconBlur {
             }
         }
 
-        @Override
+        @Override // android.view.View.OnAttachStateChangeListener
         public void onViewDetachedFromWindow(View v) {
             inScope = null;
             releaseBlur();
@@ -524,16 +659,21 @@ final class IconBlur {
             boolean result = false;
             inDrawer = false;
             inFolder = false;
+            inDock = false;
             anchor = null;
             for (ViewParent p = v.getParent(); p != null; p = p.getParent()) {
                 String name = p.getClass().getName();
                 if (name.endsWith(".WorkspaceCellLayout") || name.endsWith(".HotseatCellLayout")) {
                     result = true;
+                    inDock = name.endsWith(".HotseatCellLayout");
                     if (p instanceof View) anchor = new WeakReference<>((View) p);
                     if (name.endsWith(".WorkspaceCellLayout")) PagerScroll.watch((View) p);
                     break;
                 }
                 if (name.contains(".folder.") || name.contains("Folder")) {
+                    // 8.71: the container of a folder icon on a page is passed by; the page
+                    // above it decides.
+                    if (!(p instanceof TextView) && name.contains("FolderIconContainer")) continue;
                     // The small icons inside a folder icon stay as they are; an open folder
                     // gets glass like the Home screen.
                     if (!(p instanceof TextView) && !name.contains("FolderIcon")) {
@@ -564,7 +704,6 @@ final class IconBlur {
             return result;
         }
 
-        /** Once per kind of place: the icon's ancestors and what it gets there. */
         private void logScopeOnce(View v, boolean result) {
             StringBuilder chain = new StringBuilder();
             int n = 0;
@@ -577,15 +716,6 @@ final class IconBlur {
                     + (inDrawer ? ", apps screen" : "") + (inFolder ? ", open folder" : "")
                     + "; in " + chain);
         }
-
-        /**
-         * Mirrors visibility and the accumulated alpha of the icon onto its blur region, and
-         * re-records the liquid glass of an icon that moved on screen (paging, animations).
-         */
-        /** When the icon was last seen hidden (uptime), 0 while it shows. */
-        long hiddenAt;
-        /** The view holds the launcher's transparent placeholder, not the icon. */
-        boolean placeholder;
 
         void sync() {
             LiquidGlass.Glass g = glass;
@@ -670,11 +800,6 @@ final class IconBlur {
             }
         }
 
-
-        /**
-         * "Background opacity": a tone colour over the live blur, in the blur's own outline,
-         * light or dark with the system theme (as F1Live widgets do).
-         */
         private void drawBackground(Canvas canvas, View v) {
             drawTint(canvas, v, region, regionCorner, tintAlpha());
         }
@@ -684,11 +809,6 @@ final class IconBlur {
                     : Settings.backgroundAlpha;
         }
 
-        /**
-         * The compositor only takes a rounded rect: the icon's measured outline, pulled in a
-         * little so the blur never shows past the icon's own edge. Without a measurement, the
-         * best fit to One UI's superellipse (n = 2.7, inset 1.2%).
-         */
         private void computeRegion(Rect icon, IconOutline outline) {
             float corner;
             if (outline != null) {
@@ -715,268 +835,539 @@ final class IconBlur {
             setCornerRadius.invoke(b, regionCorner);
         }
 
-        /** Draws the glass under the icon; true when it did (the icon is on the Home screen). */
-        boolean drawBlur(Canvas canvas, Rect iconBounds, IconOutline outline) {
-            TextView v = viewRef.get();
-            if (v == null || !Config.blur) return false;
+        boolean drawBlur(Canvas canvas, Rect rect, IconOutline iconOutline) {
+            float f;
+            int i;
+            int i2;
+            float f2;
+            boolean z;
+            TextView textView = this.viewRef.get();
+            if (textView == null || !Config.blur) {
+                return false;
+            }
             if (!canvas.isHardwareAccelerated()) {
-                // Drawn into a software canvas (a software layer or a bitmap): no glass there,
-                // and the icon shows as the pack drew it. Its glass fades in when it is drawn
-                // on the screen's own canvas again.
-                if (glass != null && inScope(v)) {
-                    glass.markBare();
-                    noteBare(v, canvas, "software canvas " + canvas.getClass().getName());
+                if (this.glass != null && inScope(textView)) {
+                    this.glass.markBare();
+                    IconBlur.noteBare(textView, canvas, "software canvas " + canvas.getClass().getName());
                 }
                 return false;
             }
-            if (!inScope(v)) return false;
-            boolean reshape = !blurBounds.equals(iconBounds) || blurOutline != outline;
-            if (reshape) {
-                blurBounds.set(iconBounds);
-                blurOutline = outline;
-                computeRegion(iconBounds, outline);
+            if (!inScope(textView)) {
+                return false;
             }
-            if (Settings.style != Settings.STYLE_LIQUID) {
-                LiquidGlass.onDrawFailed(v.getContext(), "the Home screen has the Blur effect"
-                        + " selected (style " + Settings.style + ")");
+            boolean z2 = (this.blurBounds.equals(rect) && this.blurOutline == iconOutline) ? false : true;
+            if (z2) {
+                this.blurBounds.set(rect);
+                this.blurOutline = iconOutline;
+                computeRegion(rect, iconOutline);
+            }
+            if (Settings.style != 0) {
+                LiquidGlass.onDrawFailed(textView.getContext(), "the Home screen has the Blur effect selected (style " + Settings.style + ")");
             } else if (!LiquidGlass.available()) {
-                LiquidGlass.onDrawFailed(v.getContext(), "no picture loaded yet");
+                LiquidGlass.onDrawFailed(textView.getContext(), "no picture loaded yet");
             } else {
-                if (blur != null) releaseBlur();
-                if (glass == null) glass = new LiquidGlass.Glass();
-                glass.anchor = anchor;
-                drawerLens(glass, inDrawer);
-                float glassBlur = inDrawer ? Config.drawerBlur
-                        : inFolder ? Config.folderBlur : Config.glassBlur;
+                if (this.blur != null) {
+                    releaseBlur();
+                }
+                if (this.glass == null) {
+                    this.glass = new LiquidGlass.Glass();
+                }
+                this.glass.anchor = this.anchor;
+                IconBlur.drawerLens(this.glass, this.inDrawer);
+                float[] of = (this.inDrawer || this.inFolder) ? null : DockLayout.of(textView);
+                this.glass.lookPx = LiquidGlass.lookPxOf(of != null ? of[2] : IconBlur.ICON_ZOOM);
+                if (this.inDrawer) {
+                    f = Config.drawerBlur;
+                } else {
+                    f = this.inFolder ? Config.folderBlur : Config.glassBlur;
+                }
                 int tintAlpha = tintAlpha();
-                int tint = autoTint(v, tintAlpha);
-                glass.tint = tint;
+                int autoTint = IconBlur.autoTint(textView, tintAlpha);
+                this.glass.faceOffset = 0.0f;
+                this.glass.faceGain = IconBlur.ICON_ZOOM;
+                boolean z3 = this.glass.iosLook && !this.inFolder && IconBlur.iosClear(textView);
+                this.clearGlass = z3;
+                this.glass.adaptive = (this.inDock || z3) ? false : true;
+                if (z3) {
+                    float iosVeil = LiquidGlass.iosVeil(0.122f, tintAlpha);
+                    this.glass.faceGain = IconBlur.ICON_ZOOM - iosVeil;
+                    this.glass.faceOffset = iosVeil;
+                    f2 = LiquidGlass.iosBlur(0.022f, Math.min(this.region.width(), this.region.height()), this.glass.lookPx);
+                    i = 0;
+                    i2 = 0;
+                } else if (this.glass.iosLook && IconBlur.isWhiteVeil(autoTint)) {
+                    this.glass.faceOffset = (0.5f * tintAlpha) / 255.0f;
+                    i = 0;
+                    i2 = 0;
+                    f2 = f;
+                } else {
+                    i = autoTint;
+                    i2 = tintAlpha;
+                    f2 = f;
+                }
+                this.glass.tint = i;
                 try {
-                    if (!inDrawer && !inFolder) {
-                        LiquidGlass.iconMin = Math.min(region.width(), region.height());
-                        LiquidGlass.iconCorner = regionCorner;
+                    if (!this.inDrawer && !this.inFolder) {
+                        LiquidGlass.iconMin = Math.min(this.region.width(), this.region.height());
+                        LiquidGlass.iconCorner = this.regionCorner;
                     }
-                    if (glass.draw(canvas, v, region, regionCorner, 1f, glassBlur)) {
-                        LiquidGlass.watchFrames(v);
-                        LiquidGlass.onDrawn(v.getContext());
-                        if (inFolder) FolderGlass.onIcon(v);
-                        if (tint == 0 || !glass.tintDrawn) {
-                            // The tone painted here fades with the glass under it.
-                            drawTint(canvas, v, region, regionCorner,
-                                    Math.round(tintAlpha * glass.fadeAlpha()));
+                    float f3 = this.regionCorner;
+                    boolean z4 = this.folderIcon || (Config.packPeel && this.current != null && this.current.hasGlyph());
+                    if (this.glass.iosLook && !this.inFolder && z4) {
+                        f3 = 0.256f * Math.min(this.region.width(), this.region.height());
+                        this.glass.cornerN = 2.61f;
+                        this.glass.cornerK = 1.238f;
+                    } else {
+                        this.glass.cornerN = 0.0f;
+                        this.glass.cornerK = IconBlur.ICON_ZOOM;
+                    }
+                    if (this.glass.draw(canvas, textView, this.region, f3, IconBlur.ICON_ZOOM, f2)) {
+                        LiquidGlass.watchFrames(textView);
+                        LiquidGlass.onDrawn(textView.getContext());
+                        if (this.inFolder) {
+                            FolderGlass.onIcon(textView);
                         }
-                        // While the glass fades the icon itself is redrawn each frame, for
-                        // the tone (the glass node alone is re-recorded by the sync).
-                        if (glass.fading()) v.invalidate();
+                        if (i == 0 || !this.glass.tintDrawn) {
+                            IconBlur.drawTint(canvas, textView, this.region, f3, Math.round(i2 * this.glass.fadeAlpha()));
+                        }
+                        if (this.glass.fading()) {
+                            textView.invalidate();
+                        }
                         return true;
                     }
-                    LiquidGlass.onDrawFailed(v.getContext(), glass.failure);
-                } catch (Throwable t) {
-                    XLog.e("liquid glass draw", t);
-                    Settings.style = Settings.STYLE_BLUR;
-                    StringBuilder where = new StringBuilder(t.toString());
-                    StackTraceElement[] st = t.getStackTrace();
-                    for (int i = 0; i < Math.min(3, st.length); i++) {
-                        where.append(" at ").append(st[i]);
+                    LiquidGlass.onDrawFailed(textView.getContext(), this.glass.failure);
+                } catch (Throwable th) {
+                    XLog.e("liquid glass draw", th);
+                    Settings.style = 1;
+                    StringBuilder sb = new StringBuilder(th.toString());
+                    StackTraceElement[] stackTrace = th.getStackTrace();
+                    for (int i3 = 0; i3 < Math.min(3, stackTrace.length); i3++) {
+                        sb.append(" at ").append(stackTrace[i3]);
                     }
-                    LiquidGlass.onDrawFailed(v.getContext(), where.toString());
+                    LiquidGlass.onDrawFailed(textView.getContext(), sb.toString());
                 }
             }
-            if (glass != null && Settings.style == Settings.STYLE_LIQUID) {
-                noteBare(v, canvas, "glass failed: " + glass.failure);
+            if (this.glass != null && Settings.style == 0) {
+                IconBlur.noteBare(textView, canvas, "glass failed: " + this.glass.failure);
                 releaseGlass();
-                glass.markBare();
+                this.glass.markBare();
             } else {
                 releaseGlass();
             }
-            if (!resolveReflection()) return false;
-            try {
-                Object root = getViewRootImpl.invoke(v);
-                if (root == null) return false;
-                if (blur == null || blurRoot != root) {
-                    releaseBlur();
-                    Drawable b = (Drawable) createBlur.invoke(root);
-                    if (b == null) return false;
-                    b.setCallback(v);
-                    // Its own paint is a transparent SRC "hole"; don't erase what the view drew.
-                    setPorterDuffMode.invoke(b, PorterDuff.Mode.SRC_OVER);
-                    setBlurRadius.invoke(b, Config.blurRadius);
-                    setBlurColor.invoke(b, Config.blurColor);
-                    blur = b;
-                    blurRoot = root;
-                    blurAlpha = 255;
-                    reshape = true;
-                }
-                Drawable b = blur;
-                if (reshape) applyShape(b);
-                b.draw(canvas);
-                drawBackground(canvas, v);
-                return true;
-            } catch (Throwable t) {
-                XLog.e("blur draw", t);
-                reflectionFailed = true;
-                createBlur = null;
-                releaseBlur();
+            if (!IconBlur.resolveReflection()) {
+                return false;
             }
-            return false;
+            try {
+                Object invoke = IconBlur.getViewRootImpl.invoke(textView, new Object[0]);
+                if (invoke == null) {
+                    return false;
+                }
+                if (this.blur == null || this.blurRoot != invoke) {
+                    releaseBlur();
+                    Drawable drawable = (Drawable) IconBlur.createBlur.invoke(invoke, new Object[0]);
+                    if (drawable == null) {
+                        return false;
+                    }
+                    drawable.setCallback(textView);
+                    IconBlur.setPorterDuffMode.invoke(drawable, PorterDuff.Mode.SRC_OVER);
+                    IconBlur.setBlurRadius.invoke(drawable, Integer.valueOf(Config.blurRadius));
+                    IconBlur.setBlurColor.invoke(drawable, Integer.valueOf(Config.blurColor));
+                    this.blur = drawable;
+                    this.blurRoot = invoke;
+                    this.blurAlpha = 255;
+                    z = true;
+                } else {
+                    z = z2;
+                }
+                Drawable drawable2 = this.blur;
+                if (z) {
+                    applyShape(drawable2);
+                }
+                drawable2.draw(canvas);
+                drawBackground(canvas, textView);
+                return true;
+            } catch (Throwable th2) {
+                XLog.e("blur draw", th2);
+                boolean unused = IconBlur.reflectionFailed = true;
+                Method unused2 = IconBlur.createBlur = null;
+                releaseBlur();
+                return false;
+            }
         }
     }
 
-    /** Pack icons are peeled here, one at a time, never on the main thread. */
-    private static final java.util.concurrent.ExecutorService PEEL_WORKER =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "BlurIconsPeel");
-                t.setPriority(Thread.MIN_PRIORITY);
-                return t;
-            });
-    private static final android.os.Handler MAIN =
-            new android.os.Handler(android.os.Looper.getMainLooper());
-    /**
-     * Peel results by icon name, picture and size, so an icon view the launcher makes again
-     * (back from an app, another page) draws the glyph from its first frame instead of the
-     * pack's icon for a moment, and the same icon is never peeled twice. The picture is the
-     * launcher's icon bitmap (shared by the views of one app): two apps of one name, or an
-     * icon the launcher replaced (a new pack, an updated app), never share a glyph. NONE
-     * marks an icon that carried no pack glass.
-     */
-    private static final Object NONE = new Object();
-    /** The kinds of place already logged by logScopeOnce. */
-    private static final java.util.Set<String> SCOPES =
-            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
-    private static final android.util.LruCache<String, Object> PEELS =
-            new android.util.LruCache<>(64);
+    static /* synthetic */ Thread lam$static$3(Runnable runnable) {
+        Thread thread = new Thread(runnable, "BlurIconsPeel");
+        thread.setPriority(1);
+        return thread;
+    }
 
-    /**
-     * A peeled glyph cropped to its own box (plus a clear margin, so filtered draws under a
-     * press or zoom scale match the full-size picture) and where that box sits in the icon.
-     * The rest of the icon is clear, and a cache of 64 full-size pictures held mostly
-     * transparent pixels.
-     */
     static final class Peel {
         final Bitmap bmp;
         final int dx;
         final int dy;
+        final float heightFrac;
+        Bitmap ios;
+        boolean iosPending;
+        int pendingFor = -1;
+        Tinted tint;
+        final float topFrac;
+        final boolean white;
 
-        Peel(Bitmap bmp, int dx, int dy) {
-            this.bmp = bmp;
-            this.dx = dx;
-            this.dy = dy;
+        Peel(Bitmap bitmap, int i, int i2, boolean z, float f, float f2) {
+            this.bmp = bitmap;
+            this.dx = i;
+            this.dy = i2;
+            this.white = z;
+            this.topFrac = f;
+            this.heightFrac = f2;
         }
     }
 
-    /** The peeled picture cut down to its visible pixels; the full one is recycled. */
-    static Peel crop(Bitmap full) {
-        int w = full.getWidth();
-        int h = full.getHeight();
+    static final class Tinted {
+        final Bitmap bmp;
+        final int rgb;
+
+        Tinted(int i, Bitmap bitmap) {
+            this.rgb = i;
+            this.bmp = bitmap;
+        }
+    }
+
+    static int glyphTintColor() {
+        int i;
+        if (!Config.glyphTint || tintBroken || (i = Settings.tintColor) == 0) {
+            return 0;
+        }
+        return (16777215 & i) | (-16777216);
+    }
+
+    static Tinted bake(Peel peel, int i) {
+        Bitmap bitmap = null;
+        int[] glyphColors = glyphColors(i & 16777215);
+        if (glyphColors != null && !peel.bmp.isRecycled()) {
+            try {
+                bitmap = tint(peel.bmp, glyphColors[0], glyphColors[1], peel.topFrac, peel.heightFrac);
+            } catch (Throwable th) {
+                tintBroken = true;
+                XLog.e("glyph tint, white glyphs from now on", th);
+            }
+        }
+        return new Tinted(i, bitmap);
+    }
+
+    static Bitmap glyphFor(Peel peel) {
+        int glyphTintColor;
+        if (peel.white && (glyphTintColor = glyphTintColor()) != 0) {
+            Tinted tinted = peel.tint;
+            if (tinted != null && tinted.rgb == glyphTintColor) {
+                return tinted.bmp != null ? tinted.bmp : peel.bmp;
+            }
+            if (peel.pendingFor != glyphTintColor) {
+                peel.pendingFor = glyphTintColor;
+                PEEL_WORKER.execute(IconBlur$$Lambda$3.lambdaFactory$(peel, glyphTintColor));
+            }
+            return (tinted == null || tinted.bmp == null) ? peel.bmp : tinted.bmp;
+        }
+        return peel.bmp;
+    }
+
+    static /* synthetic */ void lam$glyphFor$5(Peel peel, int rgb) {
+        Tinted tinted = bake(peel, rgb);
+        MAIN.post(IconBlur$$Lambda$6.lambdaFactory$(peel, rgb, tinted));
+    }
+
+    static /* synthetic */ void lam$glyphFor$4(Peel peel, int i, Tinted tinted) {
+        if (peel.pendingFor == i) {
+            peel.pendingFor = -1;
+        }
+        peel.tint = tinted;
+        MAIN.removeCallbacks(REDRAW_TINTS);
+        MAIN.post(REDRAW_TINTS);
+    }
+
+    static Bitmap iosGlyph(Peel peel) {
+        if (!peel.white) {
+            return peel.bmp;
+        }
+        if (peel.ios != null) {
+            return peel.ios;
+        }
+        if (!peel.iosPending && !tintBroken) {
+            peel.iosPending = true;
+            PEEL_WORKER.execute(IconBlur$$Lambda$4.lambdaFactory$(peel));
+        }
+        return peel.bmp;
+    }
+
+    static /* synthetic */ void lam$iosGlyph$7(Peel peel) {
+        Bitmap bitmap = null;
+        try {
+            if (!peel.bmp.isRecycled()) {
+                bitmap = whiten(peel.bmp);
+            }
+        } catch (Throwable th) {
+            XLog.e("ios glyph", th);
+        }
+        if (bitmap == null) {
+            bitmap = peel.bmp;
+        }
+        MAIN.post(IconBlur$$Lambda$5.lambdaFactory$(peel, bitmap));
+    }
+
+    static /* synthetic */ void lam$iosGlyph$6(Peel peel, Bitmap bitmap) {
+        peel.ios = bitmap;
+        MAIN.removeCallbacks(REDRAW_TINTS);
+        MAIN.post(REDRAW_TINTS);
+    }
+
+    static Bitmap whiten(Bitmap src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
         int[] px = new int[w * h];
-        full.getPixels(px, 0, w, 0, 0, w, h);
-        int l = w, t = h, r = -1, btm = -1;
-        for (int y = 0; y < h; y++) {
-            int row = y * w;
-            for (int x = 0; x < w; x++) {
-                if ((px[row + x] >>> 24) != 0) {
-                    if (x < l) l = x;
-                    if (x > r) r = x;
-                    if (y < t) t = y;
-                    if (y > btm) btm = y;
+        src.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            int a = c >>> 24;
+            if (a == 0) continue;
+            int v = Math.max((c >> 16) & 255, Math.max((c >> 8) & 255, c & 255));
+            px[i] = (Math.min(255, Math.round((v * a) / 255f * IOS_GLYPH_GAIN)) << 24) | 0xFFFFFF;
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+    }
+
+    static Bitmap tint(Bitmap bitmap, int i, int i2, float f, float f2) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        int[] iArr = new int[width * height];
+        bitmap.getPixels(iArr, 0, width, 0, 0, width, height);
+        int i3 = (i >> 16) & 255;
+        int i4 = (i >> 8) & 255;
+        int i5 = i & 255;
+        int i6 = (i2 >> 16) & 255;
+        int i7 = (i2 >> 8) & 255;
+        int i8 = i2 & 255;
+        for (int i9 = 0; i9 < height; i9++) {
+            float max = Math.max(0.0f, Math.min(ICON_ZOOM, (((i9 + 0.5f) / height) * f2) + f));
+            int round = Math.round(i3 + ((i6 - i3) * max));
+            int round2 = Math.round(i4 + ((i7 - i4) * max));
+            int round3 = Math.round((max * (i8 - i5)) + i5);
+            int i10 = i9 * width;
+            for (int i11 = 0; i11 < width; i11++) {
+                int i12 = iArr[i10 + i11];
+                int i13 = i12 >>> 24;
+                if (i13 != 0) {
+                    int i14 = (((i12 & 255) * 19) + ((((i12 >> 16) & 255) * 54) + (((i12 >> 8) & 255) * 183))) >> 8;
+                    iArr[i10 + i11] = ((i14 * round3) / 255) | (i13 << 24) | (((round * i14) / 255) << 16) | (((round2 * i14) / 255) << 8);
                 }
             }
         }
-        if (r < 0) return new Peel(full, 0, 0);
-        final int margin = 2;
-        l = Math.max(0, l - margin);
-        t = Math.max(0, t - margin);
-        r = Math.min(w - 1, r + margin);
-        btm = Math.min(h - 1, btm + margin);
-        int cw = r - l + 1;
-        int ch = btm - t + 1;
-        if (cw * (long) ch > w * (long) h * 85 / 100) return new Peel(full, 0, 0);
-        Bitmap cut = Bitmap.createBitmap(full, l, t, cw, ch);
-        if (cut != full) full.recycle();
-        return new Peel(cut, l, t);
+        return Bitmap.createBitmap(iArr, width, height, Bitmap.Config.ARGB_8888);
     }
 
-    /** Compound drawable: live blur region, then the launcher's icon on top. */
+    static int[] glyphColors(int i) {
+        float f;
+        float f2 = ((i >> 16) & 255) / 255.0f;
+        float f3 = ((i >> 8) & 255) / 255.0f;
+        float f4 = (i & 255) / 255.0f;
+        float max = Math.max(f2, Math.max(f3, f4));
+        float min = Math.min(f2, Math.min(f3, f4));
+        float f5 = (max + min) / 2.0f;
+        float f6 = max - min;
+        if (f6 < 1.0E-4f) {
+            return null;
+        }
+        float abs = f6 / (ICON_ZOOM - Math.abs((f5 * 2.0f) - ICON_ZOOM));
+        if (abs < GLYPH_TINT_MIN_SAT) {
+            return null;
+        }
+        if (max == f2) {
+            f = ((f3 - f4) / f6) % 6.0f;
+        } else if (max == f3) {
+            f = ((f4 - f2) / f6) + 2.0f;
+        } else {
+            f = ((f2 - f3) / f6) + 4.0f;
+        }
+        float f7 = f * 60.0f;
+        if (f7 < 0.0f) {
+            f7 += 360.0f;
+        }
+        float max2 = Math.max(0.55f, Math.min(ICON_ZOOM, 1.1f * abs));
+        return new int[]{hsl(f7, max2, GLYPH_TOP_L), hsl(f7, max2, GLYPH_BOTTOM_L)};
+    }
+
+    static int hsl(float f, float f2, float f3) {
+        float f4;
+        float f5;
+        float f6;
+        float abs = (ICON_ZOOM - Math.abs((2.0f * f3) - ICON_ZOOM)) * f2;
+        float abs2 = abs * (ICON_ZOOM - Math.abs(((f / 60.0f) % 2.0f) - ICON_ZOOM));
+        float f7 = f3 - (abs / 2.0f);
+        if (f < 60.0f) {
+            f4 = 0.0f;
+            f5 = abs2;
+            f6 = abs;
+        } else if (f < 120.0f) {
+            f4 = 0.0f;
+            f5 = abs;
+            f6 = abs2;
+        } else if (f < 180.0f) {
+            f4 = abs2;
+            f5 = abs;
+            f6 = 0.0f;
+        } else if (f < 240.0f) {
+            f4 = abs;
+            f5 = abs2;
+            f6 = 0.0f;
+        } else if (f < 300.0f) {
+            f4 = abs;
+            f5 = 0.0f;
+            f6 = abs2;
+        } else {
+            f4 = abs2;
+            f5 = 0.0f;
+            f6 = abs;
+        }
+        return Math.round((f4 + f7) * 255.0f) | (-16777216) | (Math.round((f6 + f7) * 255.0f) << 16) | (Math.round((f5 + f7) * 255.0f) << 8);
+    }
+
+    static boolean isWhite(int[] px) {
+        long weight = 0;
+        long chroma = 0;
+        long value = 0;
+        for (int c : px) {
+            int a = c >>> 24;
+            if (a < 32) continue;
+            int r = (c >> 16) & 255;
+            int g = (c >> 8) & 255;
+            int b = c & 255;
+            int max = Math.max(r, Math.max(g, b));
+            int min = Math.min(r, Math.min(g, b));
+            weight += a;
+            chroma += (long) a * (max - min);
+            value += (long) a * max;
+        }
+        if (weight == 0) return false;
+        return chroma < 255L * weight * 12 / 100 && value > 255L * weight * 70 / 100;
+    }
+
+    static Peel crop(Bitmap bitmap) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        int[] iArr = new int[width * height];
+        bitmap.getPixels(iArr, 0, width, 0, 0, width, height);
+        boolean isWhite = isWhite(iArr);
+        int i = -1;
+        int i2 = -1;
+        int i3 = height;
+        int i4 = width;
+        for (int i5 = 0; i5 < height; i5++) {
+            int i6 = i5 * width;
+            for (int i7 = 0; i7 < width; i7++) {
+                if ((iArr[i6 + i7] >>> 24) != 0) {
+                    if (i7 < i4) {
+                        i4 = i7;
+                    }
+                    if (i7 > i) {
+                        i = i7;
+                    }
+                    if (i5 < i3) {
+                        i3 = i5;
+                    }
+                    if (i5 > i2) {
+                        i2 = i5;
+                    }
+                }
+            }
+        }
+        if (i < 0) {
+            return new Peel(bitmap, 0, 0, isWhite, 0.0f, ICON_ZOOM);
+        }
+        int max = Math.max(0, i4 - 2);
+        int max2 = Math.max(0, i3 - 2);
+        int min = (Math.min(width - 1, i + 2) - max) + 1;
+        int min2 = (Math.min(height - 1, i2 + 2) - max2) + 1;
+        if (min * min2 > ((width * height) * 85) / 100) {
+            return new Peel(bitmap, 0, 0, isWhite, 0.0f, ICON_ZOOM);
+        }
+        Bitmap createBitmap = Bitmap.createBitmap(bitmap, max, max2, min, min2);
+        if (createBitmap != bitmap) {
+            bitmap.recycle();
+        }
+        return new Peel(createBitmap, max, max2, isWhite, max2 / height, min2 / height);
+    }
+
     static final class Wrapper extends Drawable implements Drawable.Callback {
         final Holder holder;
         final Drawable inner;
-        private IconOutline outline;
         private boolean measured;
-        /** A glass icon pack's glyph without the pack's glass, at the size it was tried. */
-        private Peel peeled;
-        /** A peel is running or has run for the current size: no second one until it is dropped. */
-        private boolean peelTried;
-        private long peeledAt;
-        private int peelW;
+        private Bitmap measuredFrom;
+        private IconOutline outline;
         private int peelH;
-        private final Paint peelPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint peelPaint = new Paint(3);
+        private boolean peelTried;
+        private int peelW;
+        private Peel peeled;
+        private long peeledAt;
 
-        Wrapper(Holder holder, Drawable inner) {
+        boolean hasGlyph() {
+            return this.peeled != null;
+        }
+
+        Wrapper(Holder holder, Drawable drawable) {
             this.holder = holder;
-            this.inner = inner;
-            setBounds(inner.getBounds());
-            inner.setCallback(this);
+            this.inner = drawable;
+            setBounds(drawable.getBounds());
+            drawable.setCallback(this);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public void draw(Canvas canvas) {
-            Rect b = inner.getBounds();
-            if (b.isEmpty()) return;
-            if (!measured) {
-                measured = true;
-                outline = IconOutline.of(inner);
-            }
-            // The pack's glass comes off only where this glass went on: the Home screen. In
-            // folders without glass, the Edge panel, Recents and anywhere else the icon stays
-            // as the pack drew it (6.33-6.35 peeled folders bare: undone).
-            boolean glassed = holder.drawBlur(canvas, b, outline);
-            // An open folder's panel gets its glass whether or not its icons do.
-            if (!glassed) holder.findFolderPanel();
-            if (Config.packPeel && glassed) {
-                boolean resized = peelW != b.width() || peelH != b.height();
-                // One peel per size, off the main thread. An icon that keeps invalidating (a
-                // press, an animation) is looked at again at most once a second, and only if
-                // it was a pack icon before: one that was not stays as it is until it resizes.
-                if (resized || (!peelTried && peeled != null
-                        && SystemClock.uptimeMillis() - peeledAt > 1000)) {
-                    peelTried = true;
-                    peeledAt = SystemClock.uptimeMillis();
-                    peelW = b.width();
-                    peelH = b.height();
-                    String key = peelKey(b);
-                    Object known = resized && key != null ? PEELS.get(key) : null;
-                    if (known != null) {
-                        peeled = known == NONE ? null : (Peel) known;
-                    } else {
-                        startPeel(b, key);
+            Rect bounds = this.inner.getBounds();
+            if (!bounds.isEmpty()) {
+                Bitmap bitmap = this.inner instanceof BitmapDrawable ? ((BitmapDrawable) this.inner).getBitmap() : null;
+                if (!this.measured || bitmap != this.measuredFrom) {
+                    this.measured = true;
+                    this.measuredFrom = bitmap;
+                    this.outline = IconOutline.of(this.inner);
+                }
+                boolean drawBlur = this.holder.drawBlur(canvas, bounds, this.outline);
+                if (!drawBlur) {
+                    this.holder.findFolderPanel();
+                }
+                if (Config.packPeel && drawBlur) {
+                    boolean z = (this.peelW == bounds.width() && this.peelH == bounds.height()) ? false : true;
+                    if (z || (!this.peelTried && this.peeled != null && SystemClock.uptimeMillis() - this.peeledAt > 1000)) {
+                        this.peelTried = true;
+                        this.peeledAt = SystemClock.uptimeMillis();
+                        this.peelW = bounds.width();
+                        this.peelH = bounds.height();
+                        String peelKey = peelKey(bounds);
+                        Object obj = (!z || peelKey == null) ? null : IconBlur.PEELS.get(peelKey);
+                        if (obj != null) {
+                            this.peeled = obj != IconBlur.NONE ? (Peel) obj : null;
+                        } else {
+                            startPeel(bounds, peelKey);
+                        }
+                    }
+                    if (this.peeled != null) {
+                        int alpha = this.inner.getAlpha();
+                        LiquidGlass.Glass glass = this.holder.glass;
+                        float fadeAlpha = (glass == null || !glass.fading()) ? 1.0f : glass.fadeAlpha();
+                        if (fadeAlpha < IconBlur.ICON_ZOOM) {
+                            this.inner.setAlpha(Math.round((IconBlur.ICON_ZOOM - fadeAlpha) * alpha));
+                            this.inner.draw(canvas);
+                            this.inner.setAlpha(alpha);
+                        }
+                        this.peelPaint.setAlpha(Math.round(fadeAlpha * alpha));
+                        canvas.drawBitmap(this.holder.clearGlass ? IconBlur.iosGlyph(this.peeled) : IconBlur.glyphFor(this.peeled), bounds.left + this.peeled.dx, bounds.top + this.peeled.dy, this.peelPaint);
+                        return;
                     }
                 }
-                if (peeled != null) {
-                    int alpha = inner.getAlpha();
-                    LiquidGlass.Glass g = holder.glass;
-                    float f = g != null && g.fading() ? g.fadeAlpha() : 1f;
-                    if (f < 1f) {
-                        // The glass is coming in: the icon as the pack drew it (what showed
-                        // while the glass was off) goes out as its glyph comes in.
-                        inner.setAlpha(Math.round(alpha * (1f - f)));
-                        inner.draw(canvas);
-                        inner.setAlpha(alpha);
-                    }
-                    peelPaint.setAlpha(Math.round(alpha * f));
-                    canvas.drawBitmap(peeled.bmp, b.left + peeled.dx, b.top + peeled.dy,
-                            peelPaint);
-                    return;
-                }
+                this.inner.draw(canvas);
             }
-            inner.draw(canvas);
         }
 
-        /**
-         * Snapshots the icon now (cheap) and peels the snapshot on the worker; the result
-         * lands here on the main thread and the icon is redrawn. Until then the icon shows as
-         * the pack drew it.
-         */
-        /** The icon's name, picture and size: what a peel result is remembered by. */
         private String peelKey(Rect b) {
             TextView v = holder.viewRef.get();
             CharSequence text = v != null ? v.getText() : null;
@@ -984,7 +1375,6 @@ final class IconBlur {
             return text + "|" + source() + "|" + b.width() + "x" + b.height();
         }
 
-        /** The picture the icon draws: its bitmap (and that bitmap's pixel generation). */
         private String source() {
             if (inner instanceof android.graphics.drawable.BitmapDrawable) {
                 Bitmap bm = ((android.graphics.drawable.BitmapDrawable) inner).getBitmap();
@@ -1028,7 +1418,6 @@ final class IconBlur {
             });
         }
 
-        /** Forgets the peeled glyph: the icon changed, or the setting did. */
         void dropPeel() {
             peeled = null;
             peelTried = false;
@@ -1036,94 +1425,89 @@ final class IconBlur {
             peelH = 0;
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         protected void onBoundsChange(Rect bounds) {
             inner.setBounds(bounds);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public int getIntrinsicWidth() {
             return inner.getIntrinsicWidth();
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public int getIntrinsicHeight() {
             return inner.getIntrinsicHeight();
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public void setAlpha(int alpha) {
             inner.setAlpha(alpha);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public int getAlpha() {
             return inner.getAlpha();
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public void setColorFilter(ColorFilter colorFilter) {
             inner.setColorFilter(colorFilter);
         }
 
-        /**
-         * The icon's own filter: One UI dims an icon while it is pressed and, on release,
-         * clears the filter only if it sees one. Without this the wrapper said "none" and the
-         * icon could stay dimmed after a press or a swipe that started on it.
-         */
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public ColorFilter getColorFilter() {
             return inner.getColorFilter();
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public void setTintList(android.content.res.ColorStateList tint) {
             inner.setTintList(tint);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public void setTintBlendMode(BlendMode blendMode) {
             inner.setTintBlendMode(blendMode);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public boolean isStateful() {
             return inner.isStateful();
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         protected boolean onStateChange(int[] state) {
             return inner.setState(state);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public void jumpToCurrentState() {
             inner.jumpToCurrentState();
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable
         public boolean setVisible(boolean visible, boolean restart) {
             inner.setVisible(visible, restart);
             return super.setVisible(visible, restart);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable.Callback
         public void invalidateDrawable(Drawable who) {
             peelTried = false;
             invalidateSelf();
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable.Callback
         public void scheduleDrawable(Drawable who, Runnable what, long when) {
             scheduleSelf(what, when);
         }
 
-        @Override
+        @Override // android.graphics.drawable.Drawable.Callback
         public void unscheduleDrawable(Drawable who, Runnable what) {
             unscheduleSelf(what);
         }

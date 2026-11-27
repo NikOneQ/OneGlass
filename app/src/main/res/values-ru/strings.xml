@@ -6,14 +6,10 @@
     <string name="back">Назад</string>
     <string name="on">Вкл.</string>
     <string name="off">Выкл.</string>
-
-    <!-- Pages -->
     <string name="page_home">Рабочий стол</string>
     <string name="page_lock">Экран блокировки</string>
     <string name="page_advanced">Дополнительно</string>
     <string name="page_backup">Резервная копия</string>
-
-    <!-- Status -->
     <string name="status">Состояние</string>
     <string name="status_home">Рабочий стол</string>
     <string name="status_lock">Экран блокировки</string>
@@ -24,8 +20,6 @@
     <string name="status_not_running">Не запущен</string>
     <string name="status_hint">Включите OneGlass в LSPosed для One UI Home и System UI. После установки или обновления перезапустите рабочий стол (Настройки › Приложения › One UI Home › Остановить); экрану блокировки нужна перезагрузка телефона.</string>
     <string name="status_hint_picture">Обои живые или их нельзя прочитать, поэтому рабочий стол использует простое размытие. Выберите картинку для стекла на странице «Рабочий стол».</string>
-
-    <!-- Home Screen: preview -->
     <string name="preview_description">Предпросмотр рабочего стола со стеклом в текущих настройках</string>
     <string name="preview_folder">Папка</string>
     <string name="preview_search">Поиск</string>
@@ -33,8 +27,6 @@
     <string name="preview_widget_sunny">Солнечно</string>
     <string name="tinted">Прозрачное или тонированное</string>
     <string name="tinted_hint">Прозрачное стекло пропускает больше. Тонированное добавляет под стекло тон для большего контраста с тем, что под ним.</string>
-
-    <!-- Home Screen: effect and colour -->
     <string name="style">Эффект</string>
     <string name="style_hint">Жидкое стекло преломляет обои по краям, как в iOS 26. Ему нужны обои-картинка или картинка, выбранная ниже; иначе используется размытие.</string>
     <string name="style_liquid">Жидкое стекло</string>
@@ -46,8 +38,6 @@
     <string name="tint_value">Цвет %1$s.</string>
     <string name="tint_color_hint">Окрашивает стекло иконок, папок и виджетов с силой тонировки выше.</string>
     <string name="tint_invalid">Это не цвет: укажите #RRGGBB.</string>
-
-    <!-- Home Screen: glass -->
     <string name="group_glass">Стекло</string>
     <string name="group_glass_hint">Предпросмотр меняется, пока вы двигаете ползунок; рабочий стол — когда отпустите.</string>
     <string name="glass_blur">Матовость</string>
@@ -57,6 +47,12 @@
     <string name="group_where">Стекло под</string>
     <string name="glass_folders">Папками</string>
     <string name="glass_widgets">Виджетами</string>
+    <string name="glass_dock">Доком</string>
+    <string name="glass_dock_sub">Стеклянная подложка, иконки дока по размеру и местам как на iPhone</string>
+    <string name="dock_size">Размер значков дока</string>
+    <string name="dock_size_auto">Авто</string>
+    <string name="dock_size_small">Маленькие</string>
+    <string name="dock_size_large">Большие</string>
     <string name="glass_search">Строкой поиска</string>
     <string name="glass_search_sub">Серое стекло на экране приложений</string>
     <string name="glass_drawer">Иконками на экране приложений</string>
@@ -77,11 +73,14 @@
     <string name="gallery_hint">Настройки фото-виджета действуют на виджеты Галереи и Google Фото, а также на Photo Tile.</string>
     <string name="group_motion">Свет и движение</string>
     <string name="glass_light">Блик следует за наклоном</string>
+    <string name="glass_luminance">Адаптивная яркость</string>
     <string name="glass_condense">Анимация появления</string>
     <string name="glass_condense_sub">Линза набухает и успокаивается, когда стекло появляется</string>
     <string name="group_icons">Иконки</string>
     <string name="pack_peel">Убирать стекло иконпаков</string>
     <string name="pack_peel_sub">Для стеклянных иконпаков: остаётся только символ</string>
+    <string name="glyph_tint">Белые символы в цвет стекла</string>
+    <string name="glyph_tint_sub">Для стеклянных иконпаков: белые символы окрашиваются в цвет стекла, как тонированные иконки iOS</string>
     <string name="hide_badges">Скрывать значки Защищённой папки</string>
     <string name="icons_hint">При изменении этих настроек рабочий стол перезапускается.</string>
     <string name="picture">Картинка для стекла</string>
@@ -93,8 +92,6 @@
     <string name="picture_set">Выбрана</string>
     <string name="picture_saving">Сохранение…</string>
     <string name="picture_failed">Не удалось прочитать эту картинку.</string>
-
-    <!-- Lock Screen -->
     <string name="group_lock_notif">Уведомления</string>
     <string name="lock_notif_glass">Стеклянные карточки</string>
     <string name="lock_notif_bottom">Внизу экрана</string>
@@ -123,12 +120,6 @@
     <string name="lock_icons_oneui">Иконки One UI</string>
     <string name="lock_icons_own">Иконки приложений</string>
     <string name="lock_icons_none_chosen">Нет</string>
-    <plurals name="lock_icons_chosen">
-        <item quantity="one">%1$d приложение</item>
-        <item quantity="few">%1$d приложения</item>
-        <item quantity="many">%1$d приложений</item>
-        <item quantity="other">%1$d приложения</item>
-    </plurals>
     <string name="lock_icons_no_packs">Иконпаки не установлены: установите иконпак для лаунчеров (Nova, Lawnchair, ADW…).</string>
     <string name="lock_icons_default">По умолчанию (из иконпака, иначе своя)</string>
     <string name="lock_icons_app_own">Собственная иконка приложения</string>
@@ -138,8 +129,6 @@
     <string name="group_fingerprint">Отпечаток пальца</string>
     <string name="lock_hide_fp_icon">Скрыть значок отпечатка</string>
     <string name="lock_hide_fp_icon_hint">Также добавьте приложение биометрии One UI в область действия OneGlass в LSPosed.</string>
-
-    <!-- Advanced -->
     <string name="group_home">Стекло рабочего стола</string>
     <string name="lens_height">Ширина края преломления</string>
     <string name="glass_saturation">Насыщенность</string>
@@ -180,19 +169,30 @@
     <string name="glass_reset_confirm">Сбросить настройки стекла?</string>
     <string name="glass_reset_do">Сбросить</string>
     <string name="glass_reset_hint">Возвращает все настройки стекла рабочего стола и экрана блокировки. Ваша картинка, шрифты и иконки уведомлений сохранятся.</string>
-
-    <!-- Values -->
     <string name="value_percent">%1$d %%</string>
     <string name="value_dp">%1$s dp</string>
     <string name="value_px">%1$d пикс.</string>
     <string name="value_times">×%1$s</string>
     <string name="value_as_home">Как на рабочем столе</string>
-
-    <!-- Backup -->
     <string name="transfer_export">Экспорт настроек…</string>
     <string name="transfer_import">Импорт настроек…</string>
     <string name="transfer_hint">Все настройки в небольшом текстовом файле — чтобы сохранить или перенести на другой телефон. Импорт применяется сразу.</string>
     <string name="transfer_exported">Экспортировано.</string>
     <string name="transfer_imported">Импортировано значений: %1$d.</string>
     <string name="transfer_failed">Ошибка: %1$s</string>
+    <string name="lock_buttons">Кнопки</string>
+    <string name="lock_buttons_hint">Две кнопки внизу могут показывать значки SF Symbols из вашего файла SF Pro (в модуле нет файлов Apple). Без отдельного файла берётся шрифт уведомлений, если это SF Pro.</string>
+    <string name="lock_symbols_font">SF Pro для значков</string>
+    <string name="lock_left">Левая кнопка</string>
+    <string name="lock_right">Правая кнопка</string>
+    <string name="lock_symbol_auto">Автоматически</string>
+    <string name="lock_symbol_app">Значок приложения</string>
+    <string name="lock_symbols_hint">Автоматически: значок для приложения или действия, выбранного в One UI (Телефон, Сообщения, Камера, Фонарик…), иначе значок приложения. Фонарик загорается вместе с фонарём.</string>
+    <string name="lock_symbols_no_font">Сначала выберите SF Pro в разделе «Кнопки»: без него кнопки показывают значок приложения.</string>
+    <string name="lock_symbols_missing">В выбранном шрифте нет символов SF: выберите в разделе «Кнопки» SF Pro (файл из пакета SF Pro от Apple).</string>
+    <string name="lock_buttons_state">На экране блокировки</string>
+    <string name="lock_symbols_state_ok">Символы SF</string>
+    <string name="lock_symbols_state_missing">В шрифте нет символов SF</string>
+    <string name="lock_symbols_state_none">SF Pro не загружен</string>
+    <string name="lock_symbols_state_wait">Заблокируйте экран</string>
 </resources>

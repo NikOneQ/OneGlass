@@ -143,13 +143,23 @@ final class NavHost extends FrameLayout {
         animator.start();
     }
 
+    /** +1 left to right, -1 right to left: the side the back swipe comes from. */
+    private float dir() {
+        return getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -1f : 1f;
+    }
+
+    /** On the edge the back swipe starts from (the right one in right-to-left). */
+    private boolean atEdge(float x) {
+        return dir() > 0f ? x <= edge : x >= getWidth() - edge;
+    }
+
     /** Places the top page {@code v} of the way out and the one below in step. */
     private void place(float v) {
         t = v;
         int w = getWidth();
         Page top = top();
-        if (top != null) top.setTranslationX(v * w);
-        if (stack.size() >= 2) below().setTranslationX(-(1f - v) * w * 0.3f);
+        if (top != null) top.setTranslationX(dir() * v * w);
+        if (stack.size() >= 2) below().setTranslationX(-dir() * (1f - v) * w * 0.3f);
         invalidate();
     }
 
@@ -167,14 +177,14 @@ final class NavHost extends FrameLayout {
         if (stack.size() < 2 || moving) return moving;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                edgeDown = e.getX() <= edge;
+                edgeDown = atEdge(e.getX());
                 downX = e.getX();
                 downY = e.getY();
                 swiping = false;
                 return false;
             case MotionEvent.ACTION_MOVE:
                 if (!edgeDown) return false;
-                float dx = e.getX() - downX;
+                float dx = (e.getX() - downX) * dir();
                 float dy = Math.abs(e.getY() - downY);
                 if (dx > slop && dx > dy * 1.5f) {
                     startSwipe(e);
@@ -202,14 +212,14 @@ final class NavHost extends FrameLayout {
         if (!swiping) {
             // A down on the edge with nothing under it to take it: watch it from here.
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN && stack.size() >= 2
-                    && !moving && e.getX() <= edge) {
+                    && !moving && atEdge(e.getX())) {
                 edgeDown = true;
                 downX = e.getX();
                 downY = e.getY();
                 return true;
             }
             if (edgeDown && e.getActionMasked() == MotionEvent.ACTION_MOVE) {
-                float dx = e.getX() - downX;
+                float dx = (e.getX() - downX) * dir();
                 if (dx > slop && dx > Math.abs(e.getY() - downY) * 1.5f) startSwipe(e);
                 return true;
             }
@@ -219,12 +229,12 @@ final class NavHost extends FrameLayout {
         int w = Math.max(1, getWidth());
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_MOVE:
-                place(Math.max(0f, Math.min(1f, (e.getX() - downX) / w)));
+                place(Math.max(0f, Math.min(1f, (e.getX() - downX) * dir() / w)));
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 velocity.computeCurrentVelocity(1000);
-                float vx = velocity.getXVelocity();
+                float vx = velocity.getXVelocity() * dir();
                 velocity.recycle();
                 velocity = null;
                 swiping = false;

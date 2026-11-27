@@ -1,66 +1,54 @@
 package com.monotonnoe.oneglass.engine;
 
 import android.content.res.Resources;
+import android.graphics.PixelFormat;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-
+import com.monotonnoe.oneglass.engine.LiquidGlass;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * Background of a launcher search bar (the Apps screen one, the Home screen one): gray liquid
- * glass in the bar's own pill shape instead of its flat fill, while the bar is idle. Once search
- * is in use (the bar or its field focused or pressed, the search screen open) it shows its
- * original background again, as does anything that is not a pill (the bar's container), and the
- * glass when it is off or unavailable.
- *
- * <p>The glass is opaque (it is a piece of the wallpaper), so it must be drawn under the bar's
- * text and icons. A bar that holds them draws it as its own background. A pill that is a layer
- * of its own, drawn over the text, hands the glass to its parent's background ({@link #forChild})
- * and draws nothing itself.
- */
 final class SearchGlass extends Drawable implements Drawable.Callback {
-    /**
-     * Gray over the glass, like iOS 26 search fields; its opacity is the search gray setting
-     * (also the settings screen's preview).
-     */
-    static final int GRAY = 0x8E8E93;
-    /** Search Pill's pill's lens band and pull (also the settings screen's preview). */
-    static final float HOME_PILL_LENS_HEIGHT = 0.18f;
-    static final float HOME_PILL_LENS_AMOUNT = 0.10f;
-    /** A search bar is a wide pill: rounded by at least this fraction of its height. */
+    static final int GRAY = 9342611;
+    static final float HOME_PILL_GRAY = 0.2f;
+    static final float HOME_PILL_LENS_AMOUNT = 0.24f;
+    static final float HOME_PILL_LENS_HEIGHT = 0.26f;
+    static final float HOME_PILL_RIM = 0.5f;
     private static final float MIN_ASPECT = 2.5f;
     private static final float MIN_ROUNDNESS = 0.3f;
-    private static final Map<SearchGlass, Boolean> ALL = new WeakHashMap<>();
-
-    private final WeakReference<View> viewRef;
-    private final Drawable original;
-    /** Set on a parent's background that draws the glass for its pill layer {@code child}. */
     private final SearchGlass child;
+    private boolean delegated;
+    private boolean drawnActive;
+    private final Drawable original;
+    private boolean parentInstalled;
+    private Path pillPath;
+    private boolean showing;
+    private final WeakReference<View> viewRef;
+    private static final Map<SearchGlass, Boolean> ALL = new WeakHashMap();
+    private static final Map<Class<?>, Boolean> FINDER = new HashMap();
+    private static final ArrayList<SearchGlass> SYNC_LIST = new ArrayList<>();
     private final LiquidGlass.Glass glass = new LiquidGlass.Glass();
     private final Outline outline = new Outline();
     private final RectF rect = new RectF();
-    private final Paint gray = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** Whether the last frame showed the glass, to redraw when search starts or ends. */
-    private boolean showing;
-    /** Whether search was in use at the last draw: a redraw is due only when that changes. */
-    private boolean drawnActive;
-    /** A pill layer: its parent drew the glass under it this frame. */
-    private boolean delegated;
-    private boolean parentInstalled;
+    private final Paint gray = new Paint(1);
+    private final RectF pillPathRect = new RectF();
+    private float pillPathCorner = -1.0f;
     private int drawableAlpha = 255;
 
     private SearchGlass(View view, Drawable original, SearchGlass child) {
@@ -71,7 +59,6 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         ALL.put(this, Boolean.TRUE);
     }
 
-    /** The background to give {@code view}: wrapped when the view is a search bar. */
     static Drawable wrap(View view, Drawable background) {
         if (background == null || background instanceof SearchGlass) return background;
         if (!isSearchBar(view)) return background;
@@ -81,7 +68,6 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         return new SearchGlass(view, background, null);
     }
 
-    /** By its class or its resource id: One UI names them "...Search..." / "search_...". */
     private static boolean isSearchBar(View view) {
         if (view.getClass().getName().toLowerCase(Locale.ROOT).contains("search")) return true;
         int id = view.getId();
@@ -94,7 +80,6 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         }
     }
 
-    /** Search is in use: the bar or its field has focus or is pressed, or the search screen. */
     private static boolean active(View v) {
         if (v.hasFocus() || v.isPressed() || v.isActivated()) return true;
         for (ViewParent p = v.getParent(); p instanceof View; p = p.getParent()) {
@@ -102,9 +87,6 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         }
         return false;
     }
-
-    /** Classes of One UI's search screen, by name; asked every frame, so remembered. */
-    private static final Map<Class<?>, Boolean> FINDER = new java.util.HashMap<>();
 
     private static boolean isFinder(Class<?> c) {
         Boolean b = FINDER.get(c);
@@ -120,7 +102,6 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
                 && LiquidGlass.available() && canvas.isHardwareAccelerated();
     }
 
-    /** The pill's corner radius for these bounds, or -1 when it is not a pill. */
     private float pillCorner(Rect b) {
         // Search Pill's capsule is one whatever its width (its settings make it narrower).
         View v = pill();
@@ -131,12 +112,10 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         return corner >= b.height() * MIN_ROUNDNESS ? corner : -1f;
     }
 
-    /** The pill's view: the bar itself, or for a parent's background, the pill layer. */
     private View pill() {
         return child != null ? child.viewRef.get() : viewRef.get();
     }
 
-    /** Every bar drawn again: the picture or the settings changed what it can show. Main thread. */
     static void invalidateAll() {
         ArrayList<SearchGlass> list = new ArrayList<>(ALL.keySet());
         for (SearchGlass g : list) {
@@ -144,9 +123,6 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
             if (v != null) v.invalidate();
         }
     }
-
-    /** Redraws bars whose search state changed since their last frame. Pre-draw, main thread. */
-    private static final ArrayList<SearchGlass> SYNC_LIST = new ArrayList<>();
 
     static void sync() {
         if (ALL.isEmpty()) return;
@@ -171,7 +147,7 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         list.clear();
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public void draw(Canvas canvas) {
         if (child != null) {
             forChild(canvas);
@@ -198,7 +174,6 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         if (!showing) original.draw(canvas);
     }
 
-    /** A parent's background: its own, then the glass for its pill layer. */
     private void forChild(Canvas canvas) {
         original.draw(canvas);
         View parent = viewRef.get();
@@ -221,38 +196,75 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         if (pill != null && was != child.delegated) pill.invalidate();
     }
 
-    private boolean drawGlass(Canvas canvas, View drawnBy, View pill, RectF r, float corner,
-                              float alpha) {
-        // Search Pill's pill sits on the Home screen's wallpaper, like the icons: their clear
-        // liquid glass, half as gray. Search bars are nearly colourless, over the blurred
-        // Apps and search screens.
-        boolean homePill = pill.getClass().getName().startsWith("dev.flexy.searchpill.");
-        glass.saturation = homePill ? -1f : Config.searchSaturation;
-        // A small capsule: a narrow, gentle lens, so its round ends stay round (the icons'
-        // lens would swell its edge into a wide bright band).
-        glass.lensHeight = homePill ? HOME_PILL_LENS_HEIGHT : -1f;
-        glass.lensAmount = homePill ? HOME_PILL_LENS_AMOUNT : Config.searchLens;
-        glass.zoom = 1f;
-        float blur = homePill ? Config.glassBlur : Config.searchBlur;
-        float grayness = homePill ? Config.searchGray * 0.5f : Config.searchGray;
-        int a = Math.max(0, Math.min(255, Math.round(grayness * alpha * drawableAlpha)));
-        glass.tint = a > 0 ? (a << 24) | (GRAY & 0xFFFFFF) : 0;
+    private boolean drawGlass(Canvas canvas, View view, View view2, RectF rectF, float f, float f2) {
+        int i;
+        boolean startsWith = view2.getClass().getName().startsWith("dev.flexy.searchpill.");
+        this.glass.saturation = startsWith ? -1.0f : Config.searchSaturation;
+        this.glass.lensHeight = startsWith ? HOME_PILL_LENS_HEIGHT : -1.0f;
+        this.glass.lensAmount = startsWith ? HOME_PILL_LENS_AMOUNT : Config.searchLens;
+        this.glass.zoom = 1.0f;
+        this.glass.rimScale = startsWith ? HOME_PILL_RIM : 1.0f;
+        float f3 = startsWith ? Config.glassBlur : Config.searchBlur;
+        int max = Math.max(0, Math.min(255, Math.round((startsWith ? Config.searchGray * HOME_PILL_GRAY : Config.searchGray) * f2 * this.drawableAlpha)));
+        this.glass.faceGain = 1.0f;
+        this.glass.faceOffset = 0.0f;
+        this.glass.iosLook = false;
+        this.glass.iosPill = false;
+        this.glass.adaptive = true;
+        this.glass.wideShare = 0.0f;
+        this.glass.lensK = 1.73f;
+        if (startsWith && IconBlur.iosUncoloured()) {
+            float min = Math.min(2.0f, Settings.backgroundAlpha / 38.0f);
+            boolean z = (view2.getResources().getConfiguration().uiMode & 48) == 32;
+            float min2 = Math.min(0.6f, 0.25f * min);
+            float f4 = 1.0f - min2;
+            float f5 = (1.0f - (0.04000002f * min)) - min2;
+            float f6 = (z ? 0.051f : 0.02f) * min;
+            this.glass.faceGain = f5 / f4;
+            this.glass.faceOffset = f6 / f4;
+            this.glass.wideShare = min2;
+            this.glass.saturation = 1.04f * Config.glassSaturation;
+            this.glass.lensHeight = Math.min(HOME_PILL_RIM, (0.215f * Config.lensHeight) / 0.09f);
+            this.glass.lensAmount = (0.405f * Config.lensAmount) / 0.46f;
+            this.glass.lensK = 1.8f;
+            this.glass.iosLook = true;
+            this.glass.iosPill = true;
+            this.glass.adaptive = false;
+            f3 = LiquidGlass.iosBlur(0.043f, Math.min(rectF.width(), rectF.height()), 1.0f);
+            i = 0;
+        } else {
+            i = max;
+        }
+        this.glass.tint = i > 0 ? (i << 24) | GRAY : 0;
+        if (startsWith && !this.glass.iosPill && Build.VERSION.SDK_INT >= 33) {
+            if (this.pillPath == null || this.pillPathCorner != f || !this.pillPathRect.equals(rectF)) {
+                this.pillPath = ContinuousCorners.path(new Path(), rectF, f);
+                this.pillPathRect.set(rectF);
+                this.pillPathCorner = f;
+            }
+            this.glass.shape = this.pillPath;
+        } else {
+            this.glass.shape = null;
+        }
         try {
-            if (glass.draw(canvas, drawnBy, r, corner, alpha, blur)) {
-                CellGlass.watch(pill, drawnBy, glass);
-                if (a > 0 && !glass.tintDrawn) {
-                    gray.setColor((a << 24) | GRAY);
-                    canvas.drawRoundRect(r, corner, corner, gray);
+            if (this.glass.draw(canvas, view, rectF, f, f2, f3)) {
+                CellGlass.watch(view2, view, this.glass);
+                if (i > 0 && !this.glass.tintDrawn) {
+                    this.gray.setColor((i << 24) | GRAY);
+                    if (this.glass.shape != null) {
+                        canvas.drawPath(this.glass.shape, this.gray);
+                    } else {
+                        canvas.drawRoundRect(rectF, f, f, this.gray);
+                    }
                 }
                 return true;
             }
-        } catch (Throwable t) {
-            XLog.e("search glass", t);
+        } catch (Throwable th) {
+            XLog.e("search glass", th);
         }
         return false;
     }
 
-    /** Gives the parent of a pill layer a background that draws the glass under the layer. */
     private void installParent(View v) {
         if (parentInstalled) return;
         parentInstalled = true;
@@ -272,68 +284,68 @@ final class SearchGlass extends Drawable implements Drawable.Callback {
         });
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     protected void onBoundsChange(Rect bounds) {
         original.setBounds(bounds);
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public boolean isStateful() {
         return original.isStateful();
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     protected boolean onStateChange(int[] state) {
         return original.setState(state);
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public boolean getPadding(Rect padding) {
         return original.getPadding(padding);
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public void getOutline(Outline o) {
         original.getOutline(o);
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public int getIntrinsicWidth() {
         return original.getIntrinsicWidth();
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public int getIntrinsicHeight() {
         return original.getIntrinsicHeight();
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public void setAlpha(int alpha) {
         original.setAlpha(alpha);
         drawableAlpha = alpha;
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public void setColorFilter(ColorFilter colorFilter) {
         original.setColorFilter(colorFilter);
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable
     public int getOpacity() {
         return PixelFormat.TRANSLUCENT;
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable.Callback
     public void invalidateDrawable(Drawable who) {
         invalidateSelf();
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable.Callback
     public void scheduleDrawable(Drawable who, Runnable what, long when) {
         scheduleSelf(what, when);
     }
 
-    @Override
+    @Override // android.graphics.drawable.Drawable.Callback
     public void unscheduleDrawable(Drawable who, Runnable what) {
         unscheduleSelf(what);
     }

@@ -212,6 +212,7 @@ final class LockScreenDiag {
         if (ctx == null) return;
         StringBuilder b = new StringBuilder("[").append(Config.VERSION)
                 .append("] glass clock: ").append(LockGlass.state)
+                .append("; ").append(LockButtons.state())
                 .append("; lock wallpaper ").append(wallpaper).append("; windows: ");
         for (String w : new java.util.LinkedHashSet<>(ROOTS.values())) b.append(w).append(", ");
         if (FOUND.isEmpty()) {
@@ -232,8 +233,8 @@ final class LockScreenDiag {
             }
         } else {
             XLog.i("lock screen: [" + Config.VERSION + "] glass clock: "
-                    + LockGlass.state.replaceAll(" \\[draws.*", "") + "; lock wallpaper "
-                    + wallpaper);
+                    + LockGlass.state.replaceAll(" \\[draws.*", "") + "; " + LockButtons.state()
+                    + "; lock wallpaper " + wallpaper);
         }
         REPORTS.execute(() -> {
             // System UI cannot see the module's provider (package visibility), but it may write

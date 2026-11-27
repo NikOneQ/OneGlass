@@ -125,7 +125,11 @@ final class Rows {
                 if (prev != null) {
                     float inset = prev instanceof Row ? ((Row) prev).separatorInset : ui.dp(16);
                     float y = prev.getBottom();
-                    c.drawRect(inset, y - h, getWidth(), y, line);
+                    if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
+                        c.drawRect(0, y - h, getWidth() - inset, y, line);
+                    } else {
+                        c.drawRect(inset, y - h, getWidth(), y, line);
+                    }
                 }
                 prev = v;
             }
@@ -199,7 +203,7 @@ final class Rows {
         r.value.setGravity(Gravity.END);
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vp.leftMargin = ui.px(8);
+        vp.setMarginStart(ui.px(8));
         r.addView(r.value, vp);
         if (chevron) addChevron(r);
         if (onClick != null) tappable(r, onClick);
@@ -212,7 +216,7 @@ final class Rows {
         View icon = new View(ui.context);
         icon.setBackground(new IconDrawable(ui, color, glyph));
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(ui.px(30), ui.px(30));
-        ip.rightMargin = ui.px(14);
+        ip.setMarginEnd(ui.px(14));
         r.addView(icon, 0, ip);
         r.separatorInset = ui.dp(60);
         return r;
@@ -234,7 +238,7 @@ final class Rows {
         t.setContentDescription(title);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tp.leftMargin = ui.px(8);
+        tp.setMarginStart(ui.px(8));
         r.addView(t, tp);
         r.setTag(t);
         return r;
@@ -305,16 +309,19 @@ final class Rows {
                 p.setColor(ui.tertiaryLabel);
                 float w = getWidth();
                 float h = getHeight();
+                c.save();
+                if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) c.scale(-1f, 1f, w / 2f, 0f);
                 path.reset();
                 path.moveTo(w * 0.3f, h * 0.22f);
                 path.lineTo(w * 0.72f, h * 0.5f);
                 path.lineTo(w * 0.3f, h * 0.78f);
                 c.drawPath(path, p);
+                c.restore();
             }
         };
         chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ui.px(10), ui.px(16));
-        cp.leftMargin = ui.px(8);
+        cp.setMarginStart(ui.px(8));
         r.addView(chev, cp);
     }
 

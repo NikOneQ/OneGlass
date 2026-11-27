@@ -54,26 +54,10 @@ final class Settings {
      * Liquid glass tuning, applied instantly: blur, lens band and pull (percent of the glass
      * size), saturation (percent), and the depth effect, folders and widgets switches (0/1).
      */
-    static final String[] GLASS_KEYS = {"glass_blur", "lens_height", "lens_amount",
-            "glass_saturation", "lens_depth", "glass_folders", "glass_widgets", "glass_drawer",
-            "drawer_blur", "glass_search", "search_gray", "glass_clock", "clock_refraction",
-            "clock_tint", "clock_blur", "clock_saturation", "clock_frost", "clock_bevel",
-            "clock_highlight", "drawer_lens_height", "drawer_lens_amount", "drawer_saturation",
-            "drawer_tint", "glass_open_folder", "folder_blur", "glass_folder_panel",
-            "folder_panel_tint", "folder_panel_lens", "search_blur", "search_saturation",
-            "search_lens", "widget_ios_corners", "glass_rim", "glass_hairline",
-            "clock_ios27", "clock_ios27_layer", "clock_rim", "clock_hairline",
-            "gallery_glare", "gallery_look", "gallery_spatial", "gallery_light", "pack_peel", "hide_badges", "load_readout",
-            "lock_notif_glass", "lock_notif_radius", "lock_notif_shade", "lock_notif_blur",
-            "lock_notif_rim", "lock_notif_hairline", "lock_notif_glow",
-            "lock_notif_refraction", "lock_notif_sheen",
-            "lock_notif_style", "lock_notif_rim_color", "lock_notif_rings", "lock_notif_band",
-            "lock_notif_corner_shadow", "lock_notif_border", "lock_notif_border_color",
-            "lock_notif_bottom", "lock_hide_fp_icon", "lock_notif_pile", "glass_light",
-            "glass_condense", "folder_morph", "clock_ios26", "clock_font"};
-    static final int[] GLASS_DEFAULTS = {1, 22, 40, 150, 1, 1, 1, 1, 30, 1, 39, 1, 163, 10, 1, 95, 20, 14, 5, 22, 40, 150, 0, 0, 30, 1, 20, 6, 51, 35, 40, 1, 100, 50, 1, 49, 93, 58, 14, 2, 1, 150, 0, 1, 0, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 1, 1, 1, 0};
-    static final int[] GLASS_MIN = {0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    static final int[] GLASS_MAX = {20, 50, 100, 250, 1, 1, 1, 1, 60, 1, 100, 1, 200, 100, 40, 200, 100, 80, 150, 50, 100, 250, 100, 1, 60, 1, 100, 30, 60, 150, 100, 1, 100, 100, 1, 100, 100, 100, 100, 2, 1, 400, 1, 1, 1, 1, 30, 40, 60, 100, 100, 100, 100, 100, 1, 5, 6, 20, 30, 30, 5, 1, 1, 1, 100, 1, 1, 1, 1};
+    static final String[] GLASS_KEYS = {"glass_blur", "lens_height", "lens_amount", "glass_saturation", "lens_depth", "glass_folders", "glass_widgets", "glass_drawer", "drawer_blur", "glass_search", "search_gray", "glass_clock", "clock_refraction", "clock_tint", "clock_blur", "clock_saturation", "clock_frost", "clock_bevel", "clock_highlight", "drawer_lens_height", "drawer_lens_amount", "drawer_saturation", "drawer_tint", "glass_open_folder", "folder_blur", "glass_folder_panel", "folder_panel_tint", "folder_panel_lens", "search_blur", "search_saturation", "search_lens", "widget_ios_corners", "glass_rim", "glass_hairline", "clock_ios27", "clock_ios27_layer", "clock_rim", "clock_hairline", "gallery_glare", "gallery_look", "gallery_spatial", "gallery_light", "pack_peel", "hide_badges", "load_readout", "lock_notif_glass", "lock_notif_radius", "lock_notif_shade", "lock_notif_blur", "lock_notif_rim", "lock_notif_hairline", "lock_notif_glow", "lock_notif_refraction", "lock_notif_sheen", "lock_notif_style", "lock_notif_rim_color", "lock_notif_rings", "lock_notif_band", "lock_notif_corner_shadow", "lock_notif_border", "lock_notif_border_color", "lock_notif_bottom", "lock_hide_fp_icon", "lock_notif_pile", "glass_light", "glass_condense", "folder_morph", "clock_ios26", "clock_font", "dock_tray", "dock_size", "glyph_tint", "glass_luminance", "lock_left_symbol", "lock_right_symbol"};
+    static final int[] GLASS_DEFAULTS = {1, 9, 46, 100, 1, 1, 1, 1, 30, 1, 39, 1, 163, 10, 1, 95, 20, 14, 5, 22, 40, 150, 0, 0, 30, 1, 20, 6, 51, 35, 40, 1, 100, 100, 1, 49, 93, 58, 14, 2, 1, 150, 0, 1, 0, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 100, 0, 0};
+    static final int[] GLASS_MIN = {0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    static final int[] GLASS_MAX = {20, 50, 100, 250, 1, 1, 1, 1, 60, 1, 100, 1, 200, 100, 40, 200, 100, 80, 150, 50, 100, 250, 100, 1, 60, 1, 100, 30, 60, 150, 100, 1, 100, 100, 1, 100, 100, 100, 100, 2, 1, 400, 1, 1, 1, 1, 30, 40, 60, 100, 100, 100, 100, 100, 1, 5, 6, 20, 30, 30, 5, 1, 1, 1, 100, 1, 1, 1, 1, 1, 2, 1, 100, 99, 99};
     static final int GLASS_BLUR = 0;
     static final int LENS_HEIGHT = 1;
     static final int LENS_AMOUNT = 2;
@@ -150,6 +134,12 @@ final class Settings {
     /** The lock screen clock as iOS 26's glass, and in the font chosen for the cards. */
     static final int CLOCK_IOS26 = 67;
     static final int CLOCK_FONT = 68;
+    static final int DOCK_TRAY = 69;
+    static final int DOCK_SIZE = 70;
+    static final int GLYPH_TINT = 71;
+    static final int GLASS_LUMINANCE = 72;
+    static final int LOCK_LEFT_SYMBOL = 73;
+    static final int LOCK_RIGHT_SYMBOL = 74;
     /** The removed ionic glass theme's key (it was GLASS_KEYS' last). */
     static final String REMOVED_IONIC = "glass_ionic";
     /** The colours to pick for the rim and the border, as react-glass-rim's playground offers. */
@@ -509,11 +499,18 @@ final class Settings {
         }
     }
 
+    /** A tuning value within its range (values without one pass as they are). */
+    static int clampGlass(int i, int v) {
+        return Math.max(i < GLASS_MIN.length ? GLASS_MIN[i] : Integer.MIN_VALUE,
+                Math.min(i < GLASS_MAX.length ? GLASS_MAX[i] : Integer.MAX_VALUE, v));
+    }
+
     /** Clamps and stores the glass tuning and hands it to {@link Config}. */
     private static boolean setGlass(int[] values) {
         boolean changed = false;
-        for (int i = 0; i < GLASS_KEYS.length; i++) {
-            int v = Math.max(GLASS_MIN[i], Math.min(GLASS_MAX[i], values[i]));
+        // An older settings app sends fewer values: the rest keep theirs.
+        for (int i = 0; i < GLASS_KEYS.length && i < values.length; i++) {
+            int v = clampGlass(i, values[i]);
             if (v != glass[i]) changed = true;
             glass[i] = v;
         }
@@ -582,6 +579,12 @@ final class Settings {
         Config.folderMorph = glass[FOLDER_MORPH] != 0;
         Config.clockIos26 = glass[CLOCK_IOS26] != 0;
         Config.clockFont = glass[CLOCK_FONT] != 0;
+        Config.dockTray = glass[DOCK_TRAY] != 0;
+        Config.dockSize = Math.max(0, Math.min(2, glass[DOCK_SIZE]));
+        Config.glyphTint = glass[GLYPH_TINT] != 0;
+        Config.glassLuminance = glass[GLASS_LUMINANCE] / 100f;
+        Config.lockLeftSymbol = glass[LOCK_LEFT_SYMBOL];
+        Config.lockRightSymbol = glass[LOCK_RIGHT_SYMBOL];
         return changed;
     }
 
@@ -621,7 +624,10 @@ final class Settings {
             XLog.i("icon cache settings changed, restarting One UI Home");
             new Handler(Looper.getMainLooper()).postDelayed(
                     () -> Process.killProcess(Process.myPid()), 400);
+            return;
         }
+        // Folder previews are baked into the icon cache too: rebuilt by a restart, when stale.
+        if (saved && !catchingUp && FolderPreview.stale()) FolderPreview.restartSoon();
     }
 
     private static void apply(int opacity, boolean white, int newStyle, int newTint) {
@@ -643,6 +649,9 @@ final class Settings {
         CellGlass.invalidateAll();
         SearchGlass.invalidateAll();
         GlassLight.onSettingsChanged();
+        if (!iconsChanged && saved && !catchingUp && FolderPreview.stale()) {
+            FolderPreview.restartSoon();
+        }
         if (iconsChanged && saved && !catchingUp) {
             // The icon cache is rebuilt on the next start (Config.signature() changed).
             XLog.i("foreground colour changed, restarting One UI Home");

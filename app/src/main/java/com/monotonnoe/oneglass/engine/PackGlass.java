@@ -110,6 +110,19 @@ final class PackGlass {
     private static int[] wide;
     /** Why the last {@link #peel} answered as it did, for the log. */
     static volatile String why = "";
+    /** The reason for the icon peeled on this thread (peels run on several threads). */
+    private static final ThreadLocal<String> WHY = new ThreadLocal<>();
+
+    private static void reason(String r) {
+        why = r;
+        WHY.set(r);
+    }
+
+    /** Why the last peel on this thread came out as it did. */
+    static String whyHere() {
+        String r = WHY.get();
+        return r != null ? r : why;
+    }
 
     private static synchronized boolean load() {
         if (glass != null) return true;
@@ -156,7 +169,7 @@ final class PackGlass {
      */
     static Bitmap peel(Bitmap src) {
         if (!load()) {
-            why = "no template";
+            reason("no template");
             return null;
         }
         int w = src.getWidth();
@@ -175,13 +188,13 @@ final class PackGlass {
             }
         }
         if (right < left || bottom < top) {
-            why = "empty";
+            reason("empty");
             return null;
         }
         int ew = right + 1 - left;
         int eh = bottom + 1 - top;
         if (ew < 16 || eh < 16) {
-            why = "tiny " + ew + "x" + eh;
+            reason("tiny " + ew + "x" + eh);
             return null;
         }
         float sx = (float) (EDGE_HI - EDGE_LO) / ew;
@@ -216,10 +229,10 @@ final class PackGlass {
             }
         }
         if (glassPx == 0 || matched < glassPx * 0.9f) {
-            why = "no glass: " + matched + "/" + glassPx;
+            reason("no glass: " + matched + "/" + glassPx);
             return null;
         }
-        why = "ok, glyph " + glyphPx + "px";
+        reason("ok, glyph " + glyphPx + "px");
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         out.setPixels(px, 0, w, 0, 0, w, h);
         return out;

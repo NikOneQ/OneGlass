@@ -1,120 +1,167 @@
 package com.monotonnoe.oneglass.engine;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.content.ComponentName;
+import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
+import android.graphics.ComposeShader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.RadialGradient;
+import android.graphics.RecordingCanvas;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.SweepGradient;
+import android.graphics.Typeface;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
+import android.widget.ImageView;
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import de.robv.android.xposed.XposedBridge;
-
-/**
- * The lock screen's two shortcut buttons as iOS 26's: a round glass button (the picture behind
- * it, blurred and bent at its edge, a soft dark tone and a lit rim) with a white glyph inside,
- * where iOS places them (measured on an iPhone screenshot of the same aspect).
- *
- * <p>The place is set in the button's layout (View#layout), not by its translation: One UI
- * moves and resizes the buttons by their translation and size when the Now Bar (the music
- * player) shows, and 6.73-6.74 setting the translation from every draw fought those springs on
- * every frame (stutter, buttons jumping). The glass follows the button's size as One UI
- * animates it. The glyph: One UI's own for its actions (flashlight, …), the app's themed
- * glyph, a camera glyph of the module's own for the camera, else the app's icon, smaller.
- */
 final class LockButtons {
-    private static final String VIEW = "com.android.systemui.statusbar.KeyguardSecAffordanceView";
-    /** The buttons' centres, as parts of the screen, and their diameter (part of the width). */
-    private static final float LEFT_X = 0.190f;
-    private static final float RIGHT_X = 0.808f;
     private static final float CENTER_Y = 0.9077f;
-    private static final float DIAMETER = 0.146f;
-    /** An app icon without a glyph, as a part of the diameter. */
-    private static final float ICON = 0.5f;
-    /** The glyph's box, as a part of the diameter (iOS's flashlight and camera). */
+    private static final float DIAMETER = 0.148f;
+    private static final Path FLASHLIGHT;
+    private static final Path FLASHLIGHT_ON;
+    private static final float GLOW_MAX = 0.075f;
     private static final float GLYPH_SIZE = 0.46f;
-
-    private static final Map<View, LockCard> GLASS = new WeakHashMap<>();
-    /** Each button's size at rest (the largest seen): One UI shrinks it for the Now Bar. */
-    private static final Map<View, int[]> REST = new WeakHashMap<>();
-    private static final Paint TONE = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Paint RIM = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Paint WHITE = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Path CAMERA = new Path();
-    private static final PorterDuffColorFilter TO_WHITE =
-            new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
-    private static Field right;
-    private static Field nowBarField;
-    private static Field manager;
-    private static Method component;
-    private static Method monotone;
+    private static final float ICON = 0.5f;
+    private static final float LEFT_X = 0.19f;
+    static final String NO_SYMBOLS = "the font has no SF Symbols";
+    private static final float RIGHT_X = 0.808f;
+    private static final float RIM_INSET = 0.0175f;
+    private static final float RIM_WIDTH = 0.02f;
+    private static final int SET_LEFT_SYMBOL = 32;
+    private static final int TORCH_GLYPH = -14935010;
+    private static final long TORCH_MS = 220;
+    private static final int TORCH_WHITE = -218103809;
+    private static final int VEIL = 301989887;
+    private static final String VIEW = "com.android.systemui.statusbar.KeyguardSecAffordanceView";
     private static Method camera;
-    /** Per side: the component last seen and the app's glyph for it (null: none). */
-    private static final String[] GLYPH_FOR = new String[2];
-    private static final Drawable[] GLYPH = new Drawable[2];
+    private static Method component;
+    private static float flashlightFor;
+    private static boolean glassDrawn;
+    private static Field manager;
+    private static Method monotone;
+    private static Field nowBarField;
+    private static String reported;
+    private static Field right;
     private static boolean skipped;
+    private static Typeface stateFont;
+    private static boolean stateFontHasSymbols;
+    private static ValueAnimator torchAnim;
+    private static String torchId;
+    private static boolean torchOn;
+    private static float torchT;
+    private static boolean torchWatched;
+    private static final Map<View, LockCard> GLASS = new WeakHashMap();
+    private static final Map<View, int[]> REST = new WeakHashMap();
+    private static final Paint TONE = new Paint(1);
+    private static final Paint RIM = new Paint(1);
+    private static final Paint WHITE = new Paint(1);
+    private static final Path CAMERA = new Path();
+    private static final PorterDuffColorFilter TO_WHITE = new PorterDuffColorFilter(-1, PorterDuff.Mode.SRC_IN);
+    private static final int BUTTON_BLUR = 2;
+    private static final String[] GLYPH_FOR = new String[BUTTON_BLUR];
+    private static final Drawable[] GLYPH = new Drawable[BUTTON_BLUR];
     private static int saved = -1;
-    private static float rimFor = -1f;
-    private static float cameraFor = -1f;
+    private static float rimFor = -1.0f;
+    private static float cameraFor = -1.0f;
+    private static final Map<View, Place> PLACES = new WeakHashMap();
+    private static final Interpolator EASE = new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Paint TORCH_FILL = new Paint(1);
+    private static final Paint GLOW = new Paint(1);
+    private static final float[] RIM_ALPHA = {0.004f, 0.016f, 0.062f, 0.112f, 0.145f, 0.2f, 0.285f};
+    private static final float[] GLOW_ANGLE = {0.0f, 0.0f, 0.01f, 0.08f, 0.3f, 0.68f, 1.0f};
+    private static final float[] GLOW_STOPS = {0.0f, 0.73f, 0.82f, 0.894f, 0.944f, 1.0f};
+    private static final float[] GLOW_DEPTH = {0.0f, 0.0f, 0.18f, 0.42f, 1.0f, 1.0f};
+    private static String noGlass = "";
+    private static final String[] SIDES = {"left not drawn", "right not drawn"};
+    private static volatile int leftSymbol = -1;
+    private static volatile int rightSymbol = -1;
+    private static final Paint WHITE_LAYER = new Paint();
+    private static final RectF LAYER = new RectF();
+
+    static {
+        WHITE_LAYER.setColorFilter(TO_WHITE);
+        FLASHLIGHT = new Path();
+        FLASHLIGHT_ON = new Path();
+        flashlightFor = -1.0f;
+    }
 
     private LockButtons() {
     }
 
-    static void install(ClassLoader cl) throws Exception {
-        Class<?> c = Class.forName(VIEW, false, cl);
-        right = field(c, "mRight");
-        manager = field(c, "mShortcutManager");
+    static void install(ClassLoader classLoader) throws Exception {
+        Class<?> cls = Class.forName(VIEW, false, classLoader);
+        right = field(cls, "mRight");
+        manager = field(cls, "mShortcutManager");
         if (manager != null) {
-            Class<?> m = manager.getType();
-            component = method(m, "getComponentNameForSALogging");
-            monotone = method(m, "isMonotoneIcon");
-            camera = method(m, "isShortcutForCamera");
+            Class<?> type = manager.getType();
+            component = method(type, "getComponentNameForSALogging");
+            monotone = method(type, "isMonotoneIcon");
+            camera = method(type, "isShortcutForCamera");
         }
-        int n = XposedBridge.hookAllMethods(c, "onDraw", new SafeHook("lock button") {
-            @Override
-            protected void before(MethodHookParam p) {
-                if (p.args.length != 1 || !(p.args[0] instanceof Canvas)) return;
-                draw((View) p.thisObject, (Canvas) p.args[0]);
+        int size = XposedBridge.hookAllMethods(cls, "onDraw", new SafeHook("lock button") { // from class: com.monotonnoe.oneglass.engine.LockButtons.1
+            @Override // com.monotonnoe.oneglass.engine.SafeHook
+            protected void before(XC_MethodHook.MethodHookParam methodHookParam) {
+                if (methodHookParam.args.length == 1 && (methodHookParam.args[0] instanceof Canvas)) {
+                    LockButtons.draw((View) methodHookParam.thisObject, (Canvas) methodHookParam.args[0]);
+                }
             }
 
-            @Override
-            protected void after(MethodHookParam p) {
-                if (saved >= 0 && p.args.length == 1 && p.args[0] instanceof Canvas) {
-                    ((Canvas) p.args[0]).restoreToCount(saved);
+            @Override // com.monotonnoe.oneglass.engine.SafeHook
+            protected void after(XC_MethodHook.MethodHookParam methodHookParam) {
+                if (LockButtons.saved >= 0 && methodHookParam.args.length == 1 && (methodHookParam.args[0] instanceof Canvas)) {
+                    ((Canvas) methodHookParam.args[0]).restoreToCount(LockButtons.saved);
                 }
-                saved = -1;
+                int unused = LockButtons.saved = -1;
+            }
+        }).size() + XposedBridge.hookAllMethods(cls, "onLayout", new SafeHook("lock button place") { // from class: com.monotonnoe.oneglass.engine.LockButtons.2
+            @Override // com.monotonnoe.oneglass.engine.SafeHook
+            protected void after(XC_MethodHook.MethodHookParam methodHookParam) {
+                LockButtons.place((View) methodHookParam.thisObject);
+            }
+        }).size() + XposedBridge.hookAllMethods(cls, "updateBgBlur", new SafeHook("lock button blur") { // from class: com.monotonnoe.oneglass.engine.LockButtons.3
+            @Override // com.monotonnoe.oneglass.engine.SafeHook
+            protected void before(XC_MethodHook.MethodHookParam methodHookParam) {
+                if (methodHookParam.args.length != 1 || !(methodHookParam.args[0] instanceof Boolean)) {
+                    return;
+                }
+                methodHookParam.args[0] = false;
             }
         }).size();
-        // The place: the frame One UI lays out, moved after its own onLayout (every layout
-        // sets One UI's frame again, which runs onLayout again), so its translation and size
-        // springs act on top. Only this class's onLayout: View#layout runs for every view.
-        n += XposedBridge.hookAllMethods(c, "onLayout", new SafeHook("lock button place") {
-            @Override
-            protected void after(MethodHookParam p) {
-                place((View) p.thisObject);
-            }
-        }).size();
-        // The Now Bar (music, the flashlight on, …): One UI's places while it shows.
-        nowBarField = field(c, "mIsNowBarVisible");
-        for (String m : new String[]{"setNowBarVisibility", "setNowBarExpandMode"}) {
-            n += XposedBridge.hookAllMethods(c, m, new SafeHook("lock button now bar") {
-                @Override
-                protected void after(MethodHookParam p) {
-                    retarget((View) p.thisObject);
+        nowBarField = field(cls, "mIsNowBarVisible");
+        for (String str : new String[]{"setNowBarVisibility", "setNowBarExpandMode"}) {
+            size += XposedBridge.hookAllMethods(cls, str, new SafeHook("lock button now bar") { // from class: com.monotonnoe.oneglass.engine.LockButtons.4
+                @Override // com.monotonnoe.oneglass.engine.SafeHook
+                protected void after(XC_MethodHook.MethodHookParam methodHookParam) {
+                    LockButtons.retarget((View) methodHookParam.thisObject);
                 }
             }).size();
         }
-        XLog.i("lock buttons hooks: " + n + (component != null ? "" : ", no shortcut info"));
+        XLog.i("lock buttons hooks: " + size + (component != null ? "" : ", no shortcut info"));
     }
 
     private static Field field(Class<?> c, String name) {
@@ -147,28 +194,20 @@ final class LockButtons {
         }
     }
 
-    /** Per button: the offset in its frame now and where it heads (iOS's place, or none). */
-    private static final class Place {
-        float curX;
-        float curY;
-        float targetX;
-        float targetY;
-        /** What is added to One UI's frame now (whole pixels). */
+    static final class Place {
+        ValueAnimator anim;
         int appliedX;
         int appliedY;
-        android.animation.ValueAnimator anim;
+        float curX;
+        float curY;
         boolean known;
+        float targetX;
+        float targetY;
+
+        private Place() {
+        }
     }
 
-    private static final Map<View, Place> PLACES = new WeakHashMap<>();
-    private static final android.view.animation.Interpolator EASE =
-            new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
-
-    /**
-     * One UI's frame was just laid out (any offset of ours is gone): our offset goes back on,
-     * and heads for iOS's place, or for none while the Now Bar shows (One UI then moves the
-     * buttons apart for it, and iOS's places would put them under it).
-     */
     private static void place(View v) {
         Place pl = PLACES.get(v);
         if (pl == null) {
@@ -188,7 +227,6 @@ final class LockButtons {
         head(v, pl, t);
     }
 
-    /** The Now Bar came or went: the buttons glide to their places for it. */
     private static void retarget(View v) {
         Place pl = PLACES.get(v);
         if (pl == null || !pl.known) return;
@@ -196,30 +234,47 @@ final class LockButtons {
         if (t != null) head(v, pl, t);
     }
 
-    /** The offset from One UI's frame (left, top) to iOS's place, or none with the Now Bar. */
-    private static float[] target(View v, int left, int top) {
-        View root = v.getRootView();
-        int sw = root.getWidth();
-        int sh = root.getHeight();
-        ViewParent parent = v.getParent();
-        int w = v.getWidth();
-        int h = v.getHeight();
-        if (sw <= 0 || sh <= sw || w <= 0 || h <= 0 || !(parent instanceof View)) return null;
-        if (nowBar(v)) return new float[]{0f, 0f};
-        float px = 0f;
-        float py = 0f;
-        for (View x = (View) parent; x != null; ) {
-            px += x.getLeft();
-            py += x.getTop();
-            ViewParent q = x.getParent();
-            if (!(q instanceof View)) break;
-            px -= ((View) q).getScrollX();
-            py -= ((View) q).getScrollY();
-            x = (View) q;
+    private static float[] target(View view, int i, int i2) {
+        float f;
+        float f2;
+        View rootView = view.getRootView();
+        int width = rootView.getWidth();
+        int height = rootView.getHeight();
+        Object parent = view.getParent();
+        int width2 = view.getWidth();
+        int height2 = view.getHeight();
+        if (width <= 0 || height <= width || width2 <= 0 || height2 <= 0 || !(parent instanceof View)) {
+            return null;
         }
-        boolean isRight = right != null ? side(v) == 1 : px + left + w / 2f > sw / 2f;
-        return new float[]{(isRight ? RIGHT_X : LEFT_X) * sw - px - w / 2f - left,
-                CENTER_Y * sh - py - h / 2f - top};
+        if (nowBar(view)) {
+            return new float[]{0.0f, 0.0f};
+        }
+        View view2 = (View) parent;
+        float f3 = 0.0f;
+        float f4 = 0.0f;
+        while (true) {
+            if (view2 == null) {
+                f = f3;
+                f2 = f4;
+                break;
+            }
+            float left = f4 + view2.getLeft();
+            float top = f3 + view2.getTop();
+            Object parent2 = view2.getParent();
+            if (!(parent2 instanceof View)) {
+                f = top;
+                f2 = left;
+                break;
+            }
+            f4 = left - ((View) parent2).getScrollX();
+            f3 = top - ((View) parent2).getScrollY();
+            view2 = (View) parent2;
+        }
+        boolean z = right != null ? side(view) == 1 : (((float) i) + f2) + (((float) width2) / 2.0f) > ((float) width) / 2.0f;
+        float[] fArr = new float[BUTTON_BLUR];
+        fArr[0] = ((((z ? RIGHT_X : LEFT_X) * width) - f2) - (width2 / 2.0f)) - i;
+        fArr[1] = (((CENTER_Y * height) - f) - (height2 / 2.0f)) - i2;
+        return fArr;
     }
 
     private static boolean nowBar(View v) {
@@ -231,7 +286,6 @@ final class LockButtons {
         }
     }
 
-    /** Moves the frame to the current offset (by the whole pixels it differs). */
     private static void apply(View v, Place pl) {
         int x = Math.round(pl.curX);
         int y = Math.round(pl.curY);
@@ -241,7 +295,6 @@ final class LockButtons {
         pl.appliedY = y;
     }
 
-    /** Glides the offset to {@code t} over 350 ms (the frame only: no translation of ours). */
     private static void head(View v, Place pl, float[] t) {
         if (Math.abs(t[0] - pl.targetX) < 0.5f && Math.abs(t[1] - pl.targetY) < 0.5f
                 && (pl.anim != null && pl.anim.isRunning()
@@ -274,127 +327,321 @@ final class LockButtons {
         a.start();
     }
 
-    private static void draw(View v, Canvas canvas) {
-        saved = -1;
-        skipped = false;
-        int w = v.getWidth();
-        int h = v.getHeight();
-        if (w <= 0 || h <= 0 || v.getVisibility() != View.VISIBLE) return;
-        unclip(v);
-        float cx = w / 2f;
-        float cy = h / 2f;
-        // iOS's size at rest; One UI's shrinking of the button (the Now Bar) shrinks it too.
-        int[] rest = REST.get(v);
-        if (rest == null) {
-            rest = new int[]{w};
-            REST.put(v, rest);
-        } else if (w > rest[0]) {
-            rest[0] = w;
-        }
-        float d = DIAMETER * v.getRootView().getWidth() * w / (float) rest[0];
-        float r = d / 2f;
-        LockCard g = GLASS.get(v);
-        if (g == null) {
-            g = new LockCard();
-            g.round = true;
-            GLASS.put(v, g);
-        }
-        int[] st = LockGlass.settings;
-        float density = v.getResources().getDisplayMetrics().density;
-        int blur = st.length > LockNotifications.BLUR
-                ? LockNotifications.blurRadius(st[LockNotifications.BLUR], density) : 20;
-        try {
-            int size = Math.round(d);
-            if (g.draw(canvas, v, Math.round(cx - r), Math.round(cy - r), size, size, r, blur,
-                    60)) {
-                material(canvas, cx, cy, r, density);
-            } else if (LockGlass.picture() == null) {
-                LockGlass.requestPicture();
+    private static void watchTorch(Context context) {
+        if (!torchWatched) {
+            torchWatched = true;
+            try {
+                final CameraManager cameraManager = (CameraManager) context.getSystemService(CameraManager.class);
+                if (cameraManager != null) {
+                    torchId = flashCamera(cameraManager);
+                    cameraManager.registerTorchCallback(new CameraManager.TorchCallback() { // from class: com.monotonnoe.oneglass.engine.LockButtons.5
+                        @Override // android.hardware.camera2.CameraManager.TorchCallback
+                        public void onTorchModeChanged(String str, boolean z) {
+                            if (LockButtons.torchId == null) {
+                                String unused = LockButtons.torchId = LockButtons.flashCamera(cameraManager);
+                            }
+                            if (LockButtons.torchId == null || LockButtons.torchId.equals(str)) {
+                                LockButtons.setTorch(z);
+                            }
+                        }
+
+                        @Override // android.hardware.camera2.CameraManager.TorchCallback
+                        public void onTorchModeUnavailable(String str) {
+                            if (LockButtons.torchId != null && LockButtons.torchId.equals(str)) {
+                                LockButtons.setTorch(false);
+                            }
+                        }
+                    }, MAIN);
+                    XLog.i("lock buttons: the torch followed (camera " + torchId + ")");
+                }
+            } catch (Throwable th) {
+                XLog.e("lock buttons: torch", th);
             }
-        } catch (Throwable t) {
-            XLog.e("lock button glass", t);
-        }
-        glyph(v, canvas, cx, cy, d);
-        if (skipped) {
-            // One UI's own drawing (its icon and circles) runs, for its launch animation's
-            // side effects, but shows nothing: the glass and the glyph above are the button.
-            saved = canvas.save();
-            canvas.clipRect(0, 0, 0, 0);
         }
     }
 
-    private static final Paint GLOW = new Paint(Paint.ANTI_ALIAS_FLAG);
+    static String flashCamera(CameraManager cm) {
+        try {
+            String fallback = null;
+            for (String id : cm.getCameraIdList()) {
+                CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                Boolean flash = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                if (flash == null || !flash) continue;
+                Integer facing = c.get(CameraCharacteristics.LENS_FACING);
+                if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK) return id;
+                if (fallback == null) fallback = id;
+            }
+            return fallback;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
 
-    /**
-     * ionic-theme-ios27's dark glass button (its ion-fab-button in the dark theme): a fill of
-     * rgb(62, 62, 62) over the blurred backdrop, a 0.5 dp rim lit at the top and the bottom
-     * and clear at the sides (white 24 % to nothing at 35 % and from 65 %), and a glow inside
-     * along the top and the bottom (white 14 %, 4 % at 1 dp, nothing at 6 dp). Measured on
-     * the iPhone's lock screen: fill 28 over a background of 15, rim 55, the sides bare.
-     */
-    private static void material(Canvas canvas, float cx, float cy, float r, float dp) {
-        if (rimFor != r) {
-            rimFor = r;
-            TONE.setColor(0x613E3E3E);
-            float d = 2f * r;
-            GLOW.setShader(new LinearGradient(0f, -r, 0f, r,
-                    new int[]{0x24FFFFFF, 0x0AFFFFFF, 0, 0, 0x0AFFFFFF, 0x24FFFFFF},
-                    new float[]{0f, dp / d, 6f * dp / d, 1f - 6f * dp / d, 1f - dp / d, 1f},
-                    Shader.TileMode.CLAMP));
+    public static void setTorch(boolean z) {
+        ValueAnimator.AnimatorUpdateListener animatorUpdateListener;
+        if (z != torchOn || torchAnim != null) {
+            torchOn = z;
+            if (torchAnim != null) {
+                torchAnim.cancel();
+            }
+            float[] fArr = new float[BUTTON_BLUR];
+            fArr[0] = torchT;
+            fArr[1] = z ? 1.0f : 0.0f;
+            ValueAnimator ofFloat = ValueAnimator.ofFloat(fArr);
+            ofFloat.setDuration(TORCH_MS);
+            ofFloat.setInterpolator(EASE);
+            animatorUpdateListener = LockButtons$$Lambda$2.instance;
+            ofFloat.addUpdateListener(animatorUpdateListener);
+            ofFloat.addListener(new AnimatorListenerAdapter() { // from class: com.monotonnoe.oneglass.engine.LockButtons.6
+                @Override // android.animation.AnimatorListenerAdapter, android.animation.Animator.AnimatorListener
+                public void onAnimationEnd(Animator animator) {
+                    if (LockButtons.torchAnim == animator) {
+                        ValueAnimator unused = LockButtons.torchAnim = null;
+                    }
+                }
+            });
+            torchAnim = ofFloat;
+            ofFloat.start();
+        }
+    }
+
+    static /* synthetic */ void lam$setTorch$1(ValueAnimator valueAnimator) {
+        torchT = ((Float) valueAnimator.getAnimatedValue()).floatValue();
+        for (View view : GLASS.keySet()) {
+            if (view != null) {
+                view.invalidate();
+            }
+        }
+    }
+
+    public static void draw(View view, Canvas canvas) {
+        String str;
+        saved = -1;
+        skipped = false;
+        watchTorch(view.getContext());
+        LockFonts.start(view.getContext());
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (width > 0 && height > 0 && view.getVisibility() == 0) {
+            unclip(view);
+            float f = width / 2.0f;
+            float f2 = height / 2.0f;
+            int[] iArr = REST.get(view);
+            if (iArr == null) {
+                iArr = new int[]{width};
+                REST.put(view, iArr);
+            } else if (width > iArr[0]) {
+                iArr[0] = width;
+            }
+            float width2 = (width * (DIAMETER * view.getRootView().getWidth())) / iArr[0];
+            float f3 = width2 / 2.0f;
+            LockCard lockCard = GLASS.get(view);
+            if (lockCard == null) {
+                lockCard = new LockCard();
+                lockCard.round = true;
+                GLASS.put(view, lockCard);
+            }
+            float f4 = view.getResources().getDisplayMetrics().density;
+            int blurRadius = LockNotifications.blurRadius(BUTTON_BLUR, f4);
+            try {
+                int round = Math.round(width2);
+                glassDrawn = lockCard.draw(canvas, view, Math.round(f - f3), Math.round(f2 - f3), round, round, f3, blurRadius, 100);
+                if (!glassDrawn) {
+                    if (!(canvas instanceof RecordingCanvas)) {
+                        str = "software drawing (no glass there)";
+                    } else {
+                        str = "no picture from the Home screen yet";
+                    }
+                    noGlass = str;
+                    if (LockGlass.picture() == null) {
+                        LockGlass.requestPicture();
+                    }
+                }
+            } catch (Throwable th) {
+                glassDrawn = false;
+                XLog.e("lock button glass", th);
+            }
+            material(canvas, f, f2, f3, f4);
+            glyph(view, canvas, f, f2, width2);
+            reportIfChanged();
+            if (skipped) {
+                saved = canvas.save();
+                canvas.clipRect(0, 0, 0, 0);
+            }
+        }
+    }
+
+    private static Shader lit(float[] fArr, float f) {
+        int[] iArr = new int[73];
+        float[] fArr2 = new float[73];
+        for (int i = 0; i < 73; i++) {
+            double degrees = Math.toDegrees(Math.asin(Math.min(1.0d, Math.abs(Math.sin((6.283185307179586d * i) / 72))))) / 15.0d;
+            int min = Math.min(fArr.length - 2, (int) Math.floor(degrees));
+            float f2 = (float) (degrees - min);
+            float f3 = fArr[Math.max(0, min - 1)];
+            float f4 = fArr[min];
+            float f5 = fArr[min + 1];
+            float f6 = fArr[Math.min(fArr.length - 1, min + BUTTON_BLUR)];
+            iArr[i] = (Math.round(Math.max(0.0f, Math.min(1.0f, Math.max(0.0f, ((f2 * ((((((f4 * 3.0f) - f3) - (3.0f * f5)) + f6) * f2) * f2)) + (((2.0f * f4) + ((f5 - f3) * f2)) + ((((((2.0f * f3) - (5.0f * f4)) + (4.0f * f5)) - f6) * f2) * f2))) * ICON) * f)) * 255.0f) << 24) | 16777215;
+            fArr2[i] = i / 72;
+        }
+        return new SweepGradient(0.0f, 0.0f, iArr, fArr2);
+    }
+
+    private static void material(Canvas canvas, float f, float f2, float f3, float f4) {
+        if (rimFor != f3) {
+            rimFor = f3;
+            TONE.setColor(VEIL);
             RIM.setStyle(Paint.Style.STROKE);
-            RIM.setStrokeWidth(Math.max(1f, 0.5f * dp));
-            RIM.setShader(new LinearGradient(0f, -r, 0f, r,
-                    new int[]{0x3DFFFFFF, 0, 0, 0x3DFFFFFF},
-                    new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+            RIM.setStrokeWidth(Math.max(1.0f, RIM_WIDTH * f3));
+            RIM.setShader(lit(RIM_ALPHA, 1.0f));
+            int[] iArr = new int[GLOW_DEPTH.length];
+            for (int i = 0; i < iArr.length; i++) {
+                iArr[i] = (Math.round(255.0f * GLOW_DEPTH[i]) << 24) | 16777215;
+            }
+            GLOW.setShader(new ComposeShader(lit(GLOW_ANGLE, GLOW_MAX), new RadialGradient(0.0f, 0.0f, f3, iArr, GLOW_STOPS, Shader.TileMode.CLAMP), PorterDuff.Mode.DST_IN));
         }
         canvas.save();
-        canvas.translate(cx, cy);
-        canvas.drawCircle(0f, 0f, r, TONE);
-        canvas.drawCircle(0f, 0f, r, GLOW);
-        canvas.drawCircle(0f, 0f, r - RIM.getStrokeWidth() / 2f, RIM);
+        canvas.translate(f, f2);
+        canvas.drawCircle(0.0f, 0.0f, f3, TONE);
+        canvas.drawCircle(0.0f, 0.0f, f3, GLOW);
+        canvas.drawCircle(0.0f, 0.0f, 0.9825f * f3, RIM);
         canvas.restore();
     }
 
-    /** The glyph inside the glass, white; or One UI's icon, smaller (then drawn by One UI). */
-    private static void glyph(View v, Canvas canvas, float cx, float cy, float d) {
-        int side = side(v);
-        Object m = null;
-        try {
-            m = manager != null ? manager.get(v) : null;
-        } catch (Throwable ignored) {
+    static synchronized String state() {
+        String str;
+        String str2;
+        String str3;
+        synchronized (LockButtons.class) {
+            if (GLASS.isEmpty()) {
+                str = "not drawn yet";
+            } else {
+                str = glassDrawn ? "liquid glass" : noGlass;
+            }
+            Typeface symbols = LockFonts.symbols();
+            if (symbols != null && symbols != stateFont) {
+                stateFont = symbols;
+                stateFontHasSymbols = LockFonts.hasSymbols(symbols);
+            }
+            if (symbols == null) {
+                str2 = "no SF Pro";
+            } else {
+                str2 = stateFontHasSymbols ? "SF Symbols" : NO_SYMBOLS;
+            }
+            str3 = "buttons: " + str + ", " + str2 + "; " + SIDES[0] + "; " + SIDES[1];
         }
-        float box = d * GLYPH_SIZE;
-        // The flashlight and the camera, as iOS's lock screen draws them (measured).
-        String name = name(m, side);
-        if ("Flashlight".equalsIgnoreCase(name)) {
-            drawFlashlight(canvas, cx, cy, d);
-            skipped = true;
-            return;
+        return str3;
+    }
+
+    private static void reportIfChanged() {
+        Runnable runnable;
+        String state = state();
+        if (!state.equals(reported)) {
+            reported = state;
+            XLog.i("lock " + state);
+            Handler handler = MAIN;
+            runnable = LockButtons$$Lambda$3.instance;
+            handler.post(runnable);
         }
-        if (call(camera, m, side) || (name != null && name.toLowerCase(java.util.Locale.ROOT)
-                .contains("camera"))) {
-            drawCamera(canvas, cx, cy, d);
-            skipped = true;
-            return;
-        }
-        // One UI's other actions (do not disturb, …) carry a one-colour glyph already.
-        if (call(monotone, m, side) && v instanceof android.widget.ImageView) {
-            Drawable own = ((android.widget.ImageView) v).getDrawable();
-            if (own != null && drawWhite(canvas, own, cx, cy, box)) {
-                skipped = true;
-                return;
+    }
+
+    static void refresh() {
+        for (View view : GLASS.keySet()) {
+            if (view != null) {
+                view.invalidate();
             }
         }
-        Drawable app = appGlyph(v, m, side);
-        // A themed icon's layer is 108 dp with its glyph in the middle 66.
-        if (app != null && drawWhite(canvas, app, cx, cy, box * 108f / 66f)) {
+    }
+
+    static void setSymbols(int i, int i2) {
+        Runnable runnable;
+        if (i != leftSymbol || i2 != rightSymbol) {
+            leftSymbol = i;
+            rightSymbol = i2;
+            XLog.i("lock buttons: symbols left " + i + ", right " + i2);
+            Handler handler = MAIN;
+            runnable = LockButtons$$Lambda$4.instance;
+            handler.post(runnable);
+        }
+    }
+
+    private static int symbolSetting(int i) {
+        int i2 = i == 1 ? rightSymbol : leftSymbol;
+        if (i2 >= 0) {
+            return i2;
+        }
+        int[] iArr = LockGlass.settings;
+        int i3 = (i != 1 ? 0 : 1) + SET_LEFT_SYMBOL;
+        if (i3 < iArr.length) {
+            return iArr[i3];
+        }
+        return 0;
+    }
+
+    private static void glyph(View view, Canvas canvas, float f, float f2, float f3) {
+        Object obj;
+        Drawable drawable;
+        Drawable drawable2;
+        int side = side(view);
+        try {
+            obj = manager != null ? manager.get(view) : null;
+        } catch (Throwable th) {
+            obj = null;
+        }
+        float f4 = f3 * GLYPH_SIZE;
+        String name = name(obj, side);
+        Typeface symbols = LockFonts.symbols();
+        int symbolSetting = symbolSetting(side);
+        String str = (side == 1 ? "right " : "left ") + (name != null ? name : "?") + ", setting " + symbolSetting + ": ";
+        if (symbols == null) {
+            SIDES[side == 1 ? (char) 1 : (char) 0] = str + "no font";
+        }
+        if (symbols != null) {
+            String symbolFor = LockSymbols.symbolFor(symbolSetting, name, call(camera, obj, side), torchOn);
+            SIDES[side == 1 ? (char) 1 : (char) 0] = str + (symbolFor == null ? "no symbol for it" : symbolFor + " not in the font");
+            if (symbolFor != null) {
+                float f5 = symbolFor.startsWith("flashlight.") ? torchT : 0.0f;
+                if (f5 > 0.002f) {
+                    TORCH_FILL.setColor(TORCH_WHITE);
+                    TORCH_FILL.setAlpha(Math.round(242.0f * f5));
+                    canvas.drawCircle(f, f2, f3 / 2.0f, TORCH_FILL);
+                }
+                if (LockSymbols.draw(canvas, symbols, symbolFor, f, f2, f3, blend(-1, TORCH_GLYPH, f5))) {
+                    SIDES[side == 1 ? (char) 1 : (char) 0] = str + symbolFor;
+                    skipped = true;
+                    return;
+                }
+            }
+        }
+        if ("Flashlight".equalsIgnoreCase(name)) {
+            float f6 = torchT;
+            if (f6 > 0.002f) {
+                TORCH_FILL.setColor(TORCH_WHITE);
+                TORCH_FILL.setAlpha(Math.round(242.0f * f6));
+                canvas.drawCircle(f, f2, f3 / 2.0f, TORCH_FILL);
+            }
+            drawFlashlight(canvas, f, f2, f3, torchOn, blend(-1, TORCH_GLYPH, f6));
             skipped = true;
             return;
         }
-        // An app without a glyph: its icon, smaller, inside the glass.
-        if (v instanceof android.widget.ImageView) {
-            Drawable icon = ((android.widget.ImageView) v).getDrawable();
-            if (icon != null && fit(canvas, icon, cx, cy, d * ICON, null)) skipped = true;
+        if (call(camera, obj, side) || (name != null && name.toLowerCase(Locale.ROOT).contains("camera"))) {
+            drawCamera(canvas, f, f2, f3);
+            skipped = true;
+            return;
+        }
+        if (call(monotone, obj, side) && (view instanceof ImageView) && (drawable2 = ((ImageView) view).getDrawable()) != null && drawWhite(canvas, drawable2, f, f2, f4)) {
+            skipped = true;
+            return;
+        }
+        Drawable appGlyph = appGlyph(view, obj, side);
+        if (appGlyph != null && drawWhite(canvas, appGlyph, f, f2, (108.0f * f4) / 66.0f)) {
+            skipped = true;
+        } else {
+            if (!(view instanceof ImageView) || (drawable = ((ImageView) view).getDrawable()) == null || !fit(canvas, drawable, f, f2, f3 * ICON, null)) {
+                return;
+            }
+            skipped = true;
         }
     }
 
@@ -408,25 +655,11 @@ final class LockButtons {
         }
     }
 
-    private static final Paint WHITE_LAYER = new Paint();
-    private static final android.graphics.RectF LAYER = new android.graphics.RectF();
-
-    static {
-        WHITE_LAYER.setColorFilter(TO_WHITE);
-    }
-
-    /** A drawable as a white glyph, fitted (by its aspect) into a box of {@code box}. */
     private static boolean drawWhite(Canvas canvas, Drawable dr, float cx, float cy,
                                      float box) {
         return fit(canvas, dr, cx, cy, box, WHITE_LAYER);
     }
 
-    /**
-     * Draws {@code dr} fitted into a box of {@code box} round (cx, cy), through {@code layer}
-     * (a colour filter) when given. Only the canvas is moved: the drawable's bounds, alpha and
-     * filter are One UI's and stay untouched (setting them invalidates the button, which would
-     * draw again and again).
-     */
     private static boolean fit(Canvas canvas, Drawable dr, float cx, float cy, float box,
                                Paint layer) {
         android.graphics.Rect b = dr.getBounds();
@@ -455,7 +688,6 @@ final class LockButtons {
         return true;
     }
 
-    /** The shortcut's name: a component, or One UI's action ("Flashlight", "Empty"). */
     private static String name(Object m, int side) {
         if (component == null || m == null) return null;
         try {
@@ -466,7 +698,6 @@ final class LockButtons {
         }
     }
 
-    /** The app's themed-icon glyph (its monochrome layer); null when it has none. */
     private static Drawable appGlyph(View v, Object m, int side) {
         if (component == null || m == null) return null;
         String name;
@@ -504,100 +735,91 @@ final class LockButtons {
         return GLYPH[side];
     }
 
-    private static final Path FLASHLIGHT = new Path();
-    private static float flashlightFor = -1f;
+    private static int blend(int a, int b, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int out = 0;
+        for (int s = 0; s <= 24; s += 8) {
+            int x = (a >>> s) & 255;
+            int y = (b >>> s) & 255;
+            out |= Math.round(x + (y - x) * t) << s;
+        }
+        return out;
+    }
 
-    /**
-     * iOS's lock screen flashlight, measured on its screenshot (88 px tall in a 158 px
-     * button): a head 36 wide in two parts with a fine line between, narrowing to a body 22
-     * wide with a window (12 wide, rounded) and a dot in it. Drawn by the module, in units of
-     * the glyph's height.
-     */
-    private static void drawFlashlight(Canvas canvas, float cx, float cy, float d) {
-        float h = d * 88f / 158f;
-        if (flashlightFor != h) {
-            flashlightFor = h;
-            float u = h / 88f;
-            Path p = FLASHLIGHT;
-            p.reset();
-            // The head: 0..9.5 and 12.5..23, 36 wide, its top corners rounded.
-            p.addRoundRect(-18f * u, -44f * u, 18f * u, -34.5f * u,
-                    new float[]{4f * u, 4f * u, 4f * u, 4f * u, 0f, 0f, 0f, 0f},
-                    Path.Direction.CW);
-            Path lower = new Path();
-            lower.moveTo(-18f * u, -31.5f * u);
-            lower.lineTo(18f * u, -31.5f * u);
-            lower.lineTo(18f * u, -21f * u);
-            // Narrowing to the body over 23..34.
-            lower.lineTo(11f * u, -10f * u);
-            lower.lineTo(-11f * u, -10f * u);
-            lower.lineTo(-18f * u, -21f * u);
-            lower.close();
-            p.op(lower, Path.Op.UNION);
-            Path body = new Path();
-            body.addRoundRect(-11f * u, -11f * u, 11f * u, 44f * u, 4f * u, 4f * u,
-                    Path.Direction.CW);
-            p.op(body, Path.Op.UNION);
-            // The window, 12 wide over 34..58, and the dot in it.
-            Path window = new Path();
-            window.addRoundRect(-6f * u, -10f * u, 6f * u, 14f * u, 6f * u, 6f * u,
-                    Path.Direction.CW);
-            p.op(window, Path.Op.DIFFERENCE);
-            Path dot = new Path();
-            dot.addCircle(0f, 8f * u, 4.5f * u, Path.Direction.CW);
-            p.op(dot, Path.Op.UNION);
-            WHITE.setColor(0xFFFFFFFF);
+    private static void drawFlashlight(Canvas canvas, float f, float f2, float f3, boolean z, int i) {
+        float f4 = (f3 * 88.0f) / 160.0f;
+        if (flashlightFor != f4) {
+            flashlightFor = f4;
+            float f5 = f4 / 88.0f;
+            flashlight(FLASHLIGHT, f5, 8.0f);
+            flashlight(FLASHLIGHT_ON, f5, -4.0f);
             WHITE.setStyle(Paint.Style.FILL);
         }
+        WHITE.setColor(i);
         canvas.save();
-        canvas.translate(cx, cy);
-        canvas.drawPath(FLASHLIGHT, WHITE);
+        canvas.translate(f, f2);
+        canvas.drawPath(z ? FLASHLIGHT_ON : FLASHLIGHT, WHITE);
         canvas.restore();
     }
 
-    /**
-     * iOS's lock screen camera, measured on its screenshot (80 x 61 px in a 158 px button):
-     * the body with round corners, the raised top a little left of centre, the lens (a dark
-     * ring, 16.5 and 11 px round, its glass white) and a small dark flash at the top right.
-     */
-    private static void drawCamera(Canvas canvas, float cx, float cy, float d) {
-        float w = d * 80f / 158f;
-        if (cameraFor != w) {
-            cameraFor = w;
-            float u = w / 80f;
-            Path p = CAMERA;
-            p.reset();
-            // Origin at the glyph's centre: 80 x 61, the body over 7..61 of its height.
-            float top = -30.5f * u;
-            p.addRoundRect(-40f * u, top + 7f * u, 40f * u, top + 61f * u, 11f * u, 11f * u,
-                    Path.Direction.CW);
-            Path bump = new Path();
-            bump.moveTo(-12.5f * u, top);
-            bump.lineTo(12.5f * u, top);
-            bump.lineTo(16.5f * u, top + 9f * u);
-            bump.lineTo(-16.5f * u, top + 9f * u);
-            bump.close();
-            p.op(bump, Path.Op.UNION);
-            float ly = top + 34f * u;
-            Path ring = new Path();
-            ring.addCircle(0f, ly, 16.5f * u, Path.Direction.CW);
-            Path lens = new Path();
-            lens.addCircle(0f, ly, 11f * u, Path.Direction.CW);
-            ring.op(lens, Path.Op.DIFFERENCE);
-            p.op(ring, Path.Op.DIFFERENCE);
-            Path flash = new Path();
-            flash.addCircle(26f * u, top + 20.5f * u, 4f * u, Path.Direction.CW);
-            p.op(flash, Path.Op.DIFFERENCE);
-            WHITE.setColor(0xFFFFFFFF);
-            WHITE.setStyle(Paint.Style.FILL);
+    private static void flashlight(Path path, float f, float f2) {
+        path.reset();
+        path.addRoundRect((-18.0f) * f, (-44.0f) * f, 18.0f * f, (-34.5f) * f, new float[]{4.0f * f, 4.0f * f, 4.0f * f, 4.0f * f, 0.0f, 0.0f, 0.0f, 0.0f}, Path.Direction.CW);
+        Path path2 = new Path();
+        path2.moveTo((-18.0f) * f, (-31.5f) * f);
+        path2.lineTo(18.0f * f, (-31.5f) * f);
+        path2.lineTo(18.0f * f, (-21.0f) * f);
+        path2.lineTo(11.0f * f, (-10.0f) * f);
+        path2.lineTo((-11.0f) * f, (-10.0f) * f);
+        path2.lineTo((-18.0f) * f, (-21.0f) * f);
+        path2.close();
+        path.op(path2, Path.Op.UNION);
+        Path path3 = new Path();
+        path3.addRoundRect((-11.0f) * f, (-11.0f) * f, 11.0f * f, 44.0f * f, 4.0f * f, 4.0f * f, Path.Direction.CW);
+        path.op(path3, Path.Op.UNION);
+        Path path4 = new Path();
+        path4.addRoundRect((-6.0f) * f, (-10.0f) * f, 6.0f * f, 14.0f * f, 6.0f * f, 6.0f * f, Path.Direction.CW);
+        path.op(path4, Path.Op.DIFFERENCE);
+        Path path5 = new Path();
+        path5.addCircle(0.0f, f2 * f, 4.5f * f, Path.Direction.CW);
+        path.op(path5, Path.Op.UNION);
+    }
+
+    private static void drawCamera(Canvas canvas, float f, float f2, float f3) {
+        float f4 = (79.0f * f3) / 160.0f;
+        if (cameraFor != f4) {
+            cameraFor = f4;
+            float f5 = f4 / 80.0f;
+            Path path = CAMERA;
+            path.reset();
+            float f6 = (-30.5f) * f5;
+            path.addRoundRect((-40.0f) * f5, (7.0f * f5) + f6, 40.0f * f5, (61.0f * f5) + f6, 11.0f * f5, 11.0f * f5, Path.Direction.CW);
+            Path path2 = new Path();
+            path2.moveTo((-12.5f) * f5, f6);
+            path2.lineTo(12.5f * f5, f6);
+            path2.lineTo(16.5f * f5, (9.0f * f5) + f6);
+            path2.lineTo((-16.5f) * f5, (9.0f * f5) + f6);
+            path2.close();
+            path.op(path2, Path.Op.UNION);
+            float f7 = (34.0f * f5) + f6;
+            Path path3 = new Path();
+            path3.addCircle(0.0f, f7, 16.5f * f5, Path.Direction.CW);
+            Path path4 = new Path();
+            path4.addCircle(0.0f, f7, 11.0f * f5, Path.Direction.CW);
+            path3.op(path4, Path.Op.DIFFERENCE);
+            path.op(path3, Path.Op.DIFFERENCE);
+            Path path5 = new Path();
+            path5.addCircle(26.0f * f5, (20.5f * f5) + f6, 4.0f * f5, Path.Direction.CW);
+            path.op(path5, Path.Op.DIFFERENCE);
         }
+        WHITE.setColor(-1);
+        WHITE.setStyle(Paint.Style.FILL);
         canvas.save();
-        canvas.translate(cx, cy);
+        canvas.translate(f, f2);
         canvas.drawPath(CAMERA, WHITE);
         canvas.restore();
     }
 
-    /** The parents up to the window let the button draw past its bounds. */
     private static void unclip(View v) {
         ViewParent p = v.getParent();
         for (int i = 0; i < 4 && p instanceof ViewGroup; i++, p = p.getParent()) {

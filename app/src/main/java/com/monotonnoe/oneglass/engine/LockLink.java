@@ -49,7 +49,8 @@ final class LockLink {
                 Config.lockNotifRimExtra[2], Config.lockNotifRimExtra[3],
                 Config.lockNotifRimExtra[4], Config.lockNotifRimExtra[5],
                 Config.lockNotifBottom ? 1 : 0, Config.lockNotifPile ? 1 : 0,
-                Config.clockIos26 ? 1 : 0, Config.clockFont ? 1 : 0};
+                Config.clockIos26 ? 1 : 0, Config.clockFont ? 1 : 0,
+                Config.lockLeftSymbol, Config.lockRightSymbol};
         Bitmap picture = withPicture ? LiquidGlass.picture() : null;
         SEND.execute(() -> {
             try {

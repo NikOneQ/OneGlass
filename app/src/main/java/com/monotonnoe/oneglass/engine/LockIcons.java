@@ -192,6 +192,8 @@ final class LockIcons {
         Object entry = field(row, "mEntry");
         if (entry == null) entry = call(row, "getEntry");
         if (entry == null) entry = call(row, "getEntryLegacy");
+        // Newer System UI keeps the entry behind an adapter.
+        if (entry == null) entry = field(row, "mEntryAdapter");
         if (entry != null) {
             String known = PACKAGES.get(entry);
             if (known != null) return known;

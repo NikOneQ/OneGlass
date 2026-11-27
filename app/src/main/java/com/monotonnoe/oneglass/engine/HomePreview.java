@@ -4,13 +4,14 @@ import com.monotonnoe.oneglass.R;
 
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.BlendMode;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
+import android.graphics.BlendMode;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -30,127 +31,131 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
-
+import com.monotonnoe.oneglass.engine.LiquidGlass;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * The Home Screen page's live preview, as iOS 26's Liquid Glass setting shows one: a large
- * rounded card with a piece of a Home screen (a 2 x 2 widget, app icons with their names, a
- * folder and the search pill) over the picture the glass refracts: the one chosen for the glass,
- * else the wallpaper when the module may read it, else a picture made from the wallpaper's
- * colours.
- *
- * <p>Each glass is drawn by the Home screen's own renderer ({@link LiquidGlass.Sample}: its
- * shader, its look and the values in {@link Config}, which {@link Settings#preview} sets as the
- * launcher would) over a copy of the picture made as the launcher makes its own
- * ({@link LiquidGlass#previewCopy}); the tint, the widget's corners and lens, and the search
- * pill's grey follow the launcher's code. Redrawn whenever a setting changes.
- */
 final class HomePreview extends FrameLayout {
-    /** Apps that most phones have, for the icons; any others after them. */
-    private static final String[] PREFERRED = {
-            "com.sec.android.app.camera", "com.sec.android.gallery3d", "com.android.chrome",
-            "com.samsung.android.messaging", "com.samsung.android.dialer",
-            "com.google.android.youtube", "com.google.android.gm", "com.google.android.apps.maps",
-            "com.android.vending", "com.sec.android.app.clockpackage",
-            "com.samsung.android.calendar", "com.sec.android.app.popupcalculator",
-            "com.samsung.android.app.notes", "com.spotify.music", "org.telegram.messenger",
-            "com.whatsapp", "com.android.settings",
-    };
-    private static final int ICONS = 7;
     private static final int FOLDER_ICONS = 4;
+    private static final int ICONS = 7;
     private static final int MAX_SIDE = 1440;
-
-    private final Ui ui;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint hue = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path();
-    private final Matrix srcToView = new Matrix();
-    private final Matrix copyToView = new Matrix();
-    private final RectF widget = new RectF();
-    private final RectF folder = new RectF();
-    private final RectF pill = new RectF();
-    private final RectF[] icons = new RectF[ICONS];
-    private final RectF tmp = new RectF();
-    private final LiquidGlass.Sample[] samples = new LiquidGlass.Sample[ICONS + 3];
-    private final GlassButton pictureButton;
-
-    private Bitmap source;
-    /**
-     * The launcher's copies of the picture for {@link #copiesSat}, by blur bucket: each glass
-     * blurs by its own size (icons, the widget and the pill each their own few pixels).
-     */
-    private final java.util.Map<Integer, Bitmap> copies = new java.util.HashMap<>();
-    private final java.util.Set<Integer> pending = new java.util.HashSet<>();
-    private final java.util.Set<Integer> needed = new java.util.HashSet<>();
-    private int copiesSat = -1;
+    private static final String[] PREFERRED = {"com.sec.android.app.camera", "com.sec.android.gallery3d", "com.android.chrome", "com.samsung.android.messaging", "com.samsung.android.dialer", "com.google.android.youtube", "com.google.android.gm", "com.google.android.apps.maps", "com.android.vending", "com.sec.android.app.clockpackage", "com.samsung.android.calendar", "com.sec.android.app.popupcalculator", "com.samsung.android.app.notes", "com.spotify.music", "org.telegram.messenger", "com.whatsapp", "com.android.settings"};
+    private final List<Drawable> appIcons;
+    private final List<String> appLabels;
+    private final Paint big;
+    private final Paint bitmapPaint;
     private Bitmap blurCopy;
-    private float blurWanted = Float.NaN;
-    private final List<Drawable> appIcons = new ArrayList<>();
-    private final List<String> appLabels = new ArrayList<>();
+    private float blurWanted;
+    private final Paint colour;
+    private final Map<Integer, Bitmap> copies;
+    private int copiesSat;
+    private final Matrix copyToView;
+    private final Paint fill;
+    private final RectF folder;
+    private final Paint hue;
     private float iconSize;
+    private final RectF[] icons;
+    private final Paint label;
     private float labelGap;
+    private final Handler main;
+    private final Set<Integer> needed;
+    private final Path path;
+    private final Set<Integer> pending;
+    private final GlassButton pictureButton;
+    private final RectF pill;
     private boolean released;
+    private final LiquidGlass.Sample[] samples;
+    private Bitmap source;
+    private final Matrix srcToView;
+    private final RectF tmp;
+    private final Ui ui;
+    private final RectF widget;
+    private final ExecutorService worker;
 
-    HomePreview(Ui ui, Runnable onPicture) {
+    HomePreview(final Ui ui, Runnable runnable) {
         super(ui.context);
+        this.worker = Executors.newSingleThreadExecutor();
+        this.main = new Handler(Looper.getMainLooper());
+        this.bitmapPaint = new Paint(3);
+        this.fill = new Paint(1);
+        this.hue = new Paint(1);
+        this.colour = new Paint(1);
+        this.label = new Paint(1);
+        this.big = new Paint(1);
+        this.path = new Path();
+        this.srcToView = new Matrix();
+        this.copyToView = new Matrix();
+        this.widget = new RectF();
+        this.folder = new RectF();
+        this.pill = new RectF();
+        this.icons = new RectF[ICONS];
+        this.tmp = new RectF();
+        this.samples = new LiquidGlass.Sample[10];
+        this.copies = new HashMap();
+        this.pending = new HashSet();
+        this.needed = new HashSet();
+        this.copiesSat = -1;
+        this.blurWanted = Float.NaN;
+        this.appIcons = new ArrayList();
+        this.appLabels = new ArrayList();
         this.ui = ui;
         setWillNotDraw(false);
         setClipChildren(false);
-        for (int i = 0; i < icons.length; i++) icons[i] = new RectF();
-        for (int i = 0; i < samples.length; i++) samples[i] = new LiquidGlass.Sample();
-        hue.setBlendMode(BlendMode.HUE);
-        label.setColor(0xFFFFFFFF);
-        label.setTextAlign(Paint.Align.CENTER);
-        label.setTypeface(ui.medium);
-        label.setTextSize(ui.sp(11.5f));
-        label.setShadowLayer(ui.dp(2f), 0f, ui.dp(0.5f), 0x66000000);
-        big.setTextAlign(Paint.Align.LEFT);
-        big.setColor(0xFFFFFFFF);
-        setOutlineProvider(new ViewOutlineProvider() {
-            @Override
+        for (int i = 0; i < this.icons.length; i++) {
+            this.icons[i] = new RectF();
+        }
+        for (int i2 = 0; i2 < this.samples.length; i2++) {
+            this.samples[i2] = new LiquidGlass.Sample();
+        }
+        this.hue.setBlendMode(BlendMode.HUE);
+        this.colour.setBlendMode(BlendMode.COLOR);
+        this.label.setColor(-1);
+        this.label.setTextAlign(Paint.Align.CENTER);
+        this.label.setTypeface(ui.medium);
+        this.label.setTextSize(ui.sp(11.5f));
+        this.label.setShadowLayer(ui.dp(2.0f), 0.0f, ui.dp(0.5f), 1711276032);
+        this.big.setTextAlign(Paint.Align.LEFT);
+        this.big.setColor(-1);
+        setOutlineProvider(new ViewOutlineProvider() { // from class: com.monotonnoe.oneglass.engine.HomePreview.1
+            @Override // android.view.ViewOutlineProvider
             public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), ui.dp(30));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), ui.dp(30.0f));
             }
         });
         setClipToOutline(true);
+        setLayoutDirection(0);
         setContentDescription(ui.context.getString(R.string.preview_description));
-
-        pictureButton = new GlassButton(ui, null, GlassButton.GLYPH_PHOTO, true);
-        pictureButton.setColors(ui.night ? 0x33000000 : 0x33FFFFFF, 0xFFFFFFFF);
-        pictureButton.setContentDescription(ui.context.getString(R.string.picture_choose));
-        pictureButton.setOnClickListener(v -> onPicture.run());
-        pictureButton.setBackdrop(c -> {
-            c.save();
-            c.translate(-pictureButton.getLeft(), -pictureButton.getTop());
-            drawBackground(c);
-            c.restore();
-        });
-        // In the corner, level with the search pill (the card's 18 dp margin, less the
-        // button's own 4 dp around its circle).
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT,
-                LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM | android.view.Gravity.END);
-        bp.rightMargin = ui.px(14);
-        bp.bottomMargin = ui.px(13);
-        addView(pictureButton, bp);
+        this.pictureButton = new GlassButton(ui, null, 2, true);
+        this.pictureButton.setColors(ui.night ? 855638016 : 872415231, -1);
+        this.pictureButton.setContentDescription(ui.context.getString(R.string.picture_choose));
+        this.pictureButton.setOnClickListener(HomePreview$$Lambda$1.lambdaFactory$(runnable));
+        this.pictureButton.setBackdrop(HomePreview$$Lambda$2.lambdaFactory$(this));
+        FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2, 8388693);
+        layoutParams.rightMargin = ui.px(14.0f);
+        layoutParams.bottomMargin = ui.px(13.0f);
+        addView(this.pictureButton, layoutParams);
         load();
     }
 
-    /** The picture or the icons may have changed (a picture chosen or removed). */
+    static /* synthetic */ void lam$new$1(HomePreview homePreview, Canvas canvas) {
+        canvas.save();
+        canvas.translate(-homePreview.pictureButton.getLeft(), -homePreview.pictureButton.getTop());
+        homePreview.drawBackground(canvas);
+        canvas.restore();
+    }
+
     void reloadPicture() {
         load();
     }
 
-    /** A setting changed: the copy for the new blur and saturation, and a redraw. */
     void refresh() {
         updateCopy();
         invalidate();
@@ -161,8 +166,6 @@ final class HomePreview extends FrameLayout {
         released = true;
         worker.shutdownNow();
     }
-
-    // ------------------------------------------------------------------ the picture
 
     private void load() {
         android.content.Context ctx = ui.context.getApplicationContext();
@@ -188,6 +191,31 @@ final class HomePreview extends FrameLayout {
                 refresh();
             });
         });
+    }
+
+    static /* synthetic */ void lam$load$3(HomePreview homePreview, Context context) {
+        Bitmap readPicture = readPicture(context);
+        ArrayList arrayList = new ArrayList();
+        ArrayList arrayList2 = new ArrayList();
+        readApps(context, arrayList, arrayList2);
+        homePreview.main.post(HomePreview$$Lambda$8.lambdaFactory$(homePreview, readPicture, arrayList, arrayList2));
+    }
+
+    static /* synthetic */ void lam$load$2(HomePreview homePreview, Bitmap bitmap, List list, List list2) {
+        if (!homePreview.released) {
+            homePreview.source = bitmap;
+            homePreview.copies.clear();
+            homePreview.pending.clear();
+            homePreview.copiesSat = -1;
+            homePreview.blurCopy = null;
+            homePreview.blurWanted = Float.NaN;
+            homePreview.appIcons.clear();
+            homePreview.appIcons.addAll(list);
+            homePreview.appLabels.clear();
+            homePreview.appLabels.addAll(list2);
+            homePreview.mapPicture();
+            homePreview.refresh();
+        }
     }
 
     private static Bitmap readPicture(android.content.Context ctx) {
@@ -237,7 +265,6 @@ final class HomePreview extends FrameLayout {
         }
     }
 
-    /** A software copy no larger than {@link #MAX_SIDE}. */
     private static Bitmap soft(Bitmap b) {
         Bitmap s = b.getConfig() == Bitmap.Config.HARDWARE
                 ? b.copy(Bitmap.Config.ARGB_8888, false) : b;
@@ -247,10 +274,6 @@ final class HomePreview extends FrameLayout {
                 Math.max(1, Math.round(s.getHeight() * k)), true);
     }
 
-    /**
-     * A wallpaper-like picture in the wallpaper's colours (or a dusk of blue, violet and
-     * orange): soft colour fields and a few bright flowing bands, so the lens has edges to bend.
-     */
     static Bitmap generated(WallpaperColors colors) {
         int a = 0xFF1E3A8A;
         int b = 0xFF7C3AED;
@@ -314,7 +337,6 @@ final class HomePreview extends FrameLayout {
         return Ui.mix(color, 0xFFFFFFFF, t);
     }
 
-    /** Launcher apps' icons and names, the common ones first. */
     private static void readApps(android.content.Context ctx, List<Drawable> icons,
                                  List<String> names) {
         try {
@@ -347,9 +369,7 @@ final class HomePreview extends FrameLayout {
         }
     }
 
-    // ------------------------------------------------------------------ layout
-
-    @Override
+    @Override // android.widget.FrameLayout, android.view.View
     protected void onMeasure(int wSpec, int hSpec) {
         int w = MeasureSpec.getSize(wSpec);
         float pad = ui.dp(18);
@@ -361,7 +381,7 @@ final class HomePreview extends FrameLayout {
                 MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
     }
 
-    @Override
+    @Override // android.view.View
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         float pad = ui.dp(18);
@@ -396,7 +416,6 @@ final class HomePreview extends FrameLayout {
         updateCopy();
     }
 
-    /** The picture centre-cropped into the card. */
     private void mapPicture() {
         srcToView.reset();
         if (source == null || getWidth() == 0) return;
@@ -413,27 +432,17 @@ final class HomePreview extends FrameLayout {
         return v[Matrix.MSCALE_X] > 0f ? v[Matrix.MSCALE_X] : 1f;
     }
 
-    /** The glass region of an icon, as the launcher measures one without its outline. */
     private void iconRegion(RectF icon, RectF out) {
         out.set(icon);
         float inset = icon.width() * Config.blurInset;
         out.inset(inset, inset);
     }
 
-    /**
-     * The launcher's blur bucket for a glass over {@code r}: the blur setting is a share of
-     * the glass's short side, in steps of {@link LiquidGlass#BLUR_STEP} px (LiquidGlass.keyOf).
-     */
     private static int bucketOf(RectF r) {
         float radius = Config.glassBlur * Math.min(r.width(), r.height());
         return Math.max(0, Math.round(radius / LiquidGlass.BLUR_STEP));
     }
 
-    /**
-     * The launcher's copies for this blur and saturation: one per blur bucket the icons, the
-     * widget and the search pill take (each glass blurs by its own size, as on the Home
-     * screen), made in the background.
-     */
     private void updateCopy() {
         Bitmap src = source;
         if (src == null || getWidth() == 0) return;
@@ -495,7 +504,6 @@ final class HomePreview extends FrameLayout {
         }
     }
 
-    /** The copy for a glass over {@code r}: its own bucket's, else the nearest made yet. */
     private Bitmap copyFor(RectF r) {
         int bucket = bucketOf(r);
         Bitmap own = copies.get(bucket);
@@ -512,8 +520,6 @@ final class HomePreview extends FrameLayout {
         return near;
     }
 
-    // ------------------------------------------------------------------ drawing
-
     private void drawBackground(Canvas c) {
         if (source == null) {
             c.drawColor(ui.night ? 0xFF1C1C1E : 0xFFD1D1D6);
@@ -522,39 +528,36 @@ final class HomePreview extends FrameLayout {
         c.drawBitmap(source, srcToView, bitmapPaint);
     }
 
-    @Override
-    protected void onDraw(Canvas c) {
-        drawBackground(c);
-        if (source == null) return;
-        boolean night = ui.night;
-        int alpha = Settings.backgroundAlpha;
-        // With the Blur effect only the icons have it (CellGlass, SearchGlass: liquid only).
-        boolean liquid = Settings.style == Settings.STYLE_LIQUID;
-        // The widget.
-        drawGlass(c, 0, widget, widgetCorner(), Config.glassWidgets && liquid,
-                Config.lensHeight, Config.lensAmount, alpha, night, false);
-        drawWidgetContent(c);
-        // The icons.
-        for (int i = 0; i < ICONS; i++) {
-            iconRegion(icons[i], tmp);
-            float corner = Config.corner * tmp.width();
-            drawGlass(c, 1 + i, tmp, corner, true, Config.lensHeight, Config.lensAmount, alpha,
-                    night, false);
-            drawIcon(c, i, icons[i]);
-            drawLabel(c, i < appLabels.size() ? appLabels.get(i) : null, icons[i]);
+    @Override // android.view.View
+    protected void onDraw(Canvas canvas) {
+        drawBackground(canvas);
+        if (this.source != null) {
+            boolean z = this.ui.night;
+            int i = Settings.backgroundAlpha;
+            boolean z2 = Settings.style == 0;
+            float min = Math.min(0.5f, (0.166f * Config.lensHeight) / 0.09f);
+            float f = (0.714f * Config.lensAmount) / 0.46f;
+            drawGlass(canvas, 0, this.widget, widgetCorner(), Config.glassWidgets && z2, Math.min(0.5f, (0.098f * Config.lensHeight) / 0.09f), (0.309f * Config.lensAmount) / 0.46f, i, z, false);
+            drawWidgetContent(canvas);
+            int i2 = 0;
+            while (true) {
+                int i3 = i2;
+                if (i3 >= ICONS) {
+                    break;
+                }
+                iconRegion(this.icons[i3], this.tmp);
+                drawGlass(canvas, i3 + 1, this.tmp, Config.corner * this.tmp.width(), true, min, f, i, z, false);
+                drawIcon(canvas, i3, this.icons[i3]);
+                drawLabel(canvas, i3 < this.appLabels.size() ? this.appLabels.get(i3) : null, this.icons[i3]);
+                i2 = i3 + 1;
+            }
+            iconRegion(this.folder, this.tmp);
+            drawGlass(canvas, 8, this.tmp, Config.corner * this.tmp.width(), Config.glassFolders && z2, min, f, i, z, false);
+            drawFolderContent(canvas);
+            drawLabel(canvas, this.ui.context.getString(R.string.preview_folder), this.folder);
+            drawGlass(canvas, 9, this.pill, this.pill.height() / 2.0f, Config.glassSearch && z2, (0.215f * Config.lensHeight) / 0.09f, (0.405f * Config.lensAmount) / 0.46f, i, z, true);
+            drawPillContent(canvas);
         }
-        // The folder.
-        iconRegion(folder, tmp);
-        float fc = Config.corner * tmp.width();
-        drawGlass(c, 1 + ICONS, tmp, fc, Config.glassFolders && liquid, Config.lensHeight,
-                Config.lensAmount, alpha, night, false);
-        drawFolderContent(c);
-        drawLabel(c, ui.context.getString(R.string.preview_folder), folder);
-        // The search pill.
-        drawGlass(c, 2 + ICONS, pill, pill.height() / 2f, Config.glassSearch && liquid,
-                SearchGlass.HOME_PILL_LENS_HEIGHT, SearchGlass.HOME_PILL_LENS_AMOUNT, alpha,
-                night, true);
-        drawPillContent(c);
     }
 
     private float widgetCorner() {
@@ -566,82 +569,140 @@ final class HomePreview extends FrameLayout {
         return ui.dp(26);
     }
 
-    /**
-     * One glass. With the liquid glass: the launcher's lens pass over its copy and its tint;
-     * with the Blur effect (or without the shaders): the blurred picture and the tint; with the
-     * glass off for this kind: One UI's own plain background.
-     */
-    private void drawGlass(Canvas c, int slot, RectF r, float corner, boolean on, float lh,
-                           float la, int alpha, boolean night, boolean search) {
-        if (!on) {
-            fill.setShader(null);
-            fill.setColor(search ? 0x59808080 : night ? 0x8C2C2C2E : 0x73FFFFFF);
-            c.drawRoundRect(r, corner, corner, fill);
+    private void drawGlass(Canvas canvas, int i, RectF rectF, float f, boolean z, float f2, float f3, int i2, boolean z2, boolean z3) {
+        int i3;
+        int i4;
+        int i5;
+        int i6;
+        int i7;
+        if (!z) {
+            this.fill.setShader(null);
+            Paint paint = this.fill;
+            if (z3) {
+                i7 = 1501593728;
+            } else {
+                i7 = z2 ? -1943262162 : 1946157055;
+            }
+            paint.setColor(i7);
+            canvas.drawRoundRect(rectF, f, f, this.fill);
             return;
         }
-        int tint;
-        int flatAlpha = alpha;
-        if (search) {
-            // SearchGlass's home pill: grey, half the search grey setting, whatever the tone.
-            int a = Math.max(0, Math.min(255, Math.round(Config.searchGray * 0.5f * 255f)));
-            tint = a > 0 ? (a << 24) | SearchGlass.GRAY : 0;
-            flatAlpha = 0;
+        if (z3) {
+            int max = Math.max(0, Math.min(255, Math.round(Config.searchGray * 0.2f * 255.0f)));
+            i3 = max > 0 ? (max << 24) | 9342611 : 0;
+            i4 = 0;
         } else {
-            // IconBlur.autoTint: the automatic veil goes into the lens pass.
-            tint = alpha > 0 && Settings.tintColor == 0
-                    ? (Math.min(255, alpha) << 24) | (night ? 0x101010 : 0xFFFFFF) : 0;
+            if (i2 <= 0 || Settings.tintColor != 0) {
+                i3 = 0;
+            } else {
+                i3 = (z2 ? 1052688 : 16777215) | (Math.min(255, i2) << 24);
+            }
+            i4 = i2;
         }
-        Bitmap copy = copyFor(r);
-        boolean liquid = Settings.style == Settings.STYLE_LIQUID && copy != null
-                && Build.VERSION.SDK_INT >= 33 && c.isHardwareAccelerated();
-        if (liquid) {
+        this.samples[i].iosLook = !z3;
+        this.samples[i].iosPill = false;
+        this.samples[i].lensK = i == 0 ? 1.73f : 0.0f;
+        this.samples[i].cornerN = (i == 0 || z3) ? 0.0f : 2.61f;
+        this.samples[i].cornerK = (i == 0 || z3) ? 1.0f : 1.238f;
+        this.samples[i].lift = 0.0f;
+        this.samples[i].gain = 1.0f;
+        int i8 = Settings.tintColor;
+        if (!z3 && !z2 && (i8 == 0 || !coloured(i8))) {
+            float iosVeil = LiquidGlass.iosVeil(i == 0 ? 0.14f : 0.122f, i2);
+            this.samples[i].gain = 1.0f - iosVeil;
+            this.samples[i].lift = iosVeil;
+            i5 = 0;
+            i6 = 0;
+        } else if (z3 && (i8 == 0 || !coloured(i8))) {
+            float min = Math.min(2.0f, i2 / 38.0f);
+            this.samples[i].iosLook = true;
+            this.samples[i].iosPill = true;
+            this.samples[i].gain = 1.0f - (0.04000002f * min);
+            this.samples[i].lift = (z2 ? 0.051f : 0.02f) * min;
+            this.samples[i].lensK = 1.8f;
+            i5 = i4;
+            i6 = 0;
+        } else if (z3 || !IconBlur.isWhiteVeil(i3)) {
+            i5 = i4;
+            i6 = i3;
+        } else {
+            this.samples[i].lift = (0.5f * i2) / 255.0f;
+            i5 = 0;
+            i6 = 0;
+        }
+        Bitmap copyFor = copyFor(rectF);
+        if (Settings.style == 0 && copyFor != null && Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated()) {
             try {
-                copyToView.setScale(source.getWidth() / (float) copy.getWidth(),
-                        source.getHeight() / (float) copy.getHeight());
-                copyToView.postConcat(srcToView);
-                samples[slot].draw(c, copy, copyToView, r, corner, lh, la, tint, ui.density,
-                        night);
-                if (!search && tint == 0) drawTint(c, r, corner, flatAlpha, night);
+                this.copyToView.setScale(this.source.getWidth() / copyFor.getWidth(), this.source.getHeight() / copyFor.getHeight());
+                this.copyToView.postConcat(this.srcToView);
+                this.samples[i].draw(canvas, copyFor, this.copyToView, rectF, f, f2, f3, i6, this.ui.density, z2);
+                if (z3 || i6 != 0) {
+                    return;
+                }
+                drawTint(canvas, rectF, f, i5, z2);
                 return;
-            } catch (Throwable t) {
-                XLog.e("preview glass", t);
+            } catch (Throwable th) {
+                XLog.e("preview glass", th);
             }
         }
-        Bitmap b = blurCopy != null && Settings.style == Settings.STYLE_BLUR ? blurCopy : copy;
-        if (b != null) {
-            BitmapShader sh = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            Matrix m = new Matrix();
-            m.setScale(source.getWidth() / (float) b.getWidth(),
-                    source.getHeight() / (float) b.getHeight());
-            m.postConcat(srcToView);
-            sh.setLocalMatrix(m);
-            fill.setShader(sh);
-            c.drawRoundRect(r, corner, corner, fill);
-            fill.setShader(null);
+        if (this.blurCopy != null && Settings.style == 1) {
+            copyFor = this.blurCopy;
         }
-        if (search) {
-            if (tint != 0) {
-                fill.setColor(tint);
-                c.drawRoundRect(r, corner, corner, fill);
+        if (copyFor != null) {
+            BitmapShader bitmapShader = new BitmapShader(copyFor, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            Matrix matrix = new Matrix();
+            matrix.setScale(this.source.getWidth() / copyFor.getWidth(), this.source.getHeight() / copyFor.getHeight());
+            matrix.postConcat(this.srcToView);
+            bitmapShader.setLocalMatrix(matrix);
+            this.fill.setShader(bitmapShader);
+            canvas.drawRoundRect(rectF, f, f, this.fill);
+            this.fill.setShader(null);
+        }
+        if (z3) {
+            if (i6 != 0) {
+                this.fill.setColor(i6);
+                canvas.drawRoundRect(rectF, f, f, this.fill);
+                return;
             }
-        } else {
-            drawTint(c, r, corner, flatAlpha, night);
+            return;
+        }
+        drawTint(canvas, rectF, f, i5, z2);
+    }
+
+    private void drawTint(Canvas canvas, RectF rectF, float f, int i, boolean z) {
+        int i2 = 16777215;
+        if (i > 0) {
+            int i3 = Settings.tintColor;
+            if (i3 != 0 && coloured(i3)) {
+                this.colour.setColor((16777215 & i3) | (Math.min(255, i * 3) << 24));
+                canvas.drawRoundRect(rectF, f, f, this.colour);
+                return;
+            }
+            int i4 = i3 & 16777215;
+            if (i3 == 0) {
+                if (z) {
+                    i2 = 1052688;
+                }
+            } else {
+                this.hue.setColor((Math.min(255, i * 2) << 24) | i4);
+                canvas.drawRoundRect(rectF, f, f, this.hue);
+                i2 = i4;
+            }
+            this.fill.setShader(null);
+            this.fill.setColor(i2 | (Math.min(255, i) << 24));
+            canvas.drawRoundRect(rectF, f, f, this.fill);
         }
     }
 
-    /** IconBlur.drawTint: the automatic tone, or the chosen colour's hue and tone. */
-    private void drawTint(Canvas c, RectF r, float corner, int alpha, boolean night) {
-        if (alpha <= 0) return;
-        int color = Settings.tintColor & 0xFFFFFF;
-        if (Settings.tintColor == 0) {
-            color = night ? 0x101010 : 0xFFFFFF;
-        } else {
-            hue.setColor((Math.min(255, alpha * 2) << 24) | color);
-            c.drawRoundRect(r, corner, corner, hue);
-        }
-        fill.setShader(null);
-        fill.setColor((Math.min(255, alpha) << 24) | color);
-        c.drawRoundRect(r, corner, corner, fill);
+    private static boolean coloured(int i) {
+        int i2 = (i >> 16) & 255;
+        int i3 = (i >> 8) & 255;
+        int i4 = i & 255;
+        int max = Math.max(i2, Math.max(i3, i4));
+        int min = Math.min(i2, Math.min(i3, i4));
+        float f = (max + min) / 510.0f;
+        float f2 = (max - min) / 255.0f;
+        return f2 > 0.0f && f2 / (1.0f - Math.abs((f * 2.0f) - 1.0f)) >= 0.12f;
     }
 
     private void drawIcon(Canvas c, int i, RectF r) {
@@ -649,10 +710,6 @@ final class HomePreview extends FrameLayout {
         drawAppGlyph(c, appIcons.get(i), r);
     }
 
-    /**
-     * An app's glyph over its glass, as an icon pack of clear icons shows it: an adaptive
-     * icon's foreground layer (its own background left out), else the icon a little smaller.
-     */
     private void drawAppGlyph(Canvas c, Drawable d, RectF r) {
         if (d instanceof AdaptiveIconDrawable) {
             Drawable fg = ((AdaptiveIconDrawable) d).getForeground();

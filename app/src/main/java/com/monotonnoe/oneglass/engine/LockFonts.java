@@ -4,102 +4,156 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.database.Cursor;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.fonts.Font;
 import android.graphics.fonts.FontFamily;
 import android.graphics.fonts.FontStyle;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
-
+import android.os.UserManager;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.nio.MappedByteBuffer;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 
-/**
- * The fonts the user chose for the lock screen notification cards (the settings screen keeps
- * the files; nothing is bundled), loaded in System UI from the module's provider: One UI's own
- * font does not give the cards a semibold title over a regular text. One file serves both when
- * it is a variable font (SF Pro's is), taken at each weight. Characters a font lacks come from
- * the system's.
- */
 final class LockFonts {
-    /** Sent to System UI by the settings screen when a font is chosen or removed. */
     static final String ACTION_FONTS = "com.monotonnoe.oneglass.engine.LOCK_FONTS";
-    static final String TITLE = "title";
-    static final String TEXT = "text";
-    /** The weights iOS's notifications take from SF Pro: semibold (590) and regular. */
-    static final int TITLE_WEIGHT = 590;
-    static final int TEXT_WEIGHT = 400;
-    /**
-     * The optical size taken from a variable font: SF Pro's smallest, its Text design, which
-     * iOS draws its 15 pt notification texts in (the file's default is 28, its Display one).
-     */
+    static final String ACTION_SYMBOLS = "com.monotonnoe.oneglass.engine.LOCK_SYMBOLS";
+    static final String EXTRA_LEFT = "left";
+    static final String EXTRA_RIGHT = "right";
     static final int OPTICAL_SIZE = 17;
-    /**
-     * SF Pro's tracking at 15 pt, from its trak table (-32 of 2048), in ems: iOS applies it,
-     * Android does not read the table, so the cards set it on the texts in a chosen font.
-     */
+    static final String SYMBOLS = "symbols";
+    static final int SYMBOLS_WEIGHT = 500;
+    static final String TEXT = "text";
+    static final int TEXT_WEIGHT = 400;
+    static final String TITLE = "title";
+    static final int TITLE_WEIGHT = 590;
     static final float TRACKING = -0.0156f;
-
-    private static volatile Typeface title;
-    private static volatile Typeface text;
+    private static final Typeface[] checked = new Typeface[3];
+    private static Typeface chosen;
+    private static boolean chosenChecked;
     private static boolean started;
+    private static volatile Typeface symbols;
+    private static volatile Typeface text;
+    private static volatile Typeface title;
 
     private LockFonts() {
     }
 
-    /** The title's font, or null for One UI's. */
     static Typeface title() {
         return title;
     }
 
-    /** The text's (and the time's) font, or null for One UI's. */
     static Typeface text() {
         return text;
     }
 
-    /** Loads the fonts once, and again whenever the settings screen says they changed. */
-    static void start(Context c) {
-        if (started) return;
-        started = true;
-        Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
-        app.registerReceiver(new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context ctx, Intent intent) {
-                load(app);
-            }
-        }, new IntentFilter(ACTION_FONTS), Context.RECEIVER_EXPORTED);
-        // System UI starts before the user is unlocked, when the module's provider (and so
-        // the font files) cannot be read: the fonts came out as One UI's after every reboot.
-        // Read again once the user is unlocked.
-        try {
-            android.os.UserManager um = app.getSystemService(android.os.UserManager.class);
-            if (um != null && !um.isUserUnlocked()) {
-                BroadcastReceiver unlocked = new BroadcastReceiver() {
-                    private boolean done;
-
-                    @Override
-                    public void onReceive(Context ctx, Intent intent) {
-                        if (done) return;
-                        done = true;
-                        try {
-                            app.unregisterReceiver(this);
-                        } catch (Throwable ignored) {
-                        }
-                        XLog.i("lock notifications: user unlocked, fonts read again");
-                        load(app);
+    static synchronized Typeface symbols() {
+        Typeface typeface;
+        Typeface typeface2 = null;
+        int i = 0;
+        synchronized (LockFonts.class) {
+            Typeface typeface3 = symbols;
+            Typeface typeface4 = text;
+            Typeface typeface5 = title;
+            if (typeface3 == checked[0] && typeface4 == checked[1] && typeface5 == checked[2] && chosenChecked) {
+                typeface = chosen;
+            } else {
+                checked[0] = typeface3;
+                checked[1] = typeface4;
+                checked[2] = typeface5;
+                chosenChecked = true;
+                chosen = null;
+                Typeface[] typefaceArr = {typeface3, typeface4, typeface5};
+                int length = typefaceArr.length;
+                while (true) {
+                    if (i >= length) {
+                        break;
                     }
-                };
-                app.registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_UNLOCKED),
-                        null, new android.os.Handler(android.os.Looper.getMainLooper()),
-                        Context.RECEIVER_NOT_EXPORTED);
-                if (um.isUserUnlocked()) unlocked.onReceive(app, null);
+                    Typeface typeface6 = typefaceArr[i];
+                    if (typeface6 != null) {
+                        if (typeface2 == null) {
+                            typeface2 = typeface6;
+                        }
+                        if (hasSymbols(typeface6)) {
+                            chosen = typeface6;
+                            break;
+                        }
+                    }
+                    i++;
+                }
+                if (chosen == null) {
+                    chosen = typeface2;
+                }
+                typeface = chosen;
             }
-        } catch (Throwable t) {
-            XLog.e("lock notifications: unlock listener", t);
         }
-        load(app);
+        return typeface;
+    }
+
+    static boolean hasSymbols(Typeface typeface) {
+        if (typeface == null) {
+            return false;
+        }
+        try {
+            Paint paint = new Paint();
+            paint.setTypeface(typeface);
+            return paint.hasGlyph(LockSymbols.chars(0));
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+    static void start(Context context) {
+        if (!started) {
+            started = true;
+            final Context applicationContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            applicationContext.registerReceiver(new BroadcastReceiver() { // from class: com.monotonnoe.oneglass.engine.LockFonts.1
+                @Override // android.content.BroadcastReceiver
+                public void onReceive(Context context2, Intent intent) {
+                    LockFonts.load(applicationContext);
+                }
+            }, new IntentFilter(ACTION_FONTS), 2);
+            applicationContext.registerReceiver(new BroadcastReceiver() { // from class: com.monotonnoe.oneglass.engine.LockFonts.2
+                @Override // android.content.BroadcastReceiver
+                public void onReceive(Context context2, Intent intent) {
+                    LockButtons.setSymbols(intent.getIntExtra(LockFonts.EXTRA_LEFT, 0), intent.getIntExtra(LockFonts.EXTRA_RIGHT, 0));
+                }
+            }, new IntentFilter(ACTION_SYMBOLS), 2);
+            try {
+                UserManager userManager = (UserManager) applicationContext.getSystemService(UserManager.class);
+                if (userManager != null && !userManager.isUserUnlocked()) {
+                    BroadcastReceiver broadcastReceiver = new BroadcastReceiver() { // from class: com.monotonnoe.oneglass.engine.LockFonts.3
+                        private boolean done;
+
+                        @Override // android.content.BroadcastReceiver
+                        public void onReceive(Context context2, Intent intent) {
+                            if (!this.done) {
+                                this.done = true;
+                                try {
+                                    applicationContext.unregisterReceiver(this);
+                                } catch (Throwable th) {
+                                }
+                                XLog.i("lock notifications: user unlocked, fonts read again");
+                                LockFonts.load(applicationContext);
+                            }
+                        }
+                    };
+                    applicationContext.registerReceiver(broadcastReceiver, new IntentFilter("android.intent.action.USER_UNLOCKED"), null, new Handler(Looper.getMainLooper()), 4);
+                    if (userManager.isUserUnlocked()) {
+                        broadcastReceiver.onReceive(applicationContext, null);
+                    }
+                }
+            } catch (Throwable th) {
+                XLog.e("lock notifications: unlock listener", th);
+            }
+            load(applicationContext);
+        }
     }
 
     private static void load(Context c) {
@@ -118,7 +172,45 @@ final class LockFonts {
         }, "BlurIconsFonts").start();
     }
 
-    /** Whether a font was chosen, and whether its file is variable (takes any weight). */
+    static /* synthetic */ void lam$load$1(Context context) {
+        Typeface read = read(context, TITLE, TITLE_WEIGHT);
+        Typeface read2 = read(context, TEXT, TEXT_WEIGHT);
+        if (read == null && read2 != null) {
+            read = read(context, TEXT, TITLE_WEIGHT);
+        }
+        if (read2 == null && read != null) {
+            read2 = read(context, TITLE, TEXT_WEIGHT);
+        }
+        title = read;
+        text = read2;
+        symbols = read(context, SYMBOLS, SYMBOLS_WEIGHT);
+        readSymbolSettings(context);
+        XLog.i("lock notifications: fonts, title " + describe(context, TITLE, read) + ", text " + describe(context, TEXT, read2) + ", button symbols " + (symbols != null ? "chosen" : "from the cards' font"));
+        new Handler(Looper.getMainLooper()).post(LockFonts$$Lambda$2.instance);
+    }
+
+    static /* synthetic */ void lam$load$0() {
+        LockNotifications.refreshAll();
+        LockButtons.refresh();
+    }
+
+    private static void readSymbolSettings(Context c) {
+        String leftKey = Settings.GLASS_KEYS[Settings.LOCK_LEFT_SYMBOL];
+        String rightKey = Settings.GLASS_KEYS[Settings.LOCK_RIGHT_SYMBOL];
+        int left = -1;
+        int right = -1;
+        try (Cursor q = c.getContentResolver().query(Settings.URI, null, null, null, null)) {
+            while (q != null && q.moveToNext()) {
+                String key = q.getString(0);
+                if (leftKey.equals(key)) left = q.getInt(1);
+                if (rightKey.equals(key)) right = q.getInt(1);
+            }
+        } catch (Throwable t) {
+            XLog.i("lock buttons: settings not readable: " + t);
+        }
+        if (left >= 0 && right >= 0) LockButtons.setSymbols(left, right);
+    }
+
     private static String describe(Context c, String which, Typeface face) {
         if (face == null) return "One UI's";
         Typeface thin = read(c, which, 100);
@@ -133,9 +225,8 @@ final class LockFonts {
         return Math.abs(a - b) > 1f ? "chosen, variable" : "chosen, one weight";
     }
 
-    /** The chosen file {@code which} at {@code weight}, or null when there is none. */
-    private static Typeface read(Context c, String which, int weight) {
-        return read(c, which, weight, OPTICAL_SIZE);
+    private static Typeface read(Context context, String str, int i) {
+        return read(context, str, i, OPTICAL_SIZE);
     }
 
     private static Typeface read(Context c, String which, int weight, int opsz) {

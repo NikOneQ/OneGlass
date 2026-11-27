@@ -1,35 +1,37 @@
 package com.monotonnoe.oneglass.engine;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-
+import android.os.Handler;
+import android.os.Looper;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * The outline of an icon as drawn by the icon pack, measured from its pixels: the edges of its
- * visible area and the radius of its corners, as fractions of the icon size. The live blur
- * behind the icon is shaped to it, so any pack's shape and padding fit without settings.
- *
- * <p>The edges come from the middle row and column and the corner from the top-left one, so a
- * badge in another corner (Knox, work profile) does not count.
- */
 final class IconOutline {
-    /** Alpha from which a pixel belongs to the icon; see-through glass icons are still above it. */
     private static final int VISIBLE = 20;
-    private static final Map<Bitmap, IconOutline> CACHE = new WeakHashMap<>();
-    /** The last outline measured: folders take the shape of the pack's app icons. */
     static volatile IconOutline last;
-
-    final float left;
-    final float top;
-    final float right;
+    private static boolean loaded;
+    private static File store;
+    private static IconOutline typical;
+    private static String typicalKey;
     final float bottom;
-    /** Corner radius as a fraction of the icon width. */
     final float corner;
+    final float left;
+    final float right;
+    final float top;
+    private static final Map<Bitmap, IconOutline> CACHE = new WeakHashMap();
+    private static final Map<String, int[]> COUNTS = new HashMap();
+    private static final Map<String, IconOutline> SAMPLES = new HashMap();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Runnable CHANGED = IconOutline$$Lambda$1.instance;
 
     private IconOutline(float left, float top, float right, float bottom, float corner) {
         this.left = left;
@@ -39,32 +41,116 @@ final class IconOutline {
         this.corner = corner;
     }
 
-    /** The outline of {@code icon}, or null if it has no measurable one. Main thread only. */
-    static IconOutline of(Drawable icon) {
+    static IconOutline of(Drawable drawable) {
+        IconOutline iconOutline;
         try {
-            if (icon instanceof BitmapDrawable) {
-                Bitmap bmp = ((BitmapDrawable) icon).getBitmap();
-                if (bmp == null) return null;
-                if (CACHE.containsKey(bmp)) return CACHE.get(bmp);
-                IconOutline o = measure(bmp);
-                CACHE.put(bmp, o);
-                if (o != null) last = o;
-                return o;
+            if (drawable instanceof BitmapDrawable) {
+                Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
+                if (bitmap == null) {
+                    iconOutline = null;
+                } else if (CACHE.containsKey(bitmap)) {
+                    iconOutline = CACHE.get(bitmap);
+                } else {
+                    iconOutline = measure(bitmap);
+                    CACHE.put(bitmap, iconOutline);
+                    if (iconOutline != null) {
+                        last = iconOutline;
+                        count(iconOutline);
+                    }
+                }
+            } else {
+                int intrinsicWidth = drawable.getIntrinsicWidth();
+                int intrinsicHeight = drawable.getIntrinsicHeight();
+                if (intrinsicWidth <= 0 || intrinsicHeight <= 0 || intrinsicWidth > 1024 || intrinsicHeight > 1024) {
+                    iconOutline = null;
+                } else {
+                    Bitmap createBitmap = Bitmap.createBitmap(intrinsicWidth, intrinsicHeight, Bitmap.Config.ARGB_8888);
+                    Rect rect = new Rect(drawable.getBounds());
+                    drawable.setBounds(0, 0, intrinsicWidth, intrinsicHeight);
+                    drawable.draw(new Canvas(createBitmap));
+                    drawable.setBounds(rect);
+                    iconOutline = measure(createBitmap);
+                    createBitmap.recycle();
+                }
             }
-            int w = icon.getIntrinsicWidth();
-            int h = icon.getIntrinsicHeight();
-            if (w <= 0 || h <= 0 || w > 1024 || h > 1024) return null;
-            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Rect old = new Rect(icon.getBounds());
-            icon.setBounds(0, 0, w, h);
-            icon.draw(new Canvas(bmp));
-            icon.setBounds(old);
-            IconOutline o = measure(bmp);
-            bmp.recycle();
-            return o;
-        } catch (Throwable t) {
-            XLog.e("icon outline", t);
+            return iconOutline;
+        } catch (Throwable th) {
+            XLog.e("icon outline", th);
             return null;
+        }
+    }
+
+    private String key() {
+        return Math.round(this.left * 100.0f) + "," + Math.round(this.top * 100.0f) + "," + Math.round(this.right * 100.0f) + "," + Math.round(this.bottom * 100.0f) + "," + Math.round(this.corner * 100.0f);
+    }
+
+    static IconOutline typical(Context context) {
+        if (typical == null && !loaded && context != null) {
+            loaded = true;
+            load(context);
+        }
+        if (store == null && context != null) {
+            store = new File(context.getFilesDir(), "oneglass.outline");
+        }
+        return typical;
+    }
+
+    private static void count(IconOutline iconOutline) {
+        String key = iconOutline.key();
+        int[] iArr = COUNTS.get(key);
+        if (iArr == null) {
+            iArr = new int[1];
+            COUNTS.put(key, iArr);
+            SAMPLES.put(key, iconOutline);
+        }
+        int[] iArr2 = iArr;
+        iArr2[0] = iArr2[0] + 1;
+        if (!key.equals(typicalKey)) {
+            int[] iArr3 = typicalKey != null ? COUNTS.get(typicalKey) : null;
+            if (iArr3 == null || iArr2[0] > iArr3[0]) {
+                if (iArr3 != null || typical == null || iArr2[0] >= 2) {
+                    typicalKey = key;
+                    typical = iconOutline;
+                    MAIN.removeCallbacks(CHANGED);
+                    MAIN.post(CHANGED);
+                }
+            }
+        }
+    }
+
+    static /* synthetic */ void lam$static$0() {
+        save();
+        CellGlass.invalidateAll();
+    }
+
+    private static void load(Context context) {
+        try {
+            File file = new File(context.getFilesDir(), "oneglass.outline");
+            if (file.isFile()) {
+                String[] split = new String(Files.readAllBytes(file.toPath()), "UTF-8").trim().split(",");
+                if (split.length == 5) {
+                    typical = new IconOutline(Float.parseFloat(split[0]), Float.parseFloat(split[1]), Float.parseFloat(split[2]), Float.parseFloat(split[3]), Float.parseFloat(split[4]));
+                }
+            }
+        } catch (Throwable th) {
+            XLog.e("icon outline: load", th);
+        }
+    }
+
+    private static void save() {
+        File file = store;
+        IconOutline iconOutline = typical;
+        if (file != null && iconOutline != null) {
+            try {
+                FileOutputStream fileOutputStream = new FileOutputStream(file);
+                try {
+                    fileOutputStream.write((iconOutline.left + "," + iconOutline.top + "," + iconOutline.right + "," + iconOutline.bottom + "," + iconOutline.corner).getBytes("UTF-8"));
+                    fileOutputStream.close();
+                } finally {
+                }
+            } catch (Throwable th) {
+                XLog.e("icon outline: save", th);
+            }
         }
     }
 

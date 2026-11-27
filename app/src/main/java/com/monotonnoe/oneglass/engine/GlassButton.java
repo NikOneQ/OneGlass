@@ -200,10 +200,12 @@ final class GlassButton extends View {
         path.reset();
         if (glyph == GLYPH_BACK) {
             stroke.setStrokeWidth(ui.dp(2.6f));
-            float s = ui.dp(8.5f);
-            path.moveTo(x + s * 0.35f, y - s);
+            // Right to left: the back chevron points the other way.
+            float s = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -ui.dp(8.5f) : ui.dp(8.5f);
+            float a = Math.abs(s);
+            path.moveTo(x + s * 0.35f, y - a);
             path.lineTo(x - s * 0.65f, y);
-            path.lineTo(x + s * 0.35f, y + s);
+            path.lineTo(x + s * 0.35f, y + a);
             c.drawPath(path, stroke);
         } else if (glyph == GLYPH_PHOTO) {
             stroke.setStrokeWidth(ui.dp(1.8f));

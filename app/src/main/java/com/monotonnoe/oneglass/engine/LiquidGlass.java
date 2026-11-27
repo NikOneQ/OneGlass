@@ -1,23 +1,30 @@
 package com.monotonnoe.oneglass.engine;
 
+import android.view.Display;
+import android.app.Activity;
+import android.app.Application;
+import android.app.WallpaperColors;
 import android.app.WallpaperManager;
-import android.content.res.Configuration;
+import android.content.ComponentCallbacks;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RecordingCanvas;
 import android.graphics.Point;
+import android.graphics.RecordingCanvas;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
@@ -25,179 +32,214 @@ import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.hardware.display.DisplayManager;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
-import android.hardware.display.DisplayManager;
-import android.view.Display;
+import android.os.SystemClock;
+import android.os.Trace;
+import android.util.DisplayMetrics;
+import android.view.FrameMetrics;
 import android.view.View;
 import android.view.ViewParent;
-
+import android.view.Window;
+import android.view.animation.AnimationUtils;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Liquid glass behind the app icons, after Kyant's AndroidLiquidGlass (Apache 2.0): the wallpaper
- * under the icon, made more vibrant, lightly blurred and refracted by a lens at the glass edge.
- *
- * <p>The wallpaper is not part of the launcher's window, so the module keeps its own copy of the
- * wallpaper bitmap and maps it onto the screen the way the system draws it (centre crop, scrolled
- * by the wallpaper offsets). Each icon records the part under it into a {@link RenderNode} that
- * carries the effects; it is re-recorded whenever the icon moves on screen ({@link #moved}).
- * Live wallpapers have no bitmap: the glass then refracts the picture chosen for them in the
- * module's settings ({@link Settings#PICTURE_URI}), or falls back to the compositor blur.
- */
 final class LiquidGlass {
-    /**
-     * Lens refraction over a rounded rect, from AndroidLiquidGlass (RoundedRectRefractionShader).
-     * Copyright 2025 Kyant, Apache License 2.0.
-     */
-    /**
-     * The glass in one pass: the lens of AndroidLiquidGlass (RoundedRectRefractionShader,
-     * Copyright 2025 Kyant, Apache License 2.0: a circular profile over the band at the edge,
-     * the full depth effect), as up to 6.88, then the tint and iOS 27's static light, as
-     * measured on an iPhone's screenshot in 6.89: a bright line just inside the top and bottom
-     * edges (a brighter copy of the glass's colour), a soft glow under them, and a dark
-     * hairline along the sides. One textured shape per glass: what the render thread spends on
-     * a frame is mostly per draw, and a Home screen has some forty glasses.
-     */
-    private static final String LENS_SHADER = ""
-            + "uniform shader content;\n"
-            + "uniform float2 size;\n"
-            + "uniform float2 offset;\n"
-            + "uniform float4 cornerRadii;\n"
-            + "uniform float refractionHeight;\n"
-            + "uniform float refractionAmount;\n"
-            + "uniform float depthEffect;\n"
-            // Glass coordinates to the content's own: the wallpaper copy is sampled where the
-            // glass is on screen through these, so one shader instance, with only its uniforms
-            // changed, serves every glass, and the copy's shader never changes.
-            + "uniform float4 toContent;\n"
-            + "uniform float2 toContentT;\n"
-            // x: the bright line's middle, px inside the edge; y: its half width; z: the dark
-            // hairline's middle, px outside the edge; w: its half width.
-            + "uniform float4 edge;\n"
-            // x: the bright line's share on the sides, y/z: its colour (the glass's own times
-            // y, plus z: a brighter copy, not flat white), w: the rim's strength.
-            + "uniform float4 light;\n"
-            // x: the inner glow under the lit edges, y: how fast it fades (px), z: how dark the
-            // hairline makes what lies under it on the sides, w: past this depth (px) only the
-            // veiled wallpaper is left.
-            + "uniform float4 glow;\n"
-            // xy: the lit axis (a unit vector in the glass's coordinates; (0, 1) at rest: the
-            // top and bottom edges lit), zw: unused.
-            + "uniform float4 dir;\n"
-            // x: the whole glass's magnification; y/z: gain and offset of the wallpaper (a
-            // darker platter: the dock's).
-            + "uniform float3 face;\n"
-            + "layout(color) uniform half4 tint;\n"
-            + "float radiusAt(float2 coord, float4 radii) {\n"
-            + "    if (coord.x >= 0.0) {\n"
-            + "        if (coord.y <= 0.0) return radii.y;\n"
-            + "        else return radii.z;\n"
-            + "    } else {\n"
-            + "        if (coord.y <= 0.0) return radii.x;\n"
-            + "        else return radii.w;\n"
-            + "    }\n"
-            + "}\n"
-            + "float sdRoundedRect(float2 coord, float2 halfSize, float radius) {\n"
-            + "    float2 cornerCoord = abs(coord) - (halfSize - float2(radius));\n"
-            + "    float outside = length(max(cornerCoord, 0.0)) - radius;\n"
-            + "    float inside = min(max(cornerCoord.x, cornerCoord.y), 0.0);\n"
-            + "    return outside + inside;\n"
-            + "}\n"
-            + "float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {\n"
-            + "    float2 cornerCoord = abs(coord) - (halfSize - float2(radius));\n"
-            + "    if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {\n"
-            + "        return sign(coord) * normalize(max(cornerCoord, 0.0));\n"
-            + "    } else {\n"
-            + "        float gradX = step(cornerCoord.y, cornerCoord.x);\n"
-            + "        return sign(coord) * float2(gradX, 1.0 - gradX);\n"
-            + "    }\n"
-            + "}\n"
-            + "float circleMap(float x) {\n"
-            + "    return 1.0 - sqrt(1.0 - x * x);\n"
-            + "}\n"
-            + "half4 main(float2 coord) {\n"
-            + "    float2 halfSize = size * 0.5;\n"
-            + "    float2 centeredCoord = (coord + offset) - halfSize;\n"
-            + "    float radius = radiusAt(coord, cornerRadii);\n"
-            + "    float sd = sdRoundedRect(centeredCoord, halfSize, radius);\n"
-            // The outward normal of the light, rounder toward the middle (Apple's ovalization:
-            // half the lens's depth effect).
-            + "    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));\n"
-            + "    float2 sdGrad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);\n"
-            + "    float2 toMiddle = normalize(centeredCoord + float2(0.0001, 0.0001));\n"
-            + "    float2 n = normalize(sdGrad + 0.5 * depthEffect * toMiddle);\n"
-            // iOS 27's static light: bright lines along the lit edges, a dark hairline on the
-            // others; each fades into the corners.
-            + "    float lit = pow(abs(dot(n, dir.xy)), 4.0);\n"
-            + "    float side = pow(abs(n.x * dir.y - n.y * dir.x), 4.0);\n"
-            + "    float dl = glow.z * side * clamp(1.0 - abs(sd - edge.z) / max(edge.w, 0.001),"
-            + " 0.0, 1.0);\n"
-            // Past the edge there is only the hairline's outer part.
-            + "    if (sd > 0.5) return half4(0.0, 0.0, 0.0, half(dl));\n"
-            + "    float t = max(-sd, 0.0);\n"
-            // What is behind (as it is with face.x 1, the only magnification used), pulled in
-            // from further inside in a band along the edge: AndroidLiquidGlass's lens.
-            + "    float2 p = halfSize - offset + centeredCoord / face.x;\n"
-            + "    if (t < refractionHeight) {\n"
-            + "        float d = circleMap(1.0 - t / refractionHeight) * refractionAmount;\n"
-            + "        p += d * normalize(sdGrad + depthEffect * toMiddle);\n"
-            + "    }\n"
-            + "    half4 c = content.eval(float2(toContent.x * p.x + toContent.y * p.y + toContentT.x,"
-            + " toContent.z * p.x + toContent.w * p.y + toContentT.y));\n"
-            + "    c.rgb = half3(clamp(float3(c.rgb) * face.y + face.z * float(c.a), 0.0, float(c.a)));\n"
-            + "    c.rgb = mix(c.rgb, tint.rgb * c.a, tint.a);\n"
-            + "    float inside = clamp(0.5 - sd, 0.0, 1.0);\n"
-            // Inside every edge band (most of the glass): nothing below changes the colour.
-            + "    if (t > glow.w) return c;\n"
-            // A soft glow under the lit edges (a screen blend with white).
-            + "    float g = glow.x * lit * exp(-t / max(glow.y, 0.001)) * light.w;\n"
-            + "    c.rgb = c.a - (c.a - c.rgb) * half(1.0 - g);\n"
-            // The bright line: a brighter copy of the glass's colour, strongest on the lit
-            // edges, faint on the others.
-            + "    float w = mix(light.x, 1.0, lit) * clamp(1.0 - abs(t - edge.x) / max(edge.y, 0.001),"
-            + " 0.0, 1.0) * light.w;\n"
-            + "    half3 bright = half3(clamp(float3(c.rgb) * light.y + light.z * float(c.a), 0.0,"
-            + " float(c.a)));\n"
-            + "    c.rgb = mix(c.rgb, bright, half(w));\n"
-            // The hairline's inner part.
-            + "    c.rgb *= half(1.0 - dl);\n"
-            + "    return mix(half4(0.0, 0.0, 0.0, half(dl)), c, half(inside));\n"
-            + "}\n";
-
-    /** The prepared copies' shaders, never given a local matrix (the lens maps into them). */
-    /**
-     * Held strongly and dropped by hand (a shader holds its bitmap, so weak keys would never
-     * go): with the copies they were made for, or all with a new picture.
-     */
-    private static final Map<Bitmap, BitmapShader> CONTENT_SHADERS = new HashMap<>();
+    static final float BLUR_STEP = 4.0f;
+    static final float DEFAULT_LENS_AMOUNT = 0.46f;
+    static final float DEFAULT_LENS_HEIGHT = 0.09f;
+    static final float IOS_CORNER_K = 1.238f;
+    static final float IOS_CORNER_N = 2.61f;
+    static final float IOS_DEFAULT_BLUR = 0.01f;
+    static final float IOS_ICON_CORNER = 0.256f;
+    static final float IOS_ICON_LENS_AMOUNT = 0.714f;
+    static final float IOS_ICON_LENS_HEIGHT = 0.166f;
+    static final float IOS_ICON_LENS_K = 0.0f;
+    static final float IOS_ICON_SATURATION = 1.37f;
+    static final float IOS_ICON_SIGMA = 0.022f;
+    static final float IOS_ICON_VEIL = 0.122f;
+    static final float IOS_LENS_AMOUNT = 0.483f;
+    static final float IOS_LENS_HEIGHT = 0.16f;
+    static final float IOS_LENS_K = 1.73f;
+    static final float IOS_LIT_POW = 4.6f;
+    static final float IOS_PILL_FACE = 0.71f;
+    static final float IOS_PILL_GAIN = 0.93f;
+    static final float IOS_PILL_HAIRLINE = 0.15f;
+    static final float IOS_PILL_LENS_AMOUNT = 0.405f;
+    static final float IOS_PILL_LENS_HEIGHT = 0.215f;
+    static final float IOS_PILL_LENS_K = 1.8f;
+    static final float IOS_PILL_LIFT = 0.02f;
+    static final float IOS_PILL_NIGHT_OFFSET = 0.051f;
+    static final float IOS_PILL_OFFSET = 0.027f;
+    static final float IOS_PILL_SATURATION = 1.04f;
+    static final float IOS_PILL_SIGMA = 0.043f;
+    static final float IOS_PILL_WIDE = 0.25f;
+    static final int IOS_VEIL_OPACITY = 38;
+    static final float IOS_WIDGET_LENS_AMOUNT = 0.309f;
+    static final float IOS_WIDGET_LENS_HEIGHT = 0.098f;
+    static final float IOS_WIDGET_SATURATION = 1.3f;
+    static final float IOS_WIDGET_SIGMA = 0.016f;
+    static final float IOS_WIDGET_VEIL = 0.14f;
+    private static final Map<LensKey, Lens> LENSES;
+    private static final String LENS_SHADER = "uniform shader content;\nuniform float2 size;\nuniform float2 offset;\nuniform float4 cornerRadii;\nuniform float refractionHeight;\nuniform float refractionAmount;\nuniform float depthEffect;\nuniform float4 toContent;\nuniform float2 toContentT;\nuniform float4 edge;\nuniform float4 light;\nuniform float4 glow;\nuniform float4 dir;\nuniform float3 face;\nuniform float2 adapt;\nuniform float lensK;\nuniform float lensSide;\nuniform float litPow;\nuniform float2 cornerShape;\nuniform float hairPow;\nlayout(color) uniform half4 tint;\nfloat radiusAt(float2 coord, float4 radii) {\n    if (coord.x >= 0.0) {\n        if (coord.y <= 0.0) return radii.y;\n        else return radii.z;\n    } else {\n        if (coord.y <= 0.0) return radii.x;\n        else return radii.w;\n    }\n}\nfloat sdRoundedRect(float2 coord, float2 halfSize, float radius) {\n    float2 cornerCoord = abs(coord) - (halfSize - float2(radius));\n    float outside = length(max(cornerCoord, 0.0)) - radius;\n    float inside = min(max(cornerCoord.x, cornerCoord.y), 0.0);\n    return outside + inside;\n}\nfloat2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {\n    float2 cornerCoord = abs(coord) - (halfSize - float2(radius));\n    if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {\n        return sign(coord) * normalize(max(cornerCoord, 0.0));\n    } else {\n        float gradX = step(cornerCoord.y, cornerCoord.x);\n        return sign(coord) * float2(gradX, 1.0 - gradX);\n    }\n}\nfloat circleMap(float x) {\n    if (lensK < 0.5) return 1.0 - sqrt(1.0 - x * x);\n    return 1.0 - pow(max(1.0 - pow(x, lensK), 0.0), 1.0 / lensK);\n}\nhalf4 main(float2 coord) {\n    float2 halfSize = size * 0.5;\n    float2 centeredCoord = (coord + offset) - halfSize;\n    float radius = radiusAt(coord, cornerRadii);\n    float sd = sdRoundedRect(centeredCoord, halfSize, radius);\n    if (cornerShape.x > 2.01) {\n        float cr = min(radius * cornerShape.y, min(halfSize.x, halfSize.y));\n        float2 cq = abs(centeredCoord) - (halfSize - float2(cr));\n        if (cq.x > 0.0 && cq.y > 0.0) {\n            float cn = cornerShape.x;\n            float cl = pow(pow(cq.x, cn) + pow(cq.y, cn), 1.0 / cn);\n            float cg = sqrt(pow(cq.x, 2.0 * cn - 2.0) + pow(cq.y, 2.0 * cn - 2.0))\n                    / pow(cl, cn - 1.0);\n            sd = (cl - cr) / max(cg, 0.001);\n        } else {\n            sd = max(cq.x, cq.y) - cr;\n        }\n    }\n    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));\n    float2 sdGrad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);\n    float2 toMiddle = normalize(centeredCoord + float2(0.0001, 0.0001));\n    float2 n = normalize(sdGrad + 0.5 * depthEffect * toMiddle);\n    float lit = pow(abs(dot(n, dir.xy)), litPow > 0.5 ? litPow : 4.0);\n    float side = pow(abs(n.x * dir.y - n.y * dir.x), hairPow > 0.5 ? hairPow : 4.0);\n    float dl = glow.z * side * clamp(1.0 - abs(sd - edge.z) / max(edge.w, 0.001), 0.0, 1.0);\n    if (sd > 0.5) return half4(0.0, 0.0, 0.0, half(dl));\n    float t = max(-sd, 0.0);\n    float2 p = halfSize - offset + centeredCoord / face.x;\n    float sideK = lensSide > 0.5 ? mix(1.0, lensSide, abs(sdGrad.x)) : 1.0;\n    float rh = refractionHeight * sideK;\n    if (t < rh) {\n        float d = circleMap(1.0 - t / rh) * refractionAmount * sideK;\n        p += d * normalize(sdGrad + depthEffect * toMiddle);\n    }\n    half4 c = content.eval(float2(toContent.x * p.x + toContent.y * p.y + toContentT.x, toContent.z * p.x + toContent.w * p.y + toContentT.y));\n    float ag = face.y * (1.0 + adapt.x);\n    float ao = face.z * (1.0 + adapt.x) + adapt.y;\n    c.rgb = half3(clamp(float3(c.rgb) * ag + ao * float(c.a), 0.0, float(c.a)));\n    c.rgb = mix(c.rgb, tint.rgb * c.a, tint.a);\n    float inside = clamp(0.5 - sd, 0.0, 1.0);\n    if (t > glow.w) return c;\n    float g = glow.x * lit * exp(-t / max(glow.y, 0.001)) * light.w;\n    c.rgb = c.a - (c.a - c.rgb) * half(1.0 - g);\n    float w = mix(light.x, 1.0, lit) * clamp(1.0 - abs(t - edge.x) / max(edge.y, 0.001), 0.0, 1.0) * light.w;\n    half3 bright = half3(clamp(float3(c.rgb) * light.y + light.z * float(c.a), 0.0, float(c.a)));\n    c.rgb = mix(c.rgb, bright, half(w));\n    c.rgb *= half(1.0 - dl);\n    return mix(half4(0.0, 0.0, 0.0, half(dl)), c, half(inside));\n}\n";
+    static final long LOCAL_ANIMATING = Long.MIN_VALUE;
+    private static final int LUM_SIDE = 48;
+    private static final Map<String, Prepared> PREPARED;
+    static final long RETURN_FADE_MS = 320;
+    private static final long SOURCE_LIVE = Long.MIN_VALUE;
+    private static Context appContext;
+    static int composes;
+    static int deferredPass;
+    private static Class<?> drawCanvasClass;
+    private static Method drawMethod;
+    private static boolean drawReported;
+    private static int frameCount;
+    private static Handler frameHandler;
+    private static int frameStamp;
+    private static int framesLate;
+    private static int generation;
     private static boolean hardwareReported;
+    static float iconCorner;
+    static float iconMin;
+    private static boolean installed;
+    static int lensCompiles;
+    static int lightTakenPass;
+    private static volatile long loadedFingerprint;
+    private static Handler mainHandler;
+    static volatile int mapGeneration;
+    private static int nextParity;
+    private static BitmapShader noContent;
+    private static int pictureGeneration;
+    static int records;
+    private static int recordsAtSyncStart;
+    static int relights;
+    static volatile long resumedAt;
+    private static int screenHeight;
+    private static int screenWidth;
+    static int scrollSyncs;
+    private static long statsSince;
+    private static boolean stillFramePending;
+    private static long syncNanos;
+    private static int syncs;
+    private static int tone;
+    private static Bitmap toneOf;
+    static int visited;
+    private static volatile Bitmap wallpaper;
+    private static float wallpaperScale;
+    private static WeakReference<Window> watched;
+    private static int zoomComposes;
+    private static float zoomCx;
+    private static float zoomCy;
+    private static int zoomFrame;
+    private static long zoomFrameTime;
+    static volatile int zoomGeneration;
+    private static int zoomHold;
+    private static boolean zoomLastPass;
+    private static long zoomNanos;
+    private static int zoomRecords;
+    private static long zoomReportedAt;
+    private static int zoomSyncs;
+    static boolean zoomThisFrame;
+    private static int zoomVisited;
+    private static final Map<Bitmap, BitmapShader> CONTENT_SHADERS = new HashMap();
+    private static final LensKey LOOKUP = new LensKey();
+    private static final Map<String, RenderEffect> EFFECTS = new HashMap();
+    private static final Map<View, String> WAITING = new WeakHashMap();
+    private static final ExecutorService PREPARE = Executors.newSingleThreadExecutor();
+    private static final ExecutorService REPORTS = Executors.newSingleThreadExecutor();
+    private static final Paint BITMAP_PAINT = new Paint(2);
+    private static final Matrix WALLPAPER_TO_SCREEN = new Matrix();
+    static final float IOS_LIFT_OF_VEIL = 0.5f;
+    private static float xOffset = IOS_LIFT_OF_VEIL;
+    private static float yOffset = IOS_LIFT_OF_VEIL;
+    private static String loadStatus = "";
+    private static volatile String loadedStatus = "";
+    private static final float[] DIRV = new float[2];
+    private static final float[] MAP_NOW = new float[9];
+    private static final float[] MAP_LAST = new float[9];
+    private static final ExecutorService LOADS = Executors.newSingleThreadExecutor();
+    private static final long SOURCE_UNKNOWN = Long.MAX_VALUE;
+    private static long loadedSource = SOURCE_UNKNOWN;
+    static final float DEPTH = 1.0f;
+    private static float zoom = DEPTH;
+    private static final Map<Bitmap, Lum> LUMS = Collections.synchronizedMap(new WeakHashMap());
+    static final float[] ADAPT = new float[2];
+    private static int verifyLeft = 80;
+    private static boolean anchoredOk = true;
+    private static final Matrix VERIFY = new Matrix();
+    private static final float[] VA = new float[9];
+    private static final float[] VB = new float[9];
+    private static final long[] FRAME_TIMES = new long[600];
+    private static final float[] A9 = new float[9];
+    private static final Map<View, Anchor> ANCHORS = new WeakHashMap();
+    private static final ArrayList<View> CHAIN = new ArrayList<>();
+    static final float IOS_LENS_SIDE_POWER = (float) (Math.log(1.055d) / Math.log(3.5591397849462365d));
 
+    static /* synthetic */ int access$608() {
+        int i = nextParity;
+        nextParity = i + 1;
+        return i;
+    }
 
-    /**
-     * Lens shaders by look class: everything but where the glass is (its size, corner, lens,
-     * rim, tint and the copy it samples). Icons of a page share one, folders another, each
-     * widget size one. A record then sets two uniforms instead of thirteen, each of which
-     * dropped the shader's native instance. A new class compiles the shader once.
-     */
+    static {
+        float f = 0.75f;
+        boolean z = true;
+        LENSES = new LinkedHashMap<LensKey, Lens>(16, f, z) { // from class: com.monotonnoe.oneglass.engine.LiquidGlass.1
+            @Override // java.util.LinkedHashMap
+            protected boolean removeEldestEntry(Map.Entry<LensKey, Lens> entry) {
+                return size() > 32;
+            }
+        };
+        PREPARED = new LinkedHashMap<String, Prepared>(8, f, z) { // from class: com.monotonnoe.oneglass.engine.LiquidGlass.2
+            @Override // java.util.LinkedHashMap
+            protected boolean removeEldestEntry(Map.Entry<String, Prepared> entry) {
+                if (size() <= 10) {
+                    return false;
+                }
+                Prepared value = entry.getValue();
+                if (value != null) {
+                    LiquidGlass.CONTENT_SHADERS.remove(value.bitmap);
+                    for (Lens lens : LiquidGlass.LENSES.values()) {
+                        if (lens.content == value.bitmap) {
+                            LiquidGlass.dropContent(lens);
+                        }
+                    }
+                }
+                return true;
+            }
+        };
+    }
+
     private static final class LensKey {
-        /** Depth, edge (4), light (4), glow (4), face (3): what never changes between glasses. */
-        final float[] v = new float[16];
+        final float[] v;
 
-        @Override
+        private LensKey() {
+            this.v = new float[22];
+        }
+
         public boolean equals(Object o) {
             return o instanceof LensKey && java.util.Arrays.equals(((LensKey) o).v, v);
         }
 
-        @Override
         public int hashCode() {
             return java.util.Arrays.hashCode(v);
         }
@@ -209,61 +251,43 @@ final class LiquidGlass {
         }
     }
 
-    private static final LensKey LOOKUP = new LensKey();
-    /** A class's shader, and the geometry last set on it (set again only when it differs). */
     private static final class Lens {
-        final RuntimeShader s = new RuntimeShader(LENS_SHADER);
-        /** Size (2), corner, lens band and pull, glow band, the light's way (2) and ends (2). */
-        final float[] geo = {Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN,
-                0f, 1f, 1f, 1f};
-        /** The copy and tint last set: a stand-in giving way to its copy sets one input. */
         Bitmap content;
+        final float[] geo;
+        final RuntimeShader s;
         int tint;
         boolean tintSet;
+
+        private Lens() {
+            this.s = new RuntimeShader(LiquidGlass.LENS_SHADER);
+            this.geo = new float[]{Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, 0.0f, LiquidGlass.DEPTH, LiquidGlass.DEPTH, LiquidGlass.DEPTH, 0.0f, 0.0f};
+        }
     }
 
-    /**
-     * The lens's depth effect (Kyant's, in full, as up to 6.88); the light's normals take half
-     * of it in the shader (Apple's ovalization, 6.89's light).
-     */
-    static final float DEPTH = 1f;
-
-    private static final Map<LensKey, Lens> LENSES =
-            new java.util.LinkedHashMap<LensKey, Lens>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<LensKey, Lens> e) {
-                    return size() > 32;
-                }
-            };
-    /** Lens shaders compiled since the launcher started, for the load readout. */
-    static int lensCompiles;
-
-    /** The class in {@link #LOOKUP}, its constant uniforms set once. Main thread. */
-    private static Lens lensFor(LensKey k) {
-        Lens l = LENSES.get(k);
-        if (l != null) return l;
-        l = new Lens();
-        lensCompiles++;
-        RuntimeShader s = l.s;
-        float[] v = k.v;
-        s.setFloatUniform("offset", 0f, 0f);
-        s.setFloatUniform("depthEffect", v[0]);
-        s.setFloatUniform("edge", v[1], v[2], v[3], v[4]);
-        s.setFloatUniform("light", v[5], v[6], v[7], v[8]);
-        s.setFloatUniform("glow", v[9], v[10], v[11], v[12]);
-        // An unset magnification would divide by 0.
-        s.setFloatUniform("face", v[13] > 0f ? v[13] : 1f, v[14], v[15]);
-        // An unset uniform is 0, which would take the rim away: the light at rest.
-        s.setFloatUniform("dir", 0f, 1f, 1f, 1f);
-        LENSES.put(k.copy(), l);
-        return l;
+    public static Lens lensFor(LensKey lensKey) {
+        Lens lens = LENSES.get(lensKey);
+        if (lens == null) {
+            Lens lens2 = new Lens();
+            lensCompiles++;
+            RuntimeShader runtimeShader = lens2.s;
+            float[] fArr = lensKey.v;
+            runtimeShader.setFloatUniform("offset", 0.0f, 0.0f);
+            runtimeShader.setFloatUniform("depthEffect", fArr[0]);
+            runtimeShader.setFloatUniform("edge", fArr[1], fArr[2], fArr[3], fArr[4]);
+            runtimeShader.setFloatUniform("light", fArr[5], fArr[6], fArr[7], fArr[8]);
+            runtimeShader.setFloatUniform("glow", fArr[9], fArr[10], fArr[11], fArr[12]);
+            runtimeShader.setFloatUniform("face", fArr[13] > 0.0f ? fArr[13] : 1.0f, fArr[14], fArr[15]);
+            runtimeShader.setFloatUniform("lensK", fArr[16]);
+            runtimeShader.setFloatUniform("lensSide", fArr[17]);
+            runtimeShader.setFloatUniform("litPow", fArr[18]);
+            runtimeShader.setFloatUniform("cornerShape", fArr[19], fArr[20]);
+            runtimeShader.setFloatUniform("hairPow", fArr[21]);
+            runtimeShader.setFloatUniform("dir", 0.0f, DEPTH, DEPTH, DEPTH);
+            LENSES.put(lensKey.copy(), lens2);
+            return lens2;
+        }
+        return lens;
     }
-
-    /**
-     * What a lens samples once its copy is dropped, so the shader does not keep the copy
-     * alive. Never drawn: a lens without its content gets it again before its next record.
-     */
-    private static BitmapShader noContent;
 
     private static void dropContent(Lens l) {
         if (noContent == null) {
@@ -284,40 +308,13 @@ final class LiquidGlass {
         return sh;
     }
 
-    private static final Map<String, RenderEffect> EFFECTS = new HashMap<>();
-    /** Pre-blurred, saturated copies of the wallpaper by blur and saturation (main thread). */
-    private static final Map<String, Prepared> PREPARED =
-            new java.util.LinkedHashMap<String, Prepared>(8, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, Prepared> e) {
-                    if (size() <= 10) return false;
-                    // A copy no glass asked for in a while: its shaders go with it.
-                    Prepared gone = e.getValue();
-                    if (gone != null) {
-                        CONTENT_SHADERS.remove(gone.bitmap);
-                        // A lens still pointing at it takes its next copy on its next record.
-                        for (Lens l : LENSES.values()) {
-                            if (l.content == gone.bitmap) dropContent(l);
-                        }
-                    }
-                    return true;
-                }
-            };
-    /** Bumped when the picture changes: copies made from an older one are dropped. */
-    private static int pictureGeneration;
-    /** Views drawn over a stand-in, and the copy each waits for. */
-    private static final Map<View, String> WAITING = new java.util.WeakHashMap<>();
-
-    /** Blur radii in steps of this many screen px share a copy. */
-    static final float BLUR_STEP = 4f;
-
-    private static String keyOf(float radius, float saturation) {
-        // Radii in steps of 4 px share a copy: icons, folders and search bars all fit a few.
-        int bucket = Math.max(0, Math.round(radius / BLUR_STEP));
-        return bucket + "s" + Math.round(saturation * 100f);
+    public static String keyOf(float f, float f2) {
+        if (f < 0.0f) {
+            return "g" + Math.round((-f) * BLUR_STEP) + "s" + Math.round(f2 * 100.0f);
+        }
+        return Math.max(0, Math.round(f / BLUR_STEP)) + "s" + Math.round(f2 * 100.0f);
     }
 
-    /** A copy is ready: the views drawn over a stand-in for it are drawn again. Main thread. */
     private static void invalidateWaiting(String key) {
         java.util.Iterator<Map.Entry<View, String>> it = WAITING.entrySet().iterator();
         while (it.hasNext()) {
@@ -328,21 +325,7 @@ final class LiquidGlass {
             if (v != null) v.invalidate();
         }
     }
-    private static final ExecutorService PREPARE = Executors.newSingleThreadExecutor();
-    /** Bumped when the wallpaper or the tuning changes, so late copies are dropped. */
-    private static int generation;
-    private static final ExecutorService REPORTS = Executors.newSingleThreadExecutor();
-    private static final Paint BITMAP_PAINT = new Paint(Paint.FILTER_BITMAP_FLAG);
 
-    /** The home wallpaper, downscaled, and its mapping onto the screen. */
-    private static volatile Bitmap wallpaper;
-    private static Bitmap toneOf;
-    private static int tone;
-
-    /**
-     * The wallpaper's overall colour, made a little more saturated and mid-bright, as iOS
-     * tints with the wallpaper's hue; a blue-grey until the wallpaper is read.
-     */
     static synchronized int wallpaperTone() {
         Bitmap w = wallpaper;
         if (w == null) return 0xFF8E9BB0;
@@ -373,19 +356,6 @@ final class LiquidGlass {
         toneOf = w;
         return tone;
     }
-    /** Screen pixels per wallpaper bitmap pixel. */
-    private static float wallpaperScale;
-    private static final Matrix WALLPAPER_TO_SCREEN = new Matrix();
-    private static int screenWidth;
-    private static int screenHeight;
-    private static float xOffset = 0.5f;
-    private static float yOffset = 0.5f;
-    private static boolean installed;
-    private static Context appContext;
-    private static Handler mainHandler;
-    /** The last load result, and whether the first drawing since then was reported. */
-    private static String loadStatus = "";
-    private static boolean drawReported;
 
     private LiquidGlass() {
     }
@@ -394,19 +364,10 @@ final class LiquidGlass {
         return wallpaper != null;
     }
 
-    /** The picture the glass refracts (downscaled), for the lock screen clock. */
     static Bitmap picture() {
         return wallpaper;
     }
 
-    /** Loads the wallpaper and follows its changes. Launcher side, once the Application exists. */
-    /** How long the glass takes to come in once it is drawn again after frames without it. */
-    static final long RETURN_FADE_MS = 320;
-
-    /** When the launcher's activity last came back in front (uptime), for the log. */
-    static volatile long resumedAt;
-
-    /** Notes when the launcher's activity comes back in front (an app closed). */
     private static void watchHome(android.app.Application app) {
         app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
             @Override
@@ -501,44 +462,32 @@ final class LiquidGlass {
         load(app, main, true);
     }
 
-    /**
-     * Light and dark glass differ (tone, rim): One UI Home handles a theme switch in place,
-     * without making its views again, and the glass drawn by views it does not redraw (folder
-     * and widget glass in the cell layouts, the search bars, folder panels) would keep the
-     * old tone. The draw reads the theme, so a redraw is all it takes.
-     */
-    private static void watchTheme(Context app) {
-        final int[] night = {app.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK};
-        app.registerComponentCallbacks(new android.content.ComponentCallbacks() {
-            @Override
-            public void onConfigurationChanged(android.content.res.Configuration c) {
-                int n = c.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-                if (n == night[0]) return;
-                night[0] = n;
-                XLog.i("theme switched: glass drawn again");
-                IconBlur.redrawAll();
-                CellGlass.invalidateAll();
-                SearchGlass.invalidateAll();
-                FolderGlass.invalidateAll();
+    private static void watchTheme(Context context) {
+        final int[] iArr = {context.getResources().getConfiguration().uiMode & LUM_SIDE};
+        context.registerComponentCallbacks(new ComponentCallbacks() { // from class: com.monotonnoe.oneglass.engine.LiquidGlass.4
+            @Override // android.content.ComponentCallbacks
+            public void onConfigurationChanged(Configuration configuration) {
+                int i = configuration.uiMode & LiquidGlass.LUM_SIDE;
+                if (i != iArr[0]) {
+                    iArr[0] = i;
+                    XLog.i("theme switched: glass drawn again");
+                    IconBlur.redrawAll();
+                    CellGlass.invalidateAll();
+                    SearchGlass.invalidateAll();
+                    FolderGlass.invalidateAll();
+                }
             }
 
-            @Override
+            @Override // android.content.ComponentCallbacks
             public void onLowMemory() {
             }
         });
     }
 
-    /** The picture for live wallpapers changed in the module's settings. */
     static void reload() {
         if (appContext != null) load(appContext, mainHandler, true);
     }
 
-    /** What the last load gave (its picture's fingerprint and status), to skip a repeat. */
-    private static volatile long loadedFingerprint;
-    private static volatile String loadedStatus = "";
-
-    /** A cheap fingerprint of the picture: its size and a grid of its pixels. */
     private static long fingerprint(Bitmap b) {
         if (b == null) return 0L;
         int w = b.getWidth();
@@ -552,63 +501,36 @@ final class LiquidGlass {
         return f == 0L ? 1L : f;
     }
 
-    /**
-     * Bumped when the wallpaper really moves on screen. Each glass remembers the value it was
-     * recorded with and records again, in the pre-draw pass, only if it is on screen.
-     */
-    static volatile int mapGeneration;
-    /** The smaller side of a Home screen icon's glass, once one was drawn (for the copy). */
-    static float iconMin;
-    /** A Home screen icon's glass corner, once one was drawn (a folder's glass grows from it). */
-    static float iconCorner;
-    /** Glasses that took a new rim light, outside a move (for the readout). */
-    static int relights;
-    /** In the pass: glasses that took the light's step, and those that will after a zoom. */
-    static int lightTakenPass;
-    static int deferredPass;
-    private static final float[] DIRV = new float[2];
-    private static final float[] MAP_NOW = new float[9];
-    private static final float[] MAP_LAST = new float[9];
-
-    /** The launcher scrolls the wallpaper with these (WallpaperManager#setWallpaperOffsets). */
-    static void onWallpaperOffsets(float x, float y) {
-        if (x == xOffset && y == yOffset) return;
-        xOffset = Float.isNaN(x) ? 0.5f : x;
-        yOffset = Float.isNaN(y) ? 0.5f : y;
-        Bitmap w = wallpaper;
-        if (w == null) return;
-        synchronized (WALLPAPER_TO_SCREEN) {
-            mapWallpaper(w);
-            WALLPAPER_TO_SCREEN.getValues(MAP_NOW);
+    static void onWallpaperOffsets(float f, float f2) {
+        float f3 = IOS_LIFT_OF_VEIL;
+        if (f != xOffset || f2 != yOffset) {
+            if (Float.isNaN(f)) {
+                f = 0.5f;
+            }
+            xOffset = f;
+            if (!Float.isNaN(f2)) {
+                f3 = f2;
+            }
+            yOffset = f3;
+            Bitmap bitmap = wallpaper;
+            if (bitmap != null) {
+                synchronized (WALLPAPER_TO_SCREEN) {
+                    mapWallpaper(bitmap);
+                    WALLPAPER_TO_SCREEN.getValues(MAP_NOW);
+                }
+                boolean z = true;
+                for (int i = 0; i < 9 && z; i++) {
+                    z = Math.abs(MAP_NOW[i] - MAP_LAST[i]) < IOS_DEFAULT_BLUR;
+                }
+                if (!z) {
+                    System.arraycopy(MAP_NOW, 0, MAP_LAST, 0, 9);
+                    mapGeneration++;
+                    IconBlur.onWallpaperMoved();
+                }
+            }
         }
-        // A wallpaper as wide as the screen (most photos) does not move as the pages scroll:
-        // the offsets change, the mapping does not, and no glass needs recording again.
-        boolean same = true;
-        for (int i = 0; i < 9 && same; i++) same = Math.abs(MAP_NOW[i] - MAP_LAST[i]) < 0.01f;
-        if (same) return;
-        System.arraycopy(MAP_NOW, 0, MAP_LAST, 0, 9);
-        mapGeneration++;
-        IconBlur.onWallpaperMoved();
     }
 
-    /** One load at a time, in order: an older, slower load never publishes over a newer one. */
-    private static final ExecutorService LOADS = Executors.newSingleThreadExecutor();
-    private static final long SOURCE_LIVE = Long.MIN_VALUE;
-    private static final long SOURCE_UNKNOWN = Long.MAX_VALUE;
-    /** What the last load read: a static wallpaper's id, or SOURCE_LIVE. Loader thread only. */
-    private static long loadedSource = SOURCE_UNKNOWN;
-
-    /**
-     * Reads the wallpaper (or the picture chosen for a live one) and gives every glass a copy
-     * of it. The wallpaper's colours are reported changed far more often than the picture
-     * changes (a live wallpaper reports them on every lock and unlock, and as the launcher
-     * comes back from an app). What can change is checked first, before any decode: a live
-     * wallpaper's picture changes only through the module (a forced reload), a static
-     * wallpaper only with its id. A load that still finds the same picture as the last one
-     * changes nothing, or every glass would be drawn over a stand-in for a moment and then
-     * switch to its new copy, as a glass appearing out of nowhere. {@code force} loads
-     * whatever the picture.
-     */
     private static void load(Context app, Handler main, boolean force) {
         LOADS.execute(() -> {
             Bitmap scaled = null;
@@ -730,27 +652,167 @@ final class LiquidGlass {
         });
     }
 
-    /** Loads again unless the last load gave this same picture (after the user unlock). */
+    static /* synthetic */ void lam$load$3(Context app, boolean force, Handler main) {
+            Bitmap scaled = null;
+            String status;
+            boolean missing = false;
+            try {
+                WallpaperManager wm = WallpaperManager.getInstance(app);
+                StringBuilder why = new StringBuilder();
+                boolean live = wm.getWallpaperInfo() != null;
+                long source = SOURCE_UNKNOWN;
+                try {
+                    source = live ? SOURCE_LIVE : wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
+                } catch (Throwable ignored) {
+                }
+                if (!force && source != SOURCE_UNKNOWN && source == loadedSource
+                        && wallpaper != null) {
+                    return;
+                }
+                loadedSource = source;
+                Bitmap full = live ? null : wallpaperBitmap(wm, why);
+                if (full != null) {
+                    status = "on: refracting the wallpaper";
+                    scaled = downscale(app, full);
+                    full = null;
+                    // getDrawable()/getBitmap() keep their full-size decode in
+                    // WallpaperManager's process-wide cache for as long as this wallpaper
+                    // is set; the glass keeps only the scaled copy.
+                    try {
+                        wm.forgetLoadedWallpaper();
+                    } catch (Throwable ignored) {
+                    }
+                } else {
+                    String cause = live ? "the wallpaper is live"
+                            : "the wallpaper cannot be read (" + why + ")";
+                    PictureRead read = picture(app);
+                    missing = read.providerMissing;
+                    full = read.bitmap;
+                    status = full != null ? "on: refracting your picture, as " + cause
+                            : missing ? "off, plain blur: " + cause
+                                    + ", waiting for the module (the user is not unlocked yet)"
+                            : "off, plain blur: " + cause + " and no picture is chosen";
+                    if (full != null) {
+                        scaled = downscale(app, full);
+                        // Decoded here only: its pixels are in the scaled copy now.
+                        if (scaled != full) full.recycle();
+                    }
+                }
+            } catch (Throwable t) {
+                XLog.e("wallpaper unavailable, liquid glass falls back to the blur", t);
+                status = "off, plain blur: " + t;
+            }
+            long fp = fingerprint(scaled);
+            if (!force && fp == loadedFingerprint && status.equals(loadedStatus)) {
+                XLog.i("liquid glass: the same picture as before, nothing to do");
+                return;
+            }
+            loadedFingerprint = fp;
+            loadedStatus = status;
+            XLog.i("liquid glass " + status);
+            String loaded = status;
+            main.post(() -> {
+                loadStatus = loaded;
+                drawReported = false;
+            });
+            // Nothing to tell while the module's provider cannot be reached: the report
+            // would only fail. The load after the unlock reports.
+            if (!missing) report(app, status);
+            // The icons' copy made here, before the picture is handed to the glass, so the
+            // first frame is drawn over it, not over the raw picture for a few hundred ms.
+            Prepared first = null;
+            String firstKey = null;
+            if (scaled != null) {
+                try {
+                    float sc = Math.max(screenWidth / (float) scaled.getWidth(),
+                            screenHeight / (float) scaled.getHeight());
+                    float min = iconMin > 0f ? iconMin
+                            : 60f * app.getResources().getDisplayMetrics().density;
+                    float radius = Config.glassBlur * min;
+                    float saturation = Config.glassSaturation;
+                    firstKey = keyOf(radius, saturation);
+                    int bucket = Math.max(0, Math.round(radius / BLUR_STEP));
+                    first = prepare(scaled, bucket * BLUR_STEP / sc,
+                            Math.round(saturation * 100f) / 100f);
+                } catch (Throwable t) {
+                    XLog.e("glass copy", t);
+                    first = null;
+                }
+            }
+            Bitmap result = scaled;
+            Prepared firstCopy = first;
+            String firstCopyKey = firstKey;
+            main.post(() -> {
+                wallpaper = result;
+                clearEffects();
+                LockLink.send(true);
+                if (result != null) {
+                    if (firstCopy != null) PREPARED.put(firstCopyKey, firstCopy);
+                    synchronized (WALLPAPER_TO_SCREEN) {
+                        mapWallpaper(result);
+                        WALLPAPER_TO_SCREEN.getValues(MAP_LAST);
+                    }
+                    mapGeneration++;
+                    // The icons' copy: ready now (made above), or made now if the settings
+                    // changed meanwhile (an icon is about 60 dp until one has been measured).
+                    float min = iconMin > 0f ? iconMin
+                            : 60f * app.getResources().getDisplayMetrics().density;
+                    prepared(Config.glassBlur * min, Config.glassSaturation);
+                    XLog.i("wallpaper " + result.getWidth() + "x" + result.getHeight()
+                            + " for liquid glass");
+                }
+                IconBlur.onSettingsChanged();
+                SearchGlass.invalidateAll();
+                // Widgets and folder icons draw their glass in the cell layouts: drawn again
+                // too, or they keep the old wallpaper's copy.
+                CellGlass.invalidateAll();
+                FolderGlass.invalidateAll();
+                GlassLight.reconsider("picture");
+            });
+        }
+
+    static /* synthetic */ void lam$load$1(String str) {
+        loadStatus = str;
+        drawReported = false;
+    }
+
+    static /* synthetic */ void lam$load$2(Bitmap bitmap, Prepared prepared, String str, Context context) {
+        wallpaper = bitmap;
+        clearEffects();
+        LockLink.send(true);
+        if (bitmap != null) {
+            if (prepared != null) {
+                PREPARED.put(str, prepared);
+            }
+            synchronized (WALLPAPER_TO_SCREEN) {
+                mapWallpaper(bitmap);
+                WALLPAPER_TO_SCREEN.getValues(MAP_LAST);
+            }
+            mapGeneration++;
+            prepared((iconMin > 0.0f ? iconMin : 60.0f * context.getResources().getDisplayMetrics().density) * Config.glassBlur, Config.glassSaturation);
+            XLog.i("wallpaper " + bitmap.getWidth() + "x" + bitmap.getHeight() + " for liquid glass");
+        }
+        IconBlur.onSettingsChanged();
+        SearchGlass.invalidateAll();
+        CellGlass.invalidateAll();
+        FolderGlass.invalidateAll();
+        GlassLight.reconsider("picture");
+    }
+
     static void retry() {
         if (appContext != null) load(appContext, mainHandler, false);
     }
 
-    /** What reading the chosen picture gave, and whether the module could not be reached. */
-    private static final class PictureRead {
+    static final class PictureRead {
         final Bitmap bitmap;
         final boolean providerMissing;
 
-        PictureRead(Bitmap bitmap, boolean providerMissing) {
+        PictureRead(Bitmap bitmap, boolean z) {
             this.bitmap = bitmap;
-            this.providerMissing = providerMissing;
+            this.providerMissing = z;
         }
     }
 
-    /**
-     * The picture chosen in the module's settings for live wallpapers, if any. Decoded at
-     * about the size the glass keeps (half the screen), not at its full size: the stored
-     * picture is up to 2400 px.
-     */
     private static PictureRead picture(Context app) {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
@@ -784,14 +846,12 @@ final class LiquidGlass {
         }
     }
 
-    /** The first icon drawn with the glass since the wallpaper was loaded. Main thread. */
     static void onDrawn(Context ctx) {
         if (drawReported) return;
         drawReported = true;
         report(ctx, loadStatus + "; icons drawn with the glass");
     }
 
-    /** The first icon that could not be drawn with the glass, and why. Main thread. */
     static void onDrawFailed(Context ctx, String reason) {
         if (drawReported) return;
         drawReported = true;
@@ -799,7 +859,6 @@ final class LiquidGlass {
         report(ctx, loadStatus + "; BUT icons are not drawn with it: " + reason);
     }
 
-    /** Tells the module's settings screen what the glass is doing (and why). */
     static void report(Context app, String status) {
         // One thread, in order: a later report must never be overtaken by an earlier one.
         REPORTS.execute(() -> {
@@ -813,7 +872,6 @@ final class LiquidGlass {
         });
     }
 
-    /** The home wallpaper bitmap, by every way the launcher may be allowed to read it. */
     private static Bitmap wallpaperBitmap(WallpaperManager wm, StringBuilder why) {
         try {
             Drawable d = wm.getDrawable();
@@ -846,7 +904,6 @@ final class LiquidGlass {
         return null;
     }
 
-    /** The screen's size in portrait. */
     private static void screenSize(Context app) {
         Point screen = new Point();
         app.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY)
@@ -855,19 +912,12 @@ final class LiquidGlass {
         screenHeight = Math.max(screen.x, screen.y);
     }
 
-    /** Half the screen resolution is plenty under the blur and keeps the texture small. */
-    private static Bitmap downscale(Context app, Bitmap full) {
-        screenSize(app);
-        float cover = Math.max(screenWidth / (float) full.getWidth(),
-                screenHeight / (float) full.getHeight());
-        float scale = Math.min(1f, cover * 0.5f);
-        Bitmap src = full.getConfig() == Bitmap.Config.HARDWARE
-                ? full.copy(Bitmap.Config.ARGB_8888, false) : full;
-        return Bitmap.createScaledBitmap(src, Math.max(1, Math.round(full.getWidth() * scale)),
-                Math.max(1, Math.round(full.getHeight() * scale)), true);
+    private static Bitmap downscale(Context context, Bitmap bitmap) {
+        screenSize(context);
+        float min = Math.min(DEPTH, Math.max(screenWidth / bitmap.getWidth(), screenHeight / bitmap.getHeight()) * IOS_LIFT_OF_VEIL);
+        return Bitmap.createScaledBitmap(bitmap.getConfig() == Bitmap.Config.HARDWARE ? bitmap.copy(Bitmap.Config.ARGB_8888, false) : bitmap, Math.max(1, Math.round(bitmap.getWidth() * min)), Math.max(1, Math.round(min * bitmap.getHeight())), true);
     }
 
-    /** Centre crop to the screen, scrolled by the wallpaper offsets, like ImageWallpaper. */
     private static void mapWallpaper(Bitmap w) {
         float s = Math.max(screenWidth / (float) w.getWidth(),
                 screenHeight / (float) w.getHeight());
@@ -881,51 +931,36 @@ final class LiquidGlass {
         if (zoom != 1f) WALLPAPER_TO_SCREEN.postScale(zoom, zoom, zoomCx, zoomCy);
     }
 
-    /** One UI's wallpaper zoom and its pivot on screen. Guarded by WALLPAPER_TO_SCREEN. */
-    private static float zoom = 1f;
-    private static float zoomCx;
-    private static float zoomCy;
-    /**
-     * Bumped for each step of a wallpaper zoom. Unlike {@link #mapGeneration} it does not make
-     * every glass record on every frame: a glass records it through the zoom's every-other-
-     * frame throttle. The end of the zoom bumps mapGeneration, for one exact last record.
-     */
-    static volatile int zoomGeneration;
-
-    /**
-     * One UI scaled the wallpaper's surface by {@code z} about ({@code cx}, {@code cy}) for this
-     * frame (WallpaperAnimator#setWallpaperScale), or ended its zoom (1). Any thread.
-     */
-    static void onWallpaperZoom(float z, float cx, float cy) {
-        if (!(z > 1f)) z = 1f;
-        Bitmap w = wallpaper;
-        boolean ended;
+    public static void onWallpaperZoom(float f, float f2, float f3) {
+        if (f <= DEPTH) {
+            f = 1.0f;
+        }
+        Bitmap bitmap = wallpaper;
         synchronized (WALLPAPER_TO_SCREEN) {
-            if (z == zoom) return;
-            // Steps that move no pixel of the screen by half a pixel wait for the next.
-            if (z != 1f && zoom != 1f
-                    && Math.abs(z - zoom) * Math.max(Math.abs(cx), Math.abs(cy)) < 0.5f) {
+            if (f == zoom) {
                 return;
             }
-            zoom = z;
-            if (z != 1f) {
-                zoomCx = cx;
-                zoomCy = cy;
+            if (f == DEPTH || zoom == DEPTH || Math.abs(f - zoom) * Math.max(Math.abs(f2), Math.abs(f3)) >= IOS_LIFT_OF_VEIL) {
+                zoom = f;
+                if (f != DEPTH) {
+                    zoomCx = f2;
+                    zoomCy = f3;
+                }
+                if (bitmap != null) {
+                    mapWallpaper(bitmap);
+                    WALLPAPER_TO_SCREEN.getValues(MAP_LAST);
+                    boolean z = f == DEPTH;
+                    if (z) {
+                        mapGeneration++;
+                    } else {
+                        zoomGeneration++;
+                    }
+                    IconBlur.onWallpaperMoved();
+                }
             }
-            if (w == null) return;
-            mapWallpaper(w);
-            WALLPAPER_TO_SCREEN.getValues(MAP_LAST);
-            ended = z == 1f;
         }
-        if (ended) {
-            mapGeneration++;
-        } else {
-            zoomGeneration++;
-        }
-        IconBlur.onWallpaperMoved();
     }
 
-    /** Drops the cached effects after the glass tuning changed. Main thread. */
     static void clearEffects() {
         EFFECTS.clear();
         for (Lens l : LENSES.values()) dropContent(l);
@@ -937,49 +972,42 @@ final class LiquidGlass {
         pictureGeneration++;
     }
 
-    /**
-     * The glass tuning changed. The copies depend only on the picture, the blur and the
-     * saturation, which their keys hold, so they stay: a lens, rim or tint change makes none.
-     */
     static void clearTuning() {
         EFFECTS.clear();
         generation++;
     }
 
-    /**
-     * The wallpaper blurred by {@code radius} screen pixels and saturated, made once in the
-     * background (a downscale and a small box blur), so the glass only runs its lens on the GPU
-     * every frame. Null until it is ready.
-     */
-    private static Prepared prepared(float radius, float saturation) {
-        Bitmap w = wallpaper;
-        if (w == null || wallpaperScale <= 0f) return null;
-        int bucket = Math.max(0, Math.round(radius / BLUR_STEP));
-        int sat = Math.round(saturation * 100f);
-        String key = keyOf(radius, saturation);
-        if (PREPARED.containsKey(key)) return PREPARED.get(key);
-        PREPARED.put(key, null);
-        int gen = pictureGeneration;
-        float radiusPx = bucket * BLUR_STEP / wallpaperScale;
-        PREPARE.execute(() -> {
-            Prepared p;
-            try {
-                p = prepare(w, radiusPx, sat / 100f);
-            } catch (Throwable t) {
-                XLog.e("glass copy", t);
-                return;
-            }
-            Prepared ready = p;
-            mainHandler.post(() -> {
-                if (gen != pictureGeneration || wallpaper != w) return;
-                PREPARED.put(key, ready);
-                invalidateWaiting(key);
-            });
-        });
+    public static Prepared prepared(float f, float f2) {
+        Bitmap bitmap = wallpaper;
+        if (bitmap == null || wallpaperScale <= 0.0f) {
+            return null;
+        }
+        int max = Math.max(0, Math.round(f / BLUR_STEP));
+        int round = Math.round(100.0f * f2);
+        String keyOf = keyOf(f, f2);
+        if (PREPARED.containsKey(keyOf)) {
+            return PREPARED.get(keyOf);
+        }
+        PREPARED.put(keyOf, null);
+        PREPARE.execute(LiquidGlass$$Lambda$4.lambdaFactory$(bitmap, (max * BLUR_STEP) / wallpaperScale, round, f < 0.0f ? (Math.round((-f) * BLUR_STEP) / BLUR_STEP) / wallpaperScale : -1.0f, pictureGeneration, keyOf));
         return null;
     }
 
-    /** Any ready copy, one of the same saturation first: a stand-in while the right one is made. */
+    static /* synthetic */ void lam$prepared$6(Bitmap bitmap, float f, int i, float f2, int i2, String str) {
+        try {
+            mainHandler.post(LiquidGlass$$Lambda$7.lambdaFactory$(i2, bitmap, str, prepare(bitmap, f, i / 100.0f, f2)));
+        } catch (Throwable th) {
+            XLog.e("glass copy", th);
+        }
+    }
+
+    static /* synthetic */ void lam$prepared$5(int i, Bitmap bitmap, String str, Prepared prepared) {
+        if (i == pictureGeneration && wallpaper == bitmap) {
+            PREPARED.put(str, prepared);
+            invalidateWaiting(str);
+        }
+    }
+
     private static Prepared nearestPrepared(float saturation) {
         String sat = "s" + Math.round(saturation * 100f);
         Prepared any = null;
@@ -992,62 +1020,211 @@ final class LiquidGlass {
         return any;
     }
 
-    /** A wallpaper copy and the scale from it back to the wallpaper bitmap. */
-    private static final class Prepared {
+    static final class Lum {
+        int[] c;
+        final int h;
+        final float[] l;
+        final float sx;
+        final float sy;
+        final int w;
+
+        Lum(float[] fArr, int i, int i2, float f, float f2) {
+            this.l = fArr;
+            this.w = i;
+            this.h = i2;
+            this.sx = f;
+            this.sy = f2;
+        }
+
+        float at(float f, float f2) {
+            return this.l[Math.max(0, Math.min(this.w - 1, (int) (this.sx * f))) + (Math.max(0, Math.min(this.h - 1, (int) (this.sy * f2))) * this.w)];
+        }
+    }
+
+    private static Lum lumOf(Bitmap bitmap) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        if (width <= 0 || height <= 0) {
+            return null;
+        }
+        float min = Math.min(DEPTH, 48.0f / Math.max(width, height));
+        int max = Math.max(1, Math.round(width * min));
+        int max2 = Math.max(1, Math.round(min * height));
+        Bitmap createScaledBitmap = (max == width && max2 == height) ? bitmap : Bitmap.createScaledBitmap(bitmap, max, max2, true);
+        int[] iArr = new int[max * max2];
+        createScaledBitmap.getPixels(iArr, 0, max, 0, 0, max, max2);
+        if (createScaledBitmap != bitmap) {
+            createScaledBitmap.recycle();
+        }
+        float[] fArr = new float[iArr.length];
+        for (int i = 0; i < iArr.length; i++) {
+            int i2 = iArr[i];
+            fArr[i] = (((i2 & 255) * 0.0722f) + ((0.2126f * ((i2 >> 16) & 255)) + (0.7152f * ((i2 >> 8) & 255)))) / 255.0f;
+        }
+        Lum lum = new Lum(fArr, max, max2, max / width, max2 / height);
+        lum.c = iArr;
+        return lum;
+    }
+
+    static int colorUnder(Bitmap bitmap, float[] fArr, float f, float f2) {
+        Lum lum = bitmap != null ? LUMS.get(bitmap) : null;
+        if (lum == null || lum.c == null || f <= 0.0f || f2 <= 0.0f) {
+            return 0;
+        }
+        int i = 0;
+        int i2 = 0;
+        int i3 = 0;
+        int i4 = 0;
+        while (true) {
+            int i5 = i4;
+            if (i5 < 4) {
+                float f3 = ((i5 + IOS_LIFT_OF_VEIL) * f2) / BLUR_STEP;
+                for (int i6 = 0; i6 < 6; i6++) {
+                    float f4 = ((i6 + IOS_LIFT_OF_VEIL) * f) / 6.0f;
+                    int i7 = lum.c[(Math.max(0, Math.min(lum.h - 1, (int) (((f4 * fArr[3]) + (fArr[4] * f3) + fArr[5]) * lum.sy))) * lum.w) + Math.max(0, Math.min(lum.w - 1, (int) (((fArr[0] * f4) + (fArr[1] * f3) + fArr[2]) * lum.sx)))];
+                    i += (i7 >> 16) & 255;
+                    i2 += (i7 >> 8) & 255;
+                    i3 += i7 & 255;
+                }
+                i4 = i5 + 1;
+            } else {
+                return (-16777216) | ((i / 24) << 16) | ((i2 / 24) << 8) | (i3 / 24);
+            }
+        }
+    }
+
+    static float[] adaptFor(float f, float f2) {
+        if (f2 <= 0.0f || Float.isNaN(f)) {
+            ADAPT[0] = 0.0f;
+            ADAPT[1] = 0.0f;
+            return ADAPT;
+        }
+        float max = Math.max(-1.0f, Math.min(DEPTH, (2.0f * f) - DEPTH));
+        float signum = Math.signum(max) * max * max;
+        float f3 = signum > 0.0f ? (-0.3f) * signum : (-0.1f) * (-signum);
+        float f4 = signum > 0.0f ? DEPTH - (IOS_LIFT_OF_VEIL * signum) : 1.0f;
+        ADAPT[0] = (f4 - DEPTH) * f2;
+        ADAPT[1] = ((IOS_LIFT_OF_VEIL - (f4 * IOS_LIFT_OF_VEIL)) + f3) * f2;
+        return ADAPT;
+    }
+
+    static float lumUnder(Bitmap bitmap, float[] fArr, float f, float f2) {
+        float f3 = 0.0f;
+        Lum lum = bitmap != null ? LUMS.get(bitmap) : null;
+        if (lum == null || f <= 0.0f || f2 <= 0.0f) {
+            return Float.NaN;
+        }
+        for (int i = 0; i < 4; i++) {
+            float f4 = ((i + IOS_LIFT_OF_VEIL) * f2) / BLUR_STEP;
+            for (int i2 = 0; i2 < 4; i2++) {
+                float f5 = ((i2 + IOS_LIFT_OF_VEIL) * f) / BLUR_STEP;
+                f3 += lum.at((fArr[0] * f5) + (fArr[1] * f4) + fArr[2], (f5 * fArr[3]) + (fArr[4] * f4) + fArr[5]);
+            }
+        }
+        return f3 / 16.0f;
+    }
+
+    static final class Prepared {
         final Bitmap bitmap;
         final float scaleX;
         final float scaleY;
 
-        Prepared(Bitmap bitmap, Bitmap of) {
+        Prepared(Bitmap bitmap, Bitmap bitmap2) {
             this.bitmap = bitmap;
-            this.scaleX = of.getWidth() / (float) bitmap.getWidth();
-            this.scaleY = of.getHeight() / (float) bitmap.getHeight();
+            this.scaleX = bitmap2.getWidth() / bitmap.getWidth();
+            this.scaleY = bitmap2.getHeight() / bitmap.getHeight();
         }
     }
 
-    private static Prepared prepare(Bitmap src, float radius, float saturation) {
-        // The sigma RenderEffect#createBlurEffect uses for this radius; three box blurs of
-        // radius r come close to a gaussian of sigma r.
-        float sigma = radius > 0f ? 0.57735f * radius + 0.5f : 0f;
-        // Downscale until the blur is about 2.5 px, which a few box blurs do well and cheaply.
-        int k = Math.max(1, Math.round(sigma / 2.5f));
-        int w = Math.max(1, src.getWidth() / k);
-        int h = Math.max(1, src.getHeight() / k);
-        Bitmap small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
-        p.setColorFilter(saturation(saturation));
-        new Canvas(small).drawBitmap(src, null, new android.graphics.Rect(0, 0, w, h), p);
-        int r = Math.round(sigma / k);
-        if (r > 0) {
-            int[] px = new int[w * h];
-            small.getPixels(px, 0, w, 0, 0, w, h);
-            for (int pass = 0; pass < 3; pass++) {
-                boxBlur(px, w, h, r, true);
-                boxBlur(px, w, h, r, false);
+    private static Prepared prepare(Bitmap bitmap, float f, float f2) {
+        return prepare(bitmap, f, f2, -1.0f);
+    }
+
+    private static Prepared prepare(Bitmap bitmap, float f, float f2, float f3) {
+        int i;
+        int i2;
+        Lum lum;
+        float f4 = f3 >= 0.0f ? f3 : f > 0.0f ? (0.57735f * f) + IOS_LIFT_OF_VEIL : 0.0f;
+        int max = Math.max(1, Math.round(f4 / 2.5f));
+        int max2 = Math.max(1, bitmap.getWidth() / max);
+        int max3 = Math.max(1, bitmap.getHeight() / max);
+        Bitmap createBitmap = Bitmap.createBitmap(max2, max3, Bitmap.Config.ARGB_8888);
+        Paint paint = new Paint(2);
+        paint.setColorFilter(saturation(f2));
+        new Canvas(createBitmap).drawBitmap(bitmap, (Rect) null, new Rect(0, 0, max2, max3), paint);
+        int round = Math.round(f4 / max);
+        if (f3 < 0.0f) {
+            i = 3;
+            i2 = round;
+        } else {
+            float f5 = f4 / max;
+            int i3 = 0;
+            int i4 = 1;
+            float f6 = f5;
+            int i5 = 3;
+            while (i4 <= 4) {
+                int i6 = 2;
+                float f7 = f6;
+                int i7 = i5;
+                while (i6 <= 6) {
+                    float abs = Math.abs(((float) Math.sqrt(((i6 * i4) * (i4 + 1)) / 3.0f)) - f5);
+                    if (abs < f7) {
+                        i7 = i6;
+                        i3 = i4;
+                    } else {
+                        abs = f7;
+                    }
+                    i6++;
+                    f7 = abs;
+                }
+                i4++;
+                f6 = f7;
+                i5 = i7;
             }
-            small.setPixels(px, 0, w, 0, 0, w, h);
+            i = i5;
+            i2 = i3;
         }
-        // On the GPU for good: a texture that is never uploaded again, nor dropped and
-        // re-uploaded under memory pressure in the middle of an animation.
-        Bitmap hw = null;
+        if (i2 > 0) {
+            int[] iArr = new int[max2 * max3];
+            createBitmap.getPixels(iArr, 0, max2, 0, 0, max2, max3);
+            for (int i8 = 0; i8 < i; i8++) {
+                boxBlur(iArr, max2, max3, i2, true);
+                boxBlur(iArr, max2, max3, i2, false);
+            }
+            createBitmap.setPixels(iArr, 0, max2, 0, 0, max2, max3);
+        }
+        Bitmap bitmap2 = null;
         try {
-            hw = small.copy(Bitmap.Config.HARDWARE, false);
-        } catch (Throwable t) {
-            if (!hardwareReported) XLog.e("glass copy stays in software", t);
+            bitmap2 = createBitmap.copy(Bitmap.Config.HARDWARE, false);
+        } catch (Throwable th) {
+            if (!hardwareReported) {
+                XLog.e("glass copy stays in software", th);
+            }
         }
         if (!hardwareReported) {
             hardwareReported = true;
-            XLog.i("glass copies as " + (hw != null ? "hardware" : "software") + " bitmaps");
+            XLog.i("glass copies as " + (bitmap2 != null ? "hardware" : "software") + " bitmaps");
         }
-        if (hw != null) {
-            Prepared ready = new Prepared(hw, src);
-            small.recycle();
-            return ready;
+        try {
+            lum = lumOf(createBitmap);
+        } catch (Throwable th2) {
+            XLog.e("glass copy light", th2);
+            lum = null;
         }
-        return new Prepared(small, src);
+        if (bitmap2 != null) {
+            Prepared prepared = new Prepared(bitmap2, bitmap);
+            if (lum != null) {
+                LUMS.put(bitmap2, lum);
+            }
+            createBitmap.recycle();
+            return prepared;
+        }
+        if (lum != null) {
+            LUMS.put(createBitmap, lum);
+        }
+        return new Prepared(createBitmap, bitmap);
     }
 
-    /** One box blur pass along rows or columns, edges clamped. */
     private static void boxBlur(int[] px, int w, int h, int r, boolean rows) {
         int lines = rows ? h : w;
         int len = rows ? w : h;
@@ -1077,7 +1254,6 @@ final class LiquidGlass {
         }
     }
 
-    /** The lens alone, for glass that refracts a prepared wallpaper copy. */
     private static RenderEffect lens(int w, int h, float corner, float height, float amount) {
         String key = "lens" + w + "x" + h + "r" + Math.round(corner) + "h"
                 + Math.round(height * 1000f) + "a" + Math.round(amount * 1000f);
@@ -1112,7 +1288,6 @@ final class LiquidGlass {
         return lens;
     }
 
-    /** Lens, blur and vibrancy for a glass of this size, shared by same-sized icons. */
     private static RenderEffect effect(int w, int h, float corner, float blur, float sat,
                                        float height, float amount) {
         String key = w + "x" + h + "r" + Math.round(corner) + "b" + Math.round(blur * 1000f)
@@ -1133,7 +1308,6 @@ final class LiquidGlass {
         return e;
     }
 
-    /** colorControls(saturation) from AndroidLiquidGlass: vibrancy() is saturation 1.5. */
     private static ColorMatrixColorFilter saturation(float s) {
         float inv = 1f - s;
         float r = 0.213f * inv;
@@ -1147,19 +1321,11 @@ final class LiquidGlass {
         }));
     }
 
-    /**
-     * Draws a frame with the glass nodes recorded outside a draw: the window's root view is
-     * invalidated, whose own display list is small (its children's are kept), and the frame's
-     * sync picks the nodes up.
-     */
     static void scheduleFrame(View v) {
         View root = v.getRootView();
         (root != null ? root : v).invalidate();
     }
 
-    private static boolean stillFramePending;
-
-    /** A frame shortly after now, so glass frozen during an animation catches up. */
     static void requestStillFrame(View v) {
         if (stillFramePending) return;
         View root = v.getRootView();
@@ -1170,12 +1336,6 @@ final class LiquidGlass {
             scheduleFrame(root);
         }, 48);
     }
-
-    private static Class<?> drawCanvasClass;
-    private static Method drawMethod;
-
-    /** Bumped by each pre-draw pass: an anchor's matrix is found once per pass. */
-    private static int frameStamp;
 
     static void nextFrame() {
         frameStamp++;
@@ -1196,36 +1356,10 @@ final class LiquidGlass {
         }
     }
 
-    /** Whether the Home screen is taken to be zooming for this pass (see nextFrame). */
     static boolean zooming() {
         return zoomThisFrame || zoomHold > 0;
     }
 
-    /** Set by any glass that saw its scale change in this pass: the Home screen zooms. */
-    static boolean zoomThisFrame;
-    private static int nextParity;
-    /**
-     * Counts frames, not passes: a pass from the pager's computeScroll or a second window in
-     * the same frame must not flip which glasses record (the frame clock is the same for every
-     * pass of one frame).
-     */
-    private static int zoomFrame;
-    private static long zoomFrameTime;
-    /** Passes since a glass last saw its scale change: the zoom's slow tail keeps the throttle. */
-    private static int zoomHold;
-    private static boolean zoomLastPass;
-    private static int zoomSyncs;
-    private static int zoomRecords;
-    private static long zoomNanos;
-    private static int recordsAtSyncStart;
-    private static long zoomReportedAt;
-    /** Glasses looked at and matrices found in the pass, for the zoom line. */
-    static int visited;
-    static int composes;
-    private static int zoomVisited;
-    private static int zoomComposes;
-
-    /** Before each pre-draw pass: the counters as they stand. */
     static void syncStarting() {
         recordsAtSyncStart = records;
         visited = 0;
@@ -1234,12 +1368,6 @@ final class LiquidGlass {
         deferredPass = 0;
     }
 
-    /**
-     * After each pre-draw pass, always on: the passes of a zoom are added up, and when the
-     * zoom ends its load goes to the log (with {@link Config#DEBUG}) if it was heavy (over
-     * 2 ms a frame), at most once in five minutes. Shows in a log what an app opening costs
-     * in the glass.
-     */
     static void syncDone(long nanos) {
         if (zoomThisFrame || zoomHold > 0) {
             zoomSyncs++;
@@ -1268,29 +1396,6 @@ final class LiquidGlass {
         zoomComposes = 0;
         zoomNanos = 0;
     }
-
-    /** The anchored walk is checked against transformMatrixToGlobal for its first uses. */
-    private static int verifyLeft = 80;
-    private static boolean anchoredOk = true;
-    private static final Matrix VERIFY = new Matrix();
-    private static final float[] VA = new float[9];
-    private static final float[] VB = new float[9];
-
-    /** Load counters, shown in the module's settings: records and pre-draw time. */
-    static int records;
-    /** Syncs run from the pager's computeScroll (flings), see {@link PagerScroll}. */
-    static int scrollSyncs;
-    private static int syncs;
-    private static long syncNanos;
-    private static long statsSince;
-
-    /** Frame times from the launcher window while the readout is on (FrameMetrics). */
-    private static final long[] FRAME_TIMES = new long[600];
-    private static int frameCount;
-    private static int framesLate;
-    /** The window whose frames are counted (the launcher's, again after it is recreated). */
-    private static java.lang.ref.WeakReference<android.view.Window> watched;
-    private static Handler frameHandler;
 
     static void watchFrames(View v) {
         if (!Config.loadReadout) return;
@@ -1324,7 +1429,6 @@ final class LiquidGlass {
                 }, frameHandler);
     }
 
-    /** ", frames p50 x p95 y ms, z% late" for the frames since the last call, then reset. */
     private static String frameLine() {
         long[] copy;
         int late;
@@ -1380,76 +1484,68 @@ final class LiquidGlass {
     }
 
     private static final class Anchor {
-        final Matrix global = new Matrix();
-        int stamp = -1;
-        boolean shown;
-        int shownStamp = -1;
-        float alpha = 1f;
-        int alphaStamp = -1;
-        /** The page's matrix of the pass before, and whether it moved or scaled since. */
-        final float[] last = new float[9];
+        float alpha;
+        int alphaStamp;
+        final Matrix global;
         boolean known;
+        final float[] last;
         boolean moved;
         boolean scaled;
+        boolean shown;
+        int shownStamp;
+        int stamp;
+
+        private Anchor() {
+            this.global = new Matrix();
+            this.stamp = -1;
+            this.shownStamp = -1;
+            this.alpha = LiquidGlass.DEPTH;
+            this.alphaStamp = -1;
+            this.last = new float[9];
+        }
     }
 
-    private static final float[] A9 = new float[9];
-
-    /**
-     * The page's matrix for this pass, found once for all its icons, and whether the page
-     * moved or changed scale since the pass before: on a still page an icon that sits as it
-     * did needs no matrix of its own, which is most icons on most frames. Main thread.
-     */
-    private static Anchor anchorFor(View anchor) {
-        Anchor a = ANCHORS.get(anchor);
-        if (a == null) {
-            a = new Anchor();
-            ANCHORS.put(anchor, a);
+    public static Anchor anchorFor(View view) {
+        boolean z = true;
+        Anchor anchor = ANCHORS.get(view);
+        if (anchor == null) {
+            anchor = new Anchor();
+            ANCHORS.put(view, anchor);
         }
-        if (a.stamp != frameStamp) {
-            a.global.reset();
-            anchor.transformMatrixToGlobal(a.global);
-            a.stamp = frameStamp;
-            float[] now = A9;
-            a.global.getValues(now);
-            float[] last = a.last;
-            if (!a.known) {
-                a.known = true;
-                a.moved = true;
-                a.scaled = false;
-                System.arraycopy(now, 0, last, 0, 9);
+        if (anchor.stamp != frameStamp) {
+            anchor.global.reset();
+            view.transformMatrixToGlobal(anchor.global);
+            anchor.stamp = frameStamp;
+            float[] fArr = A9;
+            anchor.global.getValues(fArr);
+            float[] fArr2 = anchor.last;
+            if (!anchor.known) {
+                anchor.known = true;
+                anchor.moved = true;
+                anchor.scaled = false;
+                System.arraycopy(fArr, 0, fArr2, 0, 9);
             } else {
-                // Against the matrix of the last pass that counted as a move, not the pass
-                // before: a zoom's tail moves the page by less than the tolerance on every
-                // pass and by several pixels over all of them, and that must count once it
-                // adds up, or the glass stays recorded for where the tail began. The scale
-                // tolerance is half a pixel at the page's far edge, where a scale step moves
-                // the outer icons the most.
-                float size = Math.max(1f, Math.max(anchor.getWidth(), anchor.getHeight()));
-                float tolScale = Math.min(0.002f, 0.5f / size);
-                boolean moved = false;
-                for (int i = 0; i < 9 && !moved; i++) {
-                    float tol = i == Matrix.MTRANS_X || i == Matrix.MTRANS_Y ? 0.5f : tolScale;
-                    if (Math.abs(now[i] - last[i]) > tol) moved = true;
+                float min = Math.min(0.002f, IOS_LIFT_OF_VEIL / Math.max(DEPTH, Math.max(view.getWidth(), view.getHeight())));
+                int i = 0;
+                boolean z2 = false;
+                while (i < 9 && !z2) {
+                    boolean z3 = Math.abs(fArr[i] - fArr2[i]) > ((i == 2 || i == 5) ? 0.5f : min) ? true : z2;
+                    i++;
+                    z2 = z3;
                 }
-                a.moved = moved;
-                a.scaled = Math.abs(now[Matrix.MSCALE_X] - last[Matrix.MSCALE_X]) > 0.002f
-                        || Math.abs(now[Matrix.MSCALE_Y] - last[Matrix.MSCALE_Y]) > 0.002f;
-                if (moved) System.arraycopy(now, 0, last, 0, 9);
+                anchor.moved = z2;
+                if (Math.abs(fArr[0] - fArr2[0]) <= 0.002f && Math.abs(fArr[4] - fArr2[4]) <= 0.002f) {
+                    z = false;
+                }
+                anchor.scaled = z;
+                if (z2) {
+                    System.arraycopy(fArr, 0, fArr2, 0, 9);
+                }
             }
         }
-        return a;
+        return anchor;
     }
 
-    /** {@link #localSignature}'s value for a chain with a transform of its own. */
-    static final long LOCAL_ANIMATING = Long.MIN_VALUE;
-
-    /**
-     * Where {@code v} sits in its page, as a number: the position and the parents' scroll of
-     * every view from it up to {@code anchor}. The same number on the next pass, with the
-     * page itself still, means the icon is where it was. {@link #LOCAL_ANIMATING} when a view
-     * on the way has a transform of its own (a press, a drag), which must be followed in full.
-     */
     static long localSignature(View v, View anchor) {
         long sig = 17;
         int levels = 0;
@@ -1468,7 +1564,6 @@ final class LiquidGlass {
         return sig == LOCAL_ANIMATING ? sig + 1 : sig;
     }
 
-    /** Whether a page is on screen at all this pass (one isShown() per page, not per icon). */
     static boolean shown(View anchor) {
         Anchor a = ANCHORS.get(anchor);
         if (a == null) {
@@ -1482,217 +1577,373 @@ final class LiquidGlass {
         return a.shown;
     }
 
-    /** The page's alpha with its parents', once per pass (a faded page takes no light). */
-    static float pageAlpha(View page) {
-        Anchor a = ANCHORS.get(page);
-        if (a == null) {
-            a = new Anchor();
-            ANCHORS.put(page, a);
+    static float pageAlpha(View view) {
+        Anchor anchor;
+        float f;
+        Anchor anchor2 = ANCHORS.get(view);
+        if (anchor2 == null) {
+            Anchor anchor3 = new Anchor();
+            ANCHORS.put(view, anchor3);
+            anchor = anchor3;
+        } else {
+            anchor = anchor2;
         }
-        if (a.alphaStamp != frameStamp) {
-            float al = 1f;
-            for (Object v = page; v instanceof View && al > 0.01f; v = ((View) v).getParent()) {
-                al *= ((View) v).getAlpha();
+        if (anchor.alphaStamp != frameStamp) {
+            float f2 = DEPTH;
+            Object obj = view;
+            while (true) {
+                f = f2;
+                if (!(obj instanceof View) || f <= IOS_DEFAULT_BLUR) {
+                    break;
+                }
+                f2 = ((View) obj).getAlpha() * f;
+                obj = ((View) obj).getParent();
             }
-            a.alpha = al;
-            a.alphaStamp = frameStamp;
+            anchor.alpha = f;
+            anchor.alphaStamp = frameStamp;
         }
-        return a.alpha;
+        return anchor.alpha;
     }
 
-    private static final Map<View, Anchor> ANCHORS = new java.util.WeakHashMap<>();
-    private static final java.util.ArrayList<View> CHAIN = new java.util.ArrayList<>();
-
-    /**
-     * View#transformMatrixToGlobal of {@code v}, walking the window's tree only once per pass
-     * for every icon of a page: the page's own matrix is shared, and only the few views from
-     * it down to the icon are added (the same steps transformMatrixToGlobal takes). Main thread.
-     */
-    static void toGlobal(View v, View anchor, Matrix out) {
-        out.reset();
-        if (anchor == null || !anchor.isAttachedToWindow()) {
-            v.transformMatrixToGlobal(out);
+    static void toGlobal(View view, View view2, Matrix matrix) {
+        matrix.reset();
+        if (view2 == null || !view2.isAttachedToWindow()) {
+            view.transformMatrixToGlobal(matrix);
             return;
         }
         CHAIN.clear();
-        View x = v;
-        while (x != anchor) {
-            CHAIN.add(x);
-            ViewParent p = x.getParent();
-            if (!(p instanceof View) || CHAIN.size() > 12) {
+        View view3 = view;
+        while (view3 != view2) {
+            CHAIN.add(view3);
+            Object parent = view3.getParent();
+            if (!(parent instanceof View) || CHAIN.size() > 12) {
                 CHAIN.clear();
-                v.transformMatrixToGlobal(out);
+                view.transformMatrixToGlobal(matrix);
                 return;
             }
-            x = (View) p;
+            view3 = (View) parent;
         }
         if (!anchoredOk) {
             CHAIN.clear();
-            v.transformMatrixToGlobal(out);
+            view.transformMatrixToGlobal(matrix);
             return;
         }
-        Anchor a = anchorFor(anchor);
-        out.set(a.global);
-        for (int i = CHAIN.size() - 1; i >= 0; i--) {
-            View c = CHAIN.get(i);
-            View parent = (View) c.getParent();
-            out.preTranslate(-parent.getScrollX(), -parent.getScrollY());
-            out.preTranslate(c.getLeft(), c.getTop());
-            Matrix m = c.getMatrix();
-            if (!m.isIdentity()) out.preConcat(m);
+        matrix.set(anchorFor(view2).global);
+        for (int size = CHAIN.size() - 1; size >= 0; size--) {
+            View view4 = CHAIN.get(size);
+            View view5 = (View) view4.getParent();
+            matrix.preTranslate(-view5.getScrollX(), -view5.getScrollY());
+            matrix.preTranslate(view4.getLeft(), view4.getTop());
+            Matrix matrix2 = view4.getMatrix();
+            if (!matrix2.isIdentity()) {
+                matrix.preConcat(matrix2);
+            }
         }
         CHAIN.clear();
         if (verifyLeft > 0) {
             verifyLeft--;
             VERIFY.reset();
-            v.transformMatrixToGlobal(VERIFY);
-            out.getValues(VA);
+            view.transformMatrixToGlobal(VERIFY);
+            matrix.getValues(VA);
             VERIFY.getValues(VB);
-            for (int i = 0; i < 9; i++) {
-                float tol = i == Matrix.MTRANS_X || i == Matrix.MTRANS_Y ? 0.5f : 0.001f;
-                if (Math.abs(VA[i] - VB[i]) > tol) {
+            int i = 0;
+            while (i < 9) {
+                if (Math.abs(VA[i] - VB[i]) <= ((i == 2 || i == 5) ? IOS_LIFT_OF_VEIL : 0.001f)) {
+                    i++;
+                } else {
                     anchoredOk = false;
                     XLog.i("page matrix differs from the view's own, full walks from now on");
-                    out.set(VERIFY);
+                    matrix.set(VERIFY);
                     return;
                 }
             }
         }
     }
 
-    /** Per icon: the glass node and where the icon was on screen when it was recorded. */
-    /**
-     * A glass's look as the lens shader's constant uniforms (see {@link LensKey}): the depth,
-     * the bright line and the hairline along the edge, the glow under the lit edges and the
-     * face. Returns how far the hairline reaches past the outline (px), 0 without one. Shared
-     * by the Home screen's glass and the settings screen's preview ({@link Sample}).
-     */
-    static float lookOf(float[] v, boolean rimInShader, float rimAlpha, float hairAlpha,
-                        float density, boolean night, float zoom, float faceGain,
-                        float faceOffset) {
-        v[0] = Config.lensDepth ? DEPTH : 0f;
-        float hz = 0f;
-        if (rimInShader && (rimAlpha > 0f || hairAlpha > 0f)) {
-            // As measured on the iPhone's screenshot (1 pt = 2.75 px there), in dp: a bright
-            // line 1 px inside the edge, 1.5 px either side of it; a dark hairline 0.75 px
-            // outside it, 1.25 px either side; the glow under the lit edges fading over 6 px.
-            float pt = density / 2.75f;
-            float rimMid = Math.max(0.5f, 1.0f * pt);
-            float rimHalf = Math.max(1f, 1.5f * pt);
-            float hairMid = 0.75f * pt;
-            float hairHalf = Math.max(1f, 1.25f * pt);
-            float glowFade = 6f * pt;
-            hz = hairAlpha > 0f ? hairMid + hairHalf + 0.5f : 0f;
-            v[1] = rimMid;
-            v[2] = rimHalf;
-            v[3] = hairMid;
-            v[4] = hairHalf;
-            // The line on the unlit edges, its colour (a brighter copy of the glass's), and
-            // its strength: at night a softer one.
-            v[5] = 0.10f;
-            v[6] = 1.2f;
-            v[7] = night ? 0.12f : 0.22f;
-            v[8] = rimAlpha * (night ? 0.6f : 1f);
-            v[9] = night ? 0.18f : 0.30f;
-            v[10] = glowFade;
-            v[11] = hairAlpha;
-            // Past the glow's tail (5 % of it), the line and the hairline.
-            v[12] = Math.max(glowFade * 3f, rimMid + rimHalf) + 1f;
+    static float lookOf(float[] fArr, boolean z, float f, float f2, float f3, boolean z2, float f4, float f5, float f6) {
+        fArr[0] = Config.lensDepth ? DEPTH : 0.0f;
+        float f7 = 0.0f;
+        if (z && (f > 0.0f || f2 > 0.0f)) {
+            float f8 = f3 / 2.75f;
+            float max = Math.max(IOS_LIFT_OF_VEIL, DEPTH * f8);
+            float max2 = Math.max(DEPTH, 1.5f * f8);
+            float f9 = 0.75f * f8;
+            float max3 = Math.max(DEPTH, 1.25f * f8);
+            float f10 = 6.0f * f8;
+            f7 = f2 > 0.0f ? f9 + max3 + IOS_LIFT_OF_VEIL : 0.0f;
+            fArr[1] = max;
+            fArr[2] = max2;
+            fArr[3] = f9;
+            fArr[4] = max3;
+            fArr[5] = 0.1f;
+            fArr[6] = 1.2f;
+            fArr[7] = z2 ? 0.12f : 0.22f;
+            fArr[8] = (z2 ? 0.6f : DEPTH) * f;
+            fArr[9] = z2 ? 0.18f : 0.3f;
+            fArr[10] = f10;
+            fArr[11] = f2;
+            fArr[12] = Math.max(3.0f * f10, max + max2) + DEPTH;
         } else {
-            for (int i = 1; i <= 12; i++) v[i] = 0f;
-            v[2] = 1f;
-            v[4] = 1f;
-            v[6] = 1f;
-            v[10] = 1f;
+            for (int i = 1; i <= 12; i++) {
+                fArr[i] = 0.0f;
+            }
+            fArr[2] = 1.0f;
+            fArr[4] = 1.0f;
+            fArr[6] = 1.0f;
+            fArr[10] = 1.0f;
         }
-        v[13] = zoom > 0f ? zoom : 1f;
-        v[14] = faceGain;
-        v[15] = faceOffset;
-        return hz;
+        if (f4 <= 0.0f) {
+            f4 = DEPTH;
+        }
+        fArr[13] = f4;
+        fArr[14] = f5;
+        fArr[15] = f6;
+        fArr[16] = 0.0f;
+        fArr[17] = 0.0f;
+        fArr[18] = 0.0f;
+        fArr[19] = 0.0f;
+        fArr[20] = 1.0f;
+        fArr[21] = 0.0f;
+        return f7;
     }
 
-    /**
-     * The settings screen's copy of a picture, made as the Home screen makes its own
-     * ({@link #prepare}: downscaled, saturated, three box blurs of {@code radius} picture px).
-     */
+    static float iosLook(float[] fArr, float f, float f2, float f3) {
+        return iosLook(fArr, f, f2, f3, IOS_LENS_K);
+    }
+
+    static float iosLook(float[] fArr, float f, float f2, float f3, float f4) {
+        fArr[0] = 0.0f;
+        fArr[1] = 0.88f * f;
+        fArr[2] = Math.max(DEPTH, 2.12f * f);
+        fArr[3] = 1.09f * f;
+        fArr[4] = Math.max(DEPTH, 1.5f * f);
+        fArr[5] = 0.52f;
+        fArr[6] = 1.03f;
+        fArr[7] = 0.19f;
+        fArr[8] = Math.min(DEPTH, Config.glassRim);
+        fArr[9] = 0.39f;
+        fArr[10] = 3.57f * f;
+        fArr[11] = 0.6f * Math.min(DEPTH, Config.glassHairline);
+        fArr[12] = (16.0f * f) + DEPTH;
+        fArr[16] = f4;
+        fArr[17] = sideLens(f2, f3);
+        fArr[18] = 4.6f;
+        if (fArr[11] > 0.0f) {
+            return fArr[3] + fArr[4] + IOS_LIFT_OF_VEIL;
+        }
+        return 0.0f;
+    }
+
+    static float iosPillLook(float[] fArr, float f) {
+        return iosPillLook(fArr, f, 0.0f);
+    }
+
+    static float iosPillLook(float[] fArr, float f, float f2) {
+        fArr[0] = 0.0f;
+        fArr[1] = 0.42f * f;
+        fArr[2] = Math.max(DEPTH, 3.2f * f);
+        fArr[3] = 0.49f * f;
+        fArr[4] = Math.max(DEPTH, IOS_WIDGET_SATURATION * f);
+        fArr[5] = 0.05f;
+        fArr[6] = 1.29f;
+        fArr[7] = 0.08f;
+        fArr[8] = Math.min(DEPTH, Config.glassRim);
+        fArr[9] = 0.08f;
+        fArr[10] = 12.6f * f;
+        fArr[11] = IOS_PILL_HAIRLINE * Math.min(DEPTH, Config.glassHairline);
+        fArr[12] = (40.0f * f) + DEPTH;
+        fArr[16] = f2;
+        fArr[17] = 0.0f;
+        fArr[18] = 3.3f;
+        fArr[19] = 0.0f;
+        fArr[20] = 1.0f;
+        fArr[21] = 2.8f;
+        if (fArr[11] > 0.0f) {
+            return fArr[3] + fArr[4] + IOS_LIFT_OF_VEIL;
+        }
+        return 0.0f;
+    }
+
+    static float sideLens(float f, float f2) {
+        if (f2 <= 0.0f || f <= 1.05f * f2) {
+            return 0.0f;
+        }
+        return Math.round(((float) Math.pow(f / f2, IOS_LENS_SIDE_POWER)) * 200.0f) / 200.0f;
+    }
+
+    static float iosPx(int i, int i2, float f) {
+        int min = Math.min(i, i2);
+        return min > 0 ? min / 1080.0f : f / 2.625f;
+    }
+
+    static float iosBlur(float f, float f2, float f3) {
+        if (f2 <= 0.0f || Config.glassBlur <= 0.0f) {
+            return 0.0f;
+        }
+        float round = Math.round(((((f2 / Math.max(0.1f, f3)) * f) * Config.glassBlur) / IOS_DEFAULT_BLUR) * BLUR_STEP) / BLUR_STEP;
+        if (round >= IOS_LIFT_OF_VEIL) {
+            return (-round) / f2;
+        }
+        return 0.0f;
+    }
+
+    static float iosVeil(float f, int i) {
+        return Math.max(0.0f, Math.min(IOS_LIFT_OF_VEIL, (i * f) / 38.0f));
+    }
+
+    static float lookPxOf(float f) {
+        return (f <= 0.2f || Math.abs(f - DEPTH) < IOS_DEFAULT_BLUR) ? DEPTH : Math.round(50.0f / f) / 50.0f;
+    }
+
     static Bitmap previewCopy(Bitmap src, float radius, float saturation) {
         return prepare(src, radius, saturation).bitmap;
     }
 
-    /**
-     * One glass of the settings screen's Home screen preview, drawn as the Home screen draws
-     * its glass on Android 13+: the same shader ({@link #LENS_SHADER}), the same look
-     * ({@link #lookOf}) and the same settings ({@link Config}), the light at rest. The picture
-     * is a {@link #previewCopy} placed in the canvas by {@code copyToCanvas}. Hardware canvas,
-     * main thread.
-     */
     static final class Sample {
+        private Bitmap content;
+        float cornerN;
+        boolean iosLook;
+        boolean iosPill;
+        float lift;
         private RuntimeShader shader;
-        private final float[] look = new float[16];
-        private final float[] shaderLook = new float[16];
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float[] look = new float[22];
+        private final float[] shaderLook = new float[22];
+        float gain = LiquidGlass.DEPTH;
+        float lensK = LiquidGlass.IOS_LENS_K;
+        float cornerK = LiquidGlass.DEPTH;
+        private final Paint paint = new Paint(1);
         private final Matrix toGlass = new Matrix();
         private final Matrix toCopy = new Matrix();
         private final float[] m = new float[9];
-        private Bitmap content;
 
-        /**
-         * Draws the glass over {@code r} (canvas coordinates) with this corner, lens band and
-         * pull (fractions of its short side) and tint (straight ARGB, 0 for none).
-         */
-        void draw(Canvas canvas, Bitmap copy, Matrix copyToCanvas, RectF r, float corner,
-                  float lensHeight, float lensAmount, int tint, float density, boolean night) {
-            float w = r.width();
-            float h = r.height();
-            if (w <= 0f || h <= 0f) return;
-            float hz = lookOf(look, true, Config.glassRim, Config.glassHairline, density, night,
-                    1f, 1f, 0f);
-            if (shader == null) {
-                shader = new RuntimeShader(LENS_SHADER);
-                java.util.Arrays.fill(shaderLook, Float.NaN);
+        Sample() {
+        }
+
+        void draw(Canvas canvas, Bitmap bitmap, Matrix matrix, RectF rectF, float f, float f2, float f3, int i, float f4, boolean z) {
+            float f5;
+            float width = rectF.width();
+            float height = rectF.height();
+            if (width > 0.0f && height > 0.0f) {
+                float lookOf = LiquidGlass.lookOf(this.look, true, Config.glassRim, Config.glassHairline, f4, z, LiquidGlass.DEPTH, this.gain, this.lift);
+                if (this.iosLook) {
+                    f5 = this.iosPill ? LiquidGlass.iosPillLook(this.look, LiquidGlass.iosPx(0, 0, f4), this.lensK) : LiquidGlass.iosLook(this.look, LiquidGlass.iosPx(0, 0, f4), width, height, this.lensK);
+                } else {
+                    f5 = lookOf;
+                }
+                this.look[19] = (!this.iosLook || this.iosPill) ? 0.0f : this.cornerN;
+                this.look[20] = (!this.iosLook || this.iosPill) ? LiquidGlass.DEPTH : this.cornerK;
+                if (this.shader == null) {
+                    this.shader = new RuntimeShader(LiquidGlass.LENS_SHADER);
+                    Arrays.fill(this.shaderLook, Float.NaN);
+                }
+                if (!Arrays.equals(this.look, this.shaderLook)) {
+                    System.arraycopy(this.look, 0, this.shaderLook, 0, this.look.length);
+                    this.shader.setFloatUniform("offset", 0.0f, 0.0f);
+                    this.shader.setFloatUniform("depthEffect", this.look[0]);
+                    this.shader.setFloatUniform("edge", this.look[1], this.look[2], this.look[3], this.look[4]);
+                    this.shader.setFloatUniform("light", this.look[5], this.look[6], this.look[7], this.look[8]);
+                    this.shader.setFloatUniform("glow", this.look[9], this.look[10], this.look[11], this.look[12]);
+                    this.shader.setFloatUniform("face", this.look[13], this.look[14], this.look[15]);
+                    this.shader.setFloatUniform("lensK", this.look[16]);
+                    this.shader.setFloatUniform("lensSide", this.look[17]);
+                    this.shader.setFloatUniform("litPow", this.look[18]);
+                    this.shader.setFloatUniform("cornerShape", this.look[19], this.look[20]);
+                    this.shader.setFloatUniform("hairPow", this.look[21]);
+                    this.shader.setFloatUniform("dir", 0.0f, LiquidGlass.DEPTH, LiquidGlass.DEPTH, LiquidGlass.DEPTH);
+                }
+                if (this.content != bitmap) {
+                    BitmapShader bitmapShader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                    bitmapShader.setFilterMode(2);
+                    this.shader.setInputShader("content", bitmapShader);
+                    this.content = bitmap;
+                }
+                this.toGlass.set(matrix);
+                this.toGlass.postTranslate(-rectF.left, -rectF.top);
+                if (this.toGlass.invert(this.toCopy)) {
+                    this.toCopy.getValues(this.m);
+                    float min = Math.min(width, height);
+                    float min2 = Math.min(f, min / 2.0f);
+                    this.shader.setFloatUniform("size", width, height);
+                    this.shader.setFloatUniform("cornerRadii", min2, min2, min2, min2);
+                    this.shader.setFloatUniform("refractionHeight", min * f2);
+                    this.shader.setFloatUniform("refractionAmount", (-min) * f3);
+                    this.shader.setFloatUniform("toContent", this.m[0], this.m[1], this.m[3], this.m[4]);
+                    this.shader.setFloatUniform("toContentT", this.m[2], this.m[5]);
+                    float[] adaptFor = LiquidGlass.adaptFor(Config.glassLuminance > 0.0f ? LiquidGlass.lumUnder(bitmap, this.m, width, height) : Float.NaN, Config.glassLuminance);
+                    this.shader.setFloatUniform("adapt", adaptFor[0], adaptFor[1]);
+                    this.shader.setColorUniform("tint", i);
+                    this.paint.setShader(this.shader);
+                    canvas.save();
+                    canvas.translate(rectF.left, rectF.top);
+                    canvas.drawRoundRect(-f5, -f5, width + f5, height + f5, min2 + f5, min2 + f5, this.paint);
+                    canvas.restore();
+                }
             }
-            if (!java.util.Arrays.equals(look, shaderLook)) {
-                // A slider moved: the same shader, its constant uniforms set again.
-                System.arraycopy(look, 0, shaderLook, 0, look.length);
-                shader.setFloatUniform("offset", 0f, 0f);
-                shader.setFloatUniform("depthEffect", look[0]);
-                shader.setFloatUniform("edge", look[1], look[2], look[3], look[4]);
-                shader.setFloatUniform("light", look[5], look[6], look[7], look[8]);
-                shader.setFloatUniform("glow", look[9], look[10], look[11], look[12]);
-                shader.setFloatUniform("face", look[13], look[14], look[15]);
-                // The light at rest (GlassLight.REST): the top and bottom edges lit.
-                shader.setFloatUniform("dir", 0f, 1f, 1f, 1f);
-            }
-            if (content != copy) {
-                BitmapShader b = new BitmapShader(copy, Shader.TileMode.CLAMP,
-                        Shader.TileMode.CLAMP);
-                b.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
-                shader.setInputShader("content", b);
-                content = copy;
-            }
-            toGlass.set(copyToCanvas);
-            toGlass.postTranslate(-r.left, -r.top);
-            if (!toGlass.invert(toCopy)) return;
-            toCopy.getValues(m);
-            float min = Math.min(w, h);
-            corner = Math.min(corner, min / 2f);
-            shader.setFloatUniform("size", w, h);
-            shader.setFloatUniform("cornerRadii", corner, corner, corner, corner);
-            shader.setFloatUniform("refractionHeight", min * lensHeight);
-            shader.setFloatUniform("refractionAmount", -min * lensAmount);
-            shader.setFloatUniform("toContent", m[Matrix.MSCALE_X], m[Matrix.MSKEW_X],
-                    m[Matrix.MSKEW_Y], m[Matrix.MSCALE_Y]);
-            shader.setFloatUniform("toContentT", m[Matrix.MTRANS_X], m[Matrix.MTRANS_Y]);
-            shader.setColorUniform("tint", tint);
-            paint.setShader(shader);
-            canvas.save();
-            canvas.translate(r.left, r.top);
-            canvas.drawRoundRect(-hz, -hz, w + hz, h + hz, corner + hz, corner + hz, paint);
-            canvas.restore();
         }
     }
 
     static final class Glass {
+        private static final float ADAPT_TAU_MS = 300.0f;
+        private static final float CONDENSE_FROM = 0.25f;
+        private static final float CONDENSE_SQ = 0.83516f;
+        private static final float CONDENSE_ZETA = 0.55f;
+        private static final long FADE_MS = 220;
+        private static int fadeOffLogs;
+        private long adaptAt;
+        private boolean adaptMoving;
+        WeakReference<View> anchor;
+        private boolean bareSeen;
+        private long bareSince;
+        float cornerN;
+        private boolean drawn;
+        private RenderEffect effect;
+        private boolean fadePending;
+        private long fadeStart;
+        String failure;
+        private int height;
+        boolean hidden;
+        private float innerWidth;
+        boolean iosLook;
+        boolean iosPill;
+        private float keyBlur;
+        private float keyCorner;
+        private int keyGeneration;
+        private int keyH;
+        private float keyLa;
+        private float keyLh;
+        private boolean keyPrepared;
+        private float keySat;
+        private float lastCorner;
+        private float lastCornerN;
+        private float lastDensity;
+        private float lastFaceOffset;
+        private int lastH;
+        private boolean lastIosPill;
+        private float lastLeft;
+        private boolean lastNight;
+        private boolean lastPrepared;
+        private Path lastShape;
+        private Bitmap lastSource;
+        private int lastTint;
+        private float lastTop;
+        private boolean lensPaint;
+        boolean morphFromIcon;
+        private boolean night;
+        private int nodeMode;
+        private boolean offScreen;
+        private boolean recordWhenStill;
+        private int rimAngle;
+        private boolean rimInShader;
+        private boolean rimNight;
+        private float rimWidth;
+        Path shape;
+        private Bitmap sourceBitmap;
+        int tint;
+        boolean tintDrawn;
+        float wideShare;
+        private int width;
+        private int winH;
+        private int winW;
         private final RenderNode node = new RenderNode("BlurIconsGlass");
         private final Matrix canvasMatrix = new Matrix();
         private final Matrix toWindow = new Matrix();
@@ -1700,45 +1951,66 @@ final class LiquidGlass {
         private final Matrix source = new Matrix();
         private final float[] recorded = new float[9];
         private final float[] current = new float[9];
-        /** The scale seen last frame, and whether a record waits for the zoom to end. */
         private float scaleSeen = Float.NaN;
-        private boolean recordWhenStill;
-        /**
-         * Which frames this glass records on while the Home screen zooms (see update): every
-         * other glass made gets the other half of the frames. (An identity hash would not do:
-         * ART hands them out from one generator whose low bit alternates, so glasses made in
-         * step with some other object could all land on the same half.)
-         */
-        private final int parity = (nextParity++) & 1;
-        /** Where the icon sat in its page at the last pass (see localSignature). */
-        private long lastSig = LOCAL_ANIMATING;
-        /**
-         * The glass fades in over {@link #FADE_MS} after its icon was hidden and shown again
-         * (the launch animation shows a plain copy of the icon and drops it when the app has
-         * closed: the icon is the same, only the glass appears, so it appears softly).
-         * {@code fadePending} until the first record while fading, which starts the clock:
-         * nothing is lost while a zoom still holds records back.
-         */
-        private boolean fadePending;
-        private long fadeStart;
+        private final int parity = LiquidGlass.access$608() & 1;
+        private long lastSig = Long.MIN_VALUE;
+        boolean adaptive = true;
+        private float adaptLum = Float.NaN;
+        private float adaptGoal = Float.NaN;
         private long fadeMs = FADE_MS;
-        private float fade = 1f;
-        /** The alpha the caller last drew the glass with, that the fade scales. */
-        private float baseAlpha = 1f;
-        private static final long FADE_MS = 220;
-        private static final float CONDENSE_FROM = 0.25f;
-        private static final float CONDENSE_ZETA = 0.55f;
-        /** sqrt(1 - zeta^2). */
-        private static final float CONDENSE_SQ = 0.83516f;
+        private float fade = LiquidGlass.DEPTH;
+        private float baseAlpha = LiquidGlass.DEPTH;
+        private final Outline outline = new Outline();
+        private final RectF region = new RectF();
+        private final RectF onScreen = new RectF();
+        private int keyW = -1;
+        private String preparedKey = "";
+        private final Paint rim = new Paint(1);
+        private final Paint inner = new Paint(1);
+        private final Paint hairline = new Paint(1);
+        private final Path rimPath = new Path();
+        private int rimHeight = -1;
+        float saturation = -1.0f;
+        float lensHeight = -1.0f;
+        float lensAmount = -1.0f;
+        float zoom = LiquidGlass.DEPTH;
+        float faceGain = LiquidGlass.DEPTH;
+        float faceOffset = 0.0f;
+        float lookPx = LiquidGlass.DEPTH;
+        private float lastLookPx = LiquidGlass.DEPTH;
+        float lensK = LiquidGlass.IOS_LENS_K;
+        private float lastLensK = LiquidGlass.IOS_LENS_K;
+        float cornerK = LiquidGlass.DEPTH;
+        private final Path shapeHere = new Path();
+        private float density = LiquidGlass.DEPTH;
+        private final Matrix toContent = new Matrix();
+        private final float[] m9 = new float[9];
+        private int lightGen = -1;
+        private float litX = 0.0f;
+        private float litY = LiquidGlass.DEPTH;
+        private int rimW = -1;
+        private float rimNear = LiquidGlass.DEPTH;
+        private float rimFar = LiquidGlass.DEPTH;
+        float rimScale = LiquidGlass.DEPTH;
+        private float morphSx = LiquidGlass.DEPTH;
+        private float morphSy = LiquidGlass.DEPTH;
+        private float condense = LiquidGlass.DEPTH;
+        private float lastCondense = LiquidGlass.DEPTH;
+        private int posW = -1;
+        private int posH = -1;
+        private final Paint lensPaintObj = new Paint(1);
+        private final Matrix contentMatrix = new Matrix();
+        private final float[] lastCanvas = new float[9];
+        private float lastAlpha = -1.0f;
+        private int lastW = -1;
+        private float lastZoom = LiquidGlass.DEPTH;
+        private float lastFaceGain = LiquidGlass.DEPTH;
+        private int lastGen = -1;
+        private int recordedMapGen = -1;
+        private int recordedZoomGen = -1;
 
-        /**
-         * Its view was drawn without this glass (into a software canvas, as One UI does while
-         * the Home screen comes back from an app, or after a failed draw): the next draw with
-         * the glass fades it in instead of showing it at once.
-         */
-        private boolean bareSeen;
-        /** When the view was first drawn without the glass since it last had it (uptime). */
-        private long bareSince;
+        Glass() {
+        }
 
         void markBare() {
             if (!bareSeen) {
@@ -1747,30 +2019,25 @@ final class LiquidGlass {
             }
         }
 
-        /** Fades the glass in from nothing, from the next record on. */
         void fadeIn() {
             fadeIn(FADE_MS);
         }
 
-        /** As above, over {@code ms}. */
-        void fadeIn(long ms) {
-            fadePending = true;
-            fadeStart = 0;
-            fadeMs = Math.max(16, ms);
-            fade = 0f;
+        void fadeIn(long j) {
+            this.fadePending = true;
+            this.fadeStart = 0L;
+            this.fadeMs = Math.max(16L, j);
+            this.fade = 0.0f;
         }
 
-        /** The share of the glass shown now by the fade (1 when none runs). */
         float fadeAlpha() {
             return fadePending ? 0f : fade;
         }
 
-        /** Whether a fade is running or about to. */
         boolean fading() {
             return fadePending || fadeStart != 0;
         }
 
-        /** Advances the fade to this frame; true while it is running (a record is due). */
         private boolean stepFade() {
             if (fadePending) {
                 fadeStart = android.view.animation.AnimationUtils.currentAnimationTimeMillis();
@@ -1795,11 +2062,45 @@ final class LiquidGlass {
             return true;
         }
 
-        /**
-         * Liquid glass materialises by its light bending, not by fading: the lens grows from a
-         * quarter, swells about a tenth past full and settles as the fade ends (a damped step,
-         * 1% left at its end, so the last frame's snap to 1 does not show).
-         */
+        private boolean stepAdapt() {
+            if (!this.adaptMoving) {
+                return false;
+            }
+            long currentAnimationTimeMillis = AnimationUtils.currentAnimationTimeMillis();
+            long max = this.adaptAt == 0 ? 16L : Math.max(0L, Math.min(100L, currentAnimationTimeMillis - this.adaptAt));
+            this.adaptAt = currentAnimationTimeMillis;
+            if (max > 0) {
+                this.adaptLum = ((LiquidGlass.DEPTH - ((float) Math.exp((-max) / ADAPT_TAU_MS))) * (this.adaptGoal - this.adaptLum)) + this.adaptLum;
+            }
+            if (Float.isNaN(this.adaptLum) || Float.isNaN(this.adaptGoal) || Math.abs(this.adaptGoal - this.adaptLum) < 0.003f) {
+                this.adaptLum = this.adaptGoal;
+                this.adaptMoving = false;
+                this.adaptAt = 0L;
+            }
+            return true;
+        }
+
+        private float adaptShown(float f) {
+            if (Float.isNaN(f)) {
+                this.adaptLum = Float.NaN;
+                this.adaptGoal = Float.NaN;
+                this.adaptMoving = false;
+                return Float.NaN;
+            }
+            if (Float.isNaN(this.adaptLum)) {
+                this.adaptLum = f;
+                this.adaptGoal = f;
+                this.adaptMoving = false;
+                return f;
+            }
+            this.adaptGoal = f;
+            if (!this.adaptMoving && Math.abs(f - this.adaptLum) >= 0.003f) {
+                this.adaptMoving = true;
+                this.adaptAt = 0L;
+            }
+            return this.adaptLum;
+        }
+
         private static float condenseAt(float ts, float total) {
             float w = 4.6f / (CONDENSE_ZETA * total);
             float wd = w * CONDENSE_SQ;
@@ -1808,7 +2109,6 @@ final class LiquidGlass {
                     + (CONDENSE_ZETA / CONDENSE_SQ) * (float) Math.sin(wd * ts));
         }
 
-        /** The node's alpha for {@link #baseAlpha} under the current fade. */
         private void applyFade() {
             float a = Math.max(0f, Math.min(1f, baseAlpha * fade));
             if (lensPaint) {
@@ -1818,108 +2118,17 @@ final class LiquidGlass {
                 node.setAlpha(a);
             }
         }
-        private final Outline outline = new Outline();
-        private final RectF region = new RectF();
-        private final RectF onScreen = new RectF();
-        private RenderEffect effect;
-        /** What the effect was made for, to skip finding it again when nothing changed. */
-        private int keyW = -1;
-        private int keyH;
-        private float keyCorner;
-        private float keyBlur;
-        private float keySat;
-        private float keyLh;
-        private float keyLa;
-        private int keyGeneration;
-        private boolean keyPrepared;
-        /** The key of the copy this glass samples (see {@link #keyOf}). */
-        private String preparedKey = "";
-        /** The rim and hairline, rebuilt when the height or theme changes. */
-        private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint inner = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint hairline = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path rimPath = new Path();
-        private int rimHeight = -1;
-        private float rimWidth;
-        private float innerWidth;
-        private boolean rimNight;
-        private Bitmap sourceBitmap;
-        private int width;
-        private int height;
-        private boolean drawn;
-        /** Saturation for this glass, or negative for the setting (search bars are grayer). */
-        float saturation = -1f;
-        /** Lens band and pull for this glass, or negative for the settings. */
-        float lensHeight = -1f;
-        float lensAmount = -1f;
-        /**
-         * The whole glass's magnification (iOS's icons: a little; widgets, the dock's platter
-         * and bars: none), and the wallpaper's gain and offset under it (the dock's platter is
-         * a little darker than what is behind it, the rest are not).
-         */
-        float zoom = 1f;
-        float faceGain = 1f;
-        float faceOffset = 0f;
-        /** An outline of its own (in the canvas's coordinates), else the rounded rect. */
-        android.graphics.Path shape;
-        private final android.graphics.Path shapeHere = new android.graphics.Path();
-        /** Why the last {@link #draw} returned false. */
-        String failure;
-        /**
-         * A tone over the glass (straight ARGB, 0 for none), set by the caller before each
-         * {@link #draw}: folded into the lens pass when it can be, which {@link #tintDrawn} says
-         * after the draw, else the caller paints it as before.
-         */
-        int tint;
-        boolean tintDrawn;
-        private boolean night;
-        private float density = 1f;
-        /** The rim drawn by the lens pass (rounded rects), else as strokes after it. */
-        private boolean rimInShader;
-        private final Matrix toContent = new Matrix();
-        private final float[] m9 = new float[9];
-        /** The rim light's step this glass was recorded with (GlassLight.generation). */
-        private int lightGen = -1;
-        /** Its icon is hidden (set by IconBlur before each update): it takes no light. */
-        boolean hidden;
-        /** Off the window at its last record: it takes the light when it comes back. */
-        private boolean offScreen;
-        /** The light's way across this glass, as last recorded (for the strokes in the node). */
-        private float litX = 0f;
-        private float litY = 1f;
-        private int winW;
-        private int winH;
-        /** What the stroked rim was built for beyond its height and theme (buildRim). */
-        private int rimW = -1;
-        private int rimAngle;
-        private float rimNear = 1f;
-        private float rimFar = 1f;
-        /** The lit rim's and the dark hairline's strength (the settings). */
+
         private float rimAlpha() {
-            return Config.glassRim;
+            return Config.glassRim * this.rimScale;
         }
 
         private float hairAlpha() {
-            return Config.glassHairline;
+            return Config.glassHairline * this.rimScale;
         }
 
-        /**
-         * Grows out of an icon's glass while its view is scaled (an open folder's panel, which
-         * One UI scales from the folder icon's size): drawn screen-aligned, with the icon's
-         * corner and lens at the start and its own at the end, instead of scaled with the view
-         * (a rim a third of a pixel wide, elliptic corners).
-         */
-        boolean morphFromIcon;
-        private float morphSx = 1f;
-        private float morphSy = 1f;
-        /** The lens's share while the glass condenses in (1 when it does not). */
-        private float condense = 1f;
-        private float lastCondense = 1f;
-
         private boolean morphActive() {
-            return morphFromIcon && lensPaint && shape == null && morphSx > 0.01f
-                    && morphSy > 0.01f
-                    && (Math.abs(morphSx - 1f) > 0.003f || Math.abs(morphSy - 1f) > 0.003f);
+            return this.morphFromIcon && this.lensPaint && this.shape == null && this.morphSx > LiquidGlass.IOS_DEFAULT_BLUR && this.morphSy > LiquidGlass.IOS_DEFAULT_BLUR && (Math.abs(this.morphSx - LiquidGlass.DEPTH) > 0.003f || Math.abs(this.morphSy - LiquidGlass.DEPTH) > 0.003f);
         }
 
         private void readMorph(View view) {
@@ -1931,204 +2140,170 @@ final class LiquidGlass {
                 morphSy = 1f;
             }
         }
-        /**
-         * Draws the glass for {@code region} (in the coordinates of {@code canvas}, which draws
-         * inside {@code view}). Returns false when it cannot (no wallpaper, software canvas), so
-         * the caller uses the blur instead.
-         */
-        boolean draw(Canvas canvas, View view, RectF region, float corner) {
-            return draw(canvas, view, region, corner, 1f);
+
+        boolean draw(Canvas canvas, View view, RectF rectF, float f) {
+            return draw(canvas, view, rectF, f, LiquidGlass.DEPTH);
         }
 
-        /** As above, faded by {@code alpha} (cells fading in and out). */
-        boolean draw(Canvas canvas, View view, RectF region, float corner, float alpha) {
-            return draw(canvas, view, region, corner, alpha, Config.glassBlur);
+        boolean draw(Canvas canvas, View view, RectF rectF, float f, float f2) {
+            return draw(canvas, view, rectF, f, f2, Config.glassBlur);
         }
 
-        /** As above, with its own blur (the Apps screen sits over a blurred wallpaper). */
-        boolean draw(Canvas canvas, View view, RectF region, float corner, float alpha,
-                     float blur) {
-            Bitmap w = wallpaper;
-            if (w == null) {
-                failure = "no picture";
+        boolean draw(Canvas canvas, View view, RectF rectF, float f, float f2, float f3) {
+            RenderEffect effect;
+            Bitmap bitmap = LiquidGlass.wallpaper;
+            if (bitmap == null) {
+                this.failure = "no picture";
                 return false;
             }
-            width = (int) Math.ceil(region.width());
-            height = (int) Math.ceil(region.height());
-            if (width <= 0 || height <= 0) {
-                failure = "empty icon " + region;
+            this.width = (int) Math.ceil(rectF.width());
+            this.height = (int) Math.ceil(rectF.height());
+            if (this.width <= 0 || this.height <= 0) {
+                this.failure = "empty icon " + rectF;
                 return false;
             }
-            if (bareSeen) {
-                // Back after frames without the glass: it comes in gradually from this frame,
-                // over what was shown meanwhile, instead of all at once.
-                bareSeen = false;
-                IconBlur.noteGlassBack(view, android.os.SystemClock.uptimeMillis() - bareSince);
-                fadeIn(RETURN_FADE_MS);
+            if (this.bareSeen) {
+                this.bareSeen = false;
+                IconBlur.noteGlassBack(view, SystemClock.uptimeMillis() - this.bareSince);
+                fadeIn(LiquidGlass.RETURN_FADE_MS);
             }
-            this.region.set(region);
+            this.region.set(rectF);
             readMorph(view);
-            // TextView draws its compound drawable translated within the view.
-            canvas.getMatrix(canvasMatrix);
-
-            float sat = saturation >= 0f ? saturation : Config.glassSaturation;
-            float lh = lensHeight >= 0f ? lensHeight : Config.lensHeight;
-            float la = lensAmount >= 0f ? lensAmount : Config.lensAmount;
-            float min = Math.min(width, height);
-            // The same glass as last time (most redraws): its effect and copy as they are.
-            boolean same = keyPrepared && keyW == width && keyH == height
-                    && keyCorner == corner && keyBlur == blur && keySat == sat && keyLh == lh
-                    && keyLa == la && keyGeneration == generation;
-            Prepared p = same ? null : prepared(blur * min, sat);
-            if (same) {
-                // Touched so the copy in use never becomes the eldest of the cache.
-                PREPARED.get(preparedKey);
+            canvas.getMatrix(this.canvasMatrix);
+            float f4 = this.saturation >= 0.0f ? this.saturation : Config.glassSaturation;
+            float f5 = this.lensHeight >= 0.0f ? this.lensHeight : Config.lensHeight;
+            float f6 = this.lensAmount >= 0.0f ? this.lensAmount : Config.lensAmount;
+            float min = Math.min(this.width, this.height);
+            boolean z = this.keyPrepared && this.keyW == this.width && this.keyH == this.height && this.keyCorner == f && this.keyBlur == f3 && this.keySat == f4 && this.keyLh == f5 && this.keyLa == f6 && this.keyGeneration == LiquidGlass.generation;
+            Prepared prepared = z ? null : LiquidGlass.prepared(f3 * min, f4);
+            if (z) {
+                LiquidGlass.PREPARED.get(this.preparedKey);
             } else {
-                preparedKey = keyOf(blur * min, sat);
+                this.preparedKey = LiquidGlass.keyOf(f3 * min, f4);
             }
-            RenderEffect e;
-            if (same) {
-                e = effect;
-            } else if (p != null) {
-                sourceBitmap = p.bitmap;
-                source.setScale(p.scaleX, p.scaleY);
-                // With the copy ready the lens is the paint's shader (no effect, no layer).
-                e = android.os.Build.VERSION.SDK_INT >= 33 ? null
-                        : lens(width, height, corner, lh, la);
-            } else if (android.os.Build.VERSION.SDK_INT >= 33) {
-                // Until the prepared copy is ready (launch, a wallpaper or tuning change): the
-                // nearest copy there is, else the wallpaper itself, through the same lens paint.
-                // A RenderEffect here would give every glass a layer of its own, the most a
-                // frame can cost, exactly while the launcher animates in.
-                WAITING.put(view, keyOf(blur * min, sat));
-                Prepared near = nearestPrepared(sat);
-                if (near != null) {
-                    sourceBitmap = near.bitmap;
-                    source.setScale(near.scaleX, near.scaleY);
+            if (z) {
+                effect = this.effect;
+            } else if (prepared != null) {
+                this.sourceBitmap = prepared.bitmap;
+                this.source.setScale(prepared.scaleX, prepared.scaleY);
+                effect = Build.VERSION.SDK_INT >= 33 ? null : LiquidGlass.lens(this.width, this.height, f, f5, f6);
+            } else if (Build.VERSION.SDK_INT >= 33) {
+                LiquidGlass.WAITING.put(view, LiquidGlass.keyOf(min * f3, f4));
+                Prepared nearestPrepared = LiquidGlass.nearestPrepared(f4);
+                if (nearestPrepared != null) {
+                    this.sourceBitmap = nearestPrepared.bitmap;
+                    this.source.setScale(nearestPrepared.scaleX, nearestPrepared.scaleY);
                 } else {
-                    sourceBitmap = w;
-                    source.reset();
+                    this.sourceBitmap = bitmap;
+                    this.source.reset();
                 }
-                e = null;
+                effect = null;
             } else {
-                // Until the prepared copy is ready: blur and saturate on the GPU.
-                WAITING.put(view, keyOf(blur * min, sat));
-                sourceBitmap = w;
-                source.reset();
-                e = effect(width, height, corner, blur, sat, lh, la);
+                LiquidGlass.WAITING.put(view, LiquidGlass.keyOf(min * f3, f4));
+                this.sourceBitmap = bitmap;
+                this.source.reset();
+                effect = LiquidGlass.effect(this.width, this.height, f, Math.max(0.0f, f3), f4, f5, f6);
             }
-            if (e != effect) {
-                effect = e;
-                node.setRenderEffect(e);
+            if (effect != this.effect) {
+                this.effect = effect;
+                this.node.setRenderEffect(effect);
             }
-            if (!same) {
-                keyPrepared = p != null;
-                keyW = width;
-                keyH = height;
-                keyCorner = corner;
-                keyBlur = blur;
-                keySat = sat;
-                keyLh = lh;
-                keyLa = la;
-                keyGeneration = generation;
+            if (!z) {
+                this.keyPrepared = prepared != null;
+                this.keyW = this.width;
+                this.keyH = this.height;
+                this.keyCorner = f;
+                this.keyBlur = f3;
+                this.keySat = f4;
+                this.keyLh = f5;
+                this.keyLa = f6;
+                this.keyGeneration = LiquidGlass.generation;
             }
-            if (width != posW || height != posH) {
-                node.setPosition(0, 0, width, height);
-                posW = width;
-                posH = height;
+            if (this.width != this.posW || this.height != this.posH) {
+                this.node.setPosition(0, 0, this.width, this.height);
+                this.posW = this.width;
+                this.posH = this.height;
             }
-            if (shape != null && android.os.Build.VERSION.SDK_INT >= 33) {
-                shapeHere.set(shape);
-                shapeHere.offset(-region.left, -region.top);
+            if (this.shape != null && Build.VERSION.SDK_INT >= 33) {
+                this.shapeHere.set(this.shape);
+                this.shapeHere.offset(-rectF.left, -rectF.top);
             }
-            night = (view.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            android.util.DisplayMetrics metrics = view.getResources().getDisplayMetrics();
-            density = metrics.density;
-            winW = metrics.widthPixels;
-            winH = metrics.heightPixels;
-            baseAlpha = alpha;
-            boolean fading = stepFade();
-            alpha = alpha * fade;
-            if (fading) scheduleFrame(view);
-            // On Android 13+ always the lens paint: over the prepared copy, or a stand-in.
-            lensPaint = android.os.Build.VERSION.SDK_INT >= 33;
-            rimInShader = lensPaint && shape == null;
-            tintDrawn = lensPaint;
-            if (lensPaint) {
-                // The node holds one shape drawn with the lens as its paint's shader: a RenderNode
-                // without an effect, outline clip or alpha of its own is played back inline, no
-                // layer for the GPU to render to and switch between (dozens of them a frame, and
-                // all again on every frame of the Home screen's zoom as apps open and close).
-                // Moves re-record just this one draw, not the icon view. The hairline's outer
-                // half lies past the node's bounds.
-                if (nodeMode != 1) {
-                    node.setClipToOutline(false);
-                    node.setClipToBounds(false);
-                    node.setAlpha(1f);
-                    nodeMode = 1;
+            this.night = (view.getResources().getConfiguration().uiMode & LiquidGlass.LUM_SIDE) == 32;
+            DisplayMetrics displayMetrics = view.getResources().getDisplayMetrics();
+            this.density = displayMetrics.density;
+            this.winW = displayMetrics.widthPixels;
+            this.winH = displayMetrics.heightPixels;
+            this.baseAlpha = f2;
+            boolean stepFade = stepFade();
+            float f7 = f2 * this.fade;
+            if (stepFade) {
+                LiquidGlass.scheduleFrame(view);
+            }
+            this.lensPaint = Build.VERSION.SDK_INT >= 33;
+            this.rimInShader = this.lensPaint && (this.shape == null || this.iosLook);
+            this.tintDrawn = this.lensPaint;
+            if (this.lensPaint) {
+                if (this.nodeMode != 1) {
+                    this.node.setClipToOutline(false);
+                    this.node.setClipToBounds(false);
+                    this.node.setAlpha(LiquidGlass.DEPTH);
+                    this.nodeMode = 1;
                 }
-                int pa = Math.round(255f * Math.max(0f, Math.min(1f, alpha)));
-                if (pa != lensPaintObj.getAlpha()) lensPaintObj.setAlpha(pa);
+                int round = Math.round(255.0f * Math.max(0.0f, Math.min(LiquidGlass.DEPTH, f7)));
+                if (round != this.lensPaintObj.getAlpha()) {
+                    this.lensPaintObj.setAlpha(round);
+                }
             } else {
-                nodeMode = 2;
-                node.setClipToBounds(true);
-                if (shape != null && android.os.Build.VERSION.SDK_INT >= 33) {
-                    outline.setPath(shapeHere);
+                this.nodeMode = 2;
+                this.node.setClipToBounds(true);
+                if (this.shape != null && Build.VERSION.SDK_INT >= 33) {
+                    this.outline.setPath(this.shapeHere);
                 } else {
-                    outline.setRoundRect(0, 0, width, height, corner);
+                    this.outline.setRoundRect(0, 0, this.width, this.height, f);
                 }
-                node.setOutline(outline);
-                node.setClipToOutline(true);
-                node.setAlpha(Math.max(0f, Math.min(1f, alpha)));
+                this.node.setOutline(this.outline);
+                this.node.setClipToOutline(true);
+                this.node.setAlpha(Math.max(0.0f, Math.min(LiquidGlass.DEPTH, f7)));
             }
-            if (!recordIfChanged(view, alpha)) {
-                failure = "icon not invertible on screen";
+            if (!recordIfChanged(view, f7)) {
+                this.failure = "icon not invertible on screen";
                 return false;
             }
-
+            if (this.adaptMoving) {
+                LiquidGlass.scheduleFrame(view);
+            }
             canvas.save();
-            canvas.translate(region.left, region.top);
+            canvas.translate(rectF.left, rectF.top);
             try {
-                if (canvas instanceof RecordingCanvas) {
-                    ((RecordingCanvas) canvas).drawRenderNode(node);
-                } else {
-                    // A hardware canvas of another class (vendor or wrapper): same method,
-                    // looked up once per class.
-                    Class<?> cc = canvas.getClass();
-                    if (cc != drawCanvasClass) {
-                        drawMethod = cc.getMethod("drawRenderNode", RenderNode.class);
-                        drawCanvasClass = cc;
+                try {
+                    if (canvas instanceof RecordingCanvas) {
+                        ((RecordingCanvas) canvas).drawRenderNode(this.node);
+                    } else {
+                        Class<?> cls = canvas.getClass();
+                        if (cls != LiquidGlass.drawCanvasClass) {
+                            Method unused = LiquidGlass.drawMethod = cls.getMethod("drawRenderNode", RenderNode.class);
+                            Class unused2 = LiquidGlass.drawCanvasClass = cls;
+                        }
+                        LiquidGlass.drawMethod.invoke(canvas, this.node);
                     }
-                    drawMethod.invoke(canvas, node);
+                    canvas.restore();
+                    if (!this.lensPaint && !this.rimInShader && (rimAlpha() > 0.0f || hairAlpha() > 0.0f)) {
+                        drawRim(canvas, view, f, f7);
+                    }
+                    this.drawn = true;
+                    GlassLight.wake();
+                    return true;
+                } catch (ReflectiveOperationException e) {
+                    this.failure = "canvas " + canvas.getClass().getName() + " cannot draw a RenderNode";
+                    canvas.restore();
+                    return false;
                 }
-            } catch (ReflectiveOperationException ex) {
-                failure = "canvas " + canvas.getClass().getName() + " cannot draw a RenderNode";
-                return false;
-            } finally {
+            } catch (Throwable th) {
                 canvas.restore();
+                throw th;
             }
-            // With the lens as the paint, a rim of its own shape is stroked inside the node
-            // (recordPlacedTraced), lit as the glass's other rims.
-            if (!lensPaint && !rimInShader && (rimAlpha() > 0f || hairAlpha() > 0f)) {
-                drawRim(canvas, view, corner, alpha);
-            }
-            drawn = true;
-            GlassLight.wake();
-            return true;
         }
 
-        /** The node's position and mode as last set (1 lens paint, 2 effect), to set on change. */
-        private int posW = -1;
-        private int posH = -1;
-        private int nodeMode;
-
-        /** The lens as the paint's shader over the prepared copy, instead of an effect. */
-        private boolean lensPaint;
-        private final Paint lensPaintObj = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Matrix contentMatrix = new Matrix();
-
-        /** The one draw of the lens pass: the shared shader set up for this glass. */
         private boolean recordLens(RecordingCanvas rc) {
             // The copy mapped to where the glass is on screen now, inverted: glass to copy.
             contentMatrix.set(source);
@@ -2152,15 +2327,39 @@ final class LiquidGlass {
             float[] v = LOOKUP.v;
             float hz = lookOf(v, rimInShader, rimAlpha(), hairAlpha(), density, night, zoom,
                     faceGain, faceOffset);
+            if (iosLook && rimInShader) {
+                // 8.71: the rim and the lens in iOS proportions (a pill has its own).
+                float px = lookPx * iosPx(winW, winH, density);
+                if (!iosPill) {
+                    hz = iosLook(v, px, width, height, lensK);
+                    v[19] = cornerN;
+                    v[20] = cornerK;
+                } else {
+                    hz = iosPillLook(v, px, lensK);
+                }
+                if (shape != null) {
+                    v[3] = -0.5f * px;
+                    v[4] = Math.max(1f, px * 1.6f);
+                    hz = 0f;
+                }
+            }
             Lens lens = lensFor(LOOKUP);
             RuntimeShader s = lens.s;
             if (lens.content != sourceBitmap) {
                 s.setInputShader("content", contentShader(sourceBitmap));
                 lens.content = sourceBitmap;
             }
-            if (!lens.tintSet || lens.tint != tint) {
-                s.setColorUniform("tint", tint);
-                lens.tint = tint;
+            // 8.71: a wide glass takes on the colour under it.
+            int tintNow = tint;
+            if (wideShare > 0f) {
+                int under = colorUnder(sourceBitmap, m9, gw, gh);
+                if (under != 0) {
+                    tintNow = (Math.round(255f * Math.min(1f, wideShare)) << 24) | (under & 0xFFFFFF);
+                }
+            }
+            if (!lens.tintSet || lens.tint != tintNow) {
+                s.setColorUniform("tint", tintNow);
+                lens.tint = tintNow;
                 lens.tintSet = true;
             }
             // The glass's own geometry, set when it differs from the last glass of the class
@@ -2232,6 +2431,15 @@ final class LiquidGlass {
                 g[9] = fw;
             }
             // Only where the glass is changes from one record to the next.
+            // 8.71: brightness adapted to the luminance under the glass.
+            float lum = !adaptive || Config.glassLuminance <= 0f ? Float.NaN
+                    : lumUnder(sourceBitmap, m9, gw, gh);
+            float[] ad = adaptFor(adaptShown(lum), Config.glassLuminance);
+            if (g[10] != ad[0] || g[11] != ad[1]) {
+                s.setFloatUniform("adapt", ad[0], ad[1]);
+                g[10] = ad[0];
+                g[11] = ad[1];
+            }
             s.setFloatUniform("toContent", m9[Matrix.MSCALE_X], m9[Matrix.MSKEW_X],
                     m9[Matrix.MSKEW_Y], m9[Matrix.MSCALE_Y]);
             s.setFloatUniform("toContentT", m9[Matrix.MTRANS_X], m9[Matrix.MTRANS_Y]);
@@ -2250,11 +2458,6 @@ final class LiquidGlass {
             return true;
         }
 
-        /**
-         * The light-rim / dark-rim of rdlabo's ionic-theme-ios27 (_glass.scss) over the lens: a
-         * 0.5 dp border lit at the top and bottom and clear at the sides, a soft inner glow
-         * along both, and a thin dark hairline around the outline.
-         */
         private void drawRim(Canvas canvas, View view, float corner, float alpha) {
             canvas.save();
             canvas.translate(region.left, region.top);
@@ -2265,11 +2468,6 @@ final class LiquidGlass {
             }
         }
 
-        /**
-         * The rim's strokes in the glass's own coordinates, lit along ({@code ux}, {@code uy})
-         * with these shares at the near and far ends: into the canvas (the effect path), or
-         * into the node after the lens (a widget's own shape).
-         */
         private void drawRimShapes(Canvas canvas, float corner, float alpha, float ux, float uy,
                                    float nearF, float farF) {
             int ai = Math.floorMod(Math.round((float) Math.atan2(ux, uy) * 96f
@@ -2322,48 +2520,37 @@ final class LiquidGlass {
             }
         }
 
-        private void buildRim(float d, boolean night, float ux, float uy, float nearF,
-                              float farF) {
-            int white = Color.WHITE;
-            // The bands that show: half of what a stroke centred on the outline would be.
-            rim.setStyle(Paint.Style.STROKE);
-            rimWidth = Math.max(1f, d * 0.55f);
-            rim.setStrokeWidth(rimWidth);
-            inner.setStyle(Paint.Style.STROKE);
-            innerWidth = d * 2f;
-            inner.setStrokeWidth(innerWidth);
-            hairline.setStyle(Paint.Style.STROKE);
-            hairline.setStrokeWidth(Math.max(1f, d));
-            hairline.setColor(Color.BLACK);
-            float glow = night ? 0.2f : 0.3f;
-            // Across the glass along the light (at rest from the top to the bottom).
-            float ext = Math.max(1f, Math.abs(ux) * width + Math.abs(uy) * height);
-            float cx = width / 2f;
-            float cy = height / 2f;
-            float x0 = cx - ux * ext / 2f;
-            float y0 = cy - uy * ext / 2f;
-            float x1 = cx + ux * ext / 2f;
-            float y1 = cy + uy * ext / 2f;
-            float glowBand = frac(d * (night ? 2f : 3f), ext);
-            rim.setShader(new LinearGradient(x0, y0, x1, y1,
-                    night ? new int[]{a(white, 0.4f * nearF), 0, 0, a(white, 0.4f * farF)}
-                            : new int[]{a(white, nearF), 0, 0, a(white, farF)},
-                    night ? new float[]{0f, 0.35f, 0.65f, 1f}
-                            : new float[]{0f, 0.5f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-            inner.setShader(new LinearGradient(x0, y0, x1, y1,
-                    new int[]{a(white, glow * nearF), 0, 0, a(white, glow * farF)},
-                    new float[]{0f, glowBand, 1f - glowBand, 1f}, Shader.TileMode.CLAMP));
+        private void buildRim(float f, boolean z, float f2, float f3, float f4, float f5) {
+            this.rim.setStyle(Paint.Style.STROKE);
+            this.rimWidth = Math.max(LiquidGlass.DEPTH, CONDENSE_ZETA * f);
+            this.rim.setStrokeWidth(this.rimWidth);
+            this.inner.setStyle(Paint.Style.STROKE);
+            this.innerWidth = 2.0f * f;
+            this.inner.setStrokeWidth(this.innerWidth);
+            this.hairline.setStyle(Paint.Style.STROKE);
+            this.hairline.setStrokeWidth(Math.max(LiquidGlass.DEPTH, f));
+            this.hairline.setColor(-16777216);
+            float f6 = z ? 0.2f : 0.3f;
+            float max = Math.max(LiquidGlass.DEPTH, (Math.abs(f2) * this.width) + (Math.abs(f3) * this.height));
+            float f7 = this.width / 2.0f;
+            float f8 = this.height / 2.0f;
+            float f9 = f7 - ((f2 * max) / 2.0f);
+            float f10 = f8 - ((f3 * max) / 2.0f);
+            float f11 = ((f2 * max) / 2.0f) + f7;
+            float f12 = f8 + ((f3 * max) / 2.0f);
+            float frac = frac((z ? 2.0f : 3.0f) * f, max);
+            this.rim.setShader(new LinearGradient(f9, f10, f11, f12, z ? new int[]{a(-1, 0.4f * f4), 0, 0, a(-1, 0.4f * f5)} : new int[]{a(-1, f4), 0, 0, a(-1, f5)}, z ? new float[]{0.0f, 0.35f, 0.65f, LiquidGlass.DEPTH} : new float[]{0.0f, LiquidGlass.IOS_LIFT_OF_VEIL, LiquidGlass.IOS_LIFT_OF_VEIL, LiquidGlass.DEPTH}, Shader.TileMode.CLAMP));
+            this.inner.setShader(new LinearGradient(f9, f10, f11, f12, new int[]{a(-1, f6 * f4), 0, 0, a(-1, f6 * f5)}, new float[]{0.0f, frac, LiquidGlass.DEPTH - frac, LiquidGlass.DEPTH}, Shader.TileMode.CLAMP));
         }
 
-        private static float frac(float px, float h) {
-            return Math.max(0f, Math.min(0.5f, px / h));
+        private static float frac(float f, float f2) {
+            return Math.max(0.0f, Math.min(LiquidGlass.IOS_LIFT_OF_VEIL, f / f2));
         }
 
         private static int a(int rgb, float alpha) {
             return (Math.round(alpha * 255f) << 24) | (rgb & 0xFFFFFF);
         }
 
-        /** Records the wallpaper part under the glass, for where {@code view} is now. */
         private boolean record(View view) {
             // transformMatrixToGlobal only pre-multiplies: it must start from identity.
             toWindow.reset();
@@ -2373,64 +2560,36 @@ final class LiquidGlass {
             return recordPlaced();
         }
 
-        /** What the node was last recorded with, beyond the key: a redraw of the same is free. */
-        private final float[] lastCanvas = new float[9];
-        private float lastAlpha = -1f;
-        private int lastTint;
-        private boolean lastNight;
-        private android.graphics.Path lastShape;
-        private boolean lastPrepared;
-        private int lastW = -1;
-        private int lastH;
-        private float lastCorner;
-        private float lastLeft;
-        private float lastTop;
-        private float lastDensity;
-        private float lastZoom = 1f;
-        private float lastFaceGain = 1f;
-        private float lastFaceOffset;
-        private int lastGen = -1;
-        private Bitmap lastSource;
-
-        /**
-         * Records unless nothing that goes into the node changed since the last record (an
-         * icon view redrawn for a press, a badge or a neighbour): its node is drawn as it is.
-         */
-        private boolean recordIfChanged(View view, float alpha) {
-            toWindow.reset();
-            view.transformMatrixToGlobal(toWindow);
-            toWindow.getValues(current);
-            canvasMatrix.getValues(m9);
-            boolean same = lensPaint && keyPrepared && lastPrepared && node.hasDisplayList()
-                    && recordedMapGen == mapGeneration && recordedZoomGen == zoomGeneration
-                    && alpha == lastAlpha && tint == lastTint
-                    && night == lastNight && shape == lastShape && width == lastW
-                    && height == lastH && keyCorner == lastCorner && region.left == lastLeft
-                    && region.top == lastTop && sourceBitmap == lastSource
-                    && generation == lastGen && density == lastDensity
-                    && lightGen == GlassLight.generation && condense == lastCondense
-                    && zoom == lastZoom && faceGain == lastFaceGain
-                    && faceOffset == lastFaceOffset;
-            for (int i = 0; i < 9 && same; i++) {
-                same = Math.abs(current[i] - recorded[i]) < 0.01f
-                        && Math.abs(m9[i] - lastCanvas[i]) < 0.01f;
+        private boolean recordIfChanged(View view, float f) {
+            this.toWindow.reset();
+            view.transformMatrixToGlobal(this.toWindow);
+            this.toWindow.getValues(this.current);
+            this.canvasMatrix.getValues(this.m9);
+            boolean z = this.lensPaint && this.keyPrepared && this.lastPrepared && this.node.hasDisplayList() && this.recordedMapGen == LiquidGlass.mapGeneration && this.recordedZoomGen == LiquidGlass.zoomGeneration && f == this.lastAlpha && this.tint == this.lastTint && this.night == this.lastNight && this.shape == this.lastShape && this.width == this.lastW && this.height == this.lastH && this.keyCorner == this.lastCorner && this.region.left == this.lastLeft && this.region.top == this.lastTop && this.sourceBitmap == this.lastSource && LiquidGlass.generation == this.lastGen && this.density == this.lastDensity && this.lightGen == GlassLight.generation && this.condense == this.lastCondense && this.zoom == this.lastZoom && this.faceGain == this.lastFaceGain && this.faceOffset == this.lastFaceOffset && this.lookPx == this.lastLookPx && this.lensK == this.lastLensK && this.cornerN == this.lastCornerN && this.iosPill == this.lastIosPill && !this.adaptMoving;
+            for (int i = 0; i < 9 && z; i++) {
+                z = Math.abs(this.current[i] - this.recorded[i]) < LiquidGlass.IOS_DEFAULT_BLUR && Math.abs(this.m9[i] - this.lastCanvas[i]) < LiquidGlass.IOS_DEFAULT_BLUR;
             }
-            if (same) return true;
-            System.arraycopy(m9, 0, lastCanvas, 0, 9);
-            lastAlpha = alpha;
-            lastTint = tint;
-            lastZoom = zoom;
-            lastFaceGain = faceGain;
-            lastFaceOffset = faceOffset;
-            lastNight = night;
-            lastShape = shape;
-            lastPrepared = keyPrepared;
-            System.arraycopy(current, 0, recorded, 0, 9);
-            toWindow.preConcat(canvasMatrix);
+            if (z) {
+                return true;
+            }
+            System.arraycopy(this.m9, 0, this.lastCanvas, 0, 9);
+            this.lastAlpha = f;
+            this.lastTint = this.tint;
+            this.lastZoom = this.zoom;
+            this.lastFaceGain = this.faceGain;
+            this.lastFaceOffset = this.faceOffset;
+            this.lastLookPx = this.lookPx;
+            this.lastLensK = this.lensK;
+            this.lastCornerN = this.cornerN;
+            this.lastIosPill = this.iosPill;
+            this.lastNight = this.night;
+            this.lastShape = this.shape;
+            this.lastPrepared = this.keyPrepared;
+            System.arraycopy(this.current, 0, this.recorded, 0, 9);
+            this.toWindow.preConcat(this.canvasMatrix);
             return recordPlaced();
         }
 
-        /** Records with {@link #toWindow} already the glass's place on screen. */
         private boolean recordPlaced() {
             android.os.Trace.beginSection("BlurIcons glass record");
             try {
@@ -2482,219 +2641,175 @@ final class LiquidGlass {
             return ok;
         }
 
-        /** A rim of the glass's own shape, stroked after the lens and lit as the others. */
         private void rimInNode(RecordingCanvas rc) {
             if (rimInShader || (rimAlpha() <= 0f && hairAlpha() <= 0f)) return;
             drawRimShapes(rc, keyCorner, lensPaintObj.getAlpha() / 255f, litX, litY,
                     GlassLight.near, GlassLight.far);
         }
 
-        /**
-         * The rim light took a step and this glass did not move: its one draw is recorded again
-         * with the new light, from what its last record found (its place, copy and alpha are
-         * the same). Not while the Home screen zooms (after it, by a frame asked for), nor for
-         * glass not seen: a hidden icon, a faded page, glass off the window.
-         */
-        private void relightIfDue(View view, View page) {
-            if (!lensPaint || lightGen == GlassLight.generation) return;
-            if (zooming()) {
-                deferredPass++;
-                requestStillFrame(view);
-                return;
-            }
-            if (hidden || offScreen || lastAlpha <= 0.004f || sourceBitmap == null
-                    || !node.hasDisplayList()) {
-                return;
-            }
-            if (page != null && pageAlpha(page) < 0.01f) return;
-            lightGen = GlassLight.generation;
-            records++;
-            relights++;
-            lightTakenPass++;
-            RecordingCanvas rc = node.beginRecording(width, height);
-            try {
-                if (recordLens(rc)) rimInNode(rc);
-            } finally {
-                node.endRecording();
-            }
-        }
-
-        /** The wallpaper mapping this glass was recorded with (see {@link #mapGeneration}). */
-        private int recordedMapGen = -1;
-        /** The wallpaper zoom step it was recorded with (see {@link #zoomGeneration}). */
-        private int recordedZoomGen = -1;
-
-        /**
-         * Follows {@code view} on screen (paging, scrolling, animations): re-records only the
-         * glass node, which the view's display list draws, so the view itself is not redrawn.
-         * A record is one draw with the shared lens shader, cheap enough for every frame of
-         * an animation. Glass that is off screen waits until it comes back. Pre-draw, main
-         * thread.
-         */
-        void update(View view) {
-            if (!drawn || sourceBitmap == null) return;
-            // Not drawn since the picture or tuning changed: its copy may be gone. The redraw
-            // that comes with every such change records it with the right one.
-            if (keyGeneration != generation) return;
-            readMorph(view);
-            // Its own view's scale (an open folder's panel growing) is not the Home screen
-            // zooming: recorded on every frame, as its shape depends on the scale.
-            boolean morphing = morphActive();
-            View a = anchor != null ? anchor.get() : null;
-            // A page that is not shown (the Apps screen behind the Home screen, a closed
-            // folder): nothing to follow; it catches up when shown, as its place differs.
-            if (a != null && !shown(a)) return;
-            visited++;
-            boolean stale = recordedMapGen != mapGeneration;
-            // The wallpaper zooming under the glass (an app opening or closing): recorded
-            // like a move, through the zoom's every-other-frame throttle.
-            boolean zoomStale = recordedZoomGen != zoomGeneration;
-            boolean fadeDue = fadePending || fadeStart != 0;
-            if (a != null && anchoredOk && a.isAttachedToWindow()) {
-                Anchor st = anchorFor(a);
-                long sig = localSignature(view, a);
-                if (sig != LOCAL_ANIMATING) {
-                    // The page did not move and the icon sits where it did: nothing to do,
-                    // and no matrix of its own to find. Most icons, most frames.
-                    if (!st.moved && sig == lastSig && !stale && !zoomStale && !fadeDue
-                            && !recordWhenStill) {
-                        relightIfDue(view, a);
-                        return;
-                    }
-                    lastSig = sig;
-                    if (st.scaled) zoomThisFrame = true;
-                    // The zoom's other half of the frames: without the matrix at all.
-                    if (lensPaint && !stale && !fadeDue && (st.scaled || zooming())
-                            && ((zoomFrame + parity) & 1) != 0) {
-                        recordWhenStill = true;
-                        requestStillFrame(view);
-                        return;
-                    }
-                } else {
-                    lastSig = LOCAL_ANIMATING;
-                }
-            }
-            composes++;
-            toGlobal(view, a, toWindow);
-            toWindow.getValues(current);
-            boolean moved = false;
-            boolean reshaped = false;
-            for (int i = 0; i < 9; i++) {
-                // Translations in pixels, the rest scale and skew.
-                if (i == Matrix.MTRANS_X || i == Matrix.MTRANS_Y) {
-                    if (Math.abs(current[i] - recorded[i]) > 0.5f) moved = true;
-                } else if (Math.abs(current[i] - recorded[i]) > 0.002f) {
-                    reshaped = true;
-                }
-            }
-            // A zoom (an app opening or closing, a folder): the whole Home screen scales for
-            // a few hundred milliseconds, every icon moves every frame, and recording every
-            // glass on every frame is what makes it stutter. The node is drawn inside the
-            // view's own transform, so it follows the zoom as it is; it is recorded once
-            // more when the scale stops changing.
-            // With the lens as the paint (Android 13+) a record is one draw with a shared
-            // shader, cheap enough on every frame of the zoom, and the glass then shows what is
-            // under it all the way through an app opening or closing or the Apps screen sliding
-            // up, instead of a frozen copy that catches up when the motion ends. The freeze is
-            // kept for the effect path, where every record renders a layer.
-            float sx = current[Matrix.MSCALE_X];
-            boolean scaling = !Float.isNaN(scaleSeen) && Math.abs(sx - scaleSeen) > 0.002f;
-            scaleSeen = sx;
-            if (scaling && !morphing) zoomThisFrame = true;
-            if (scaling && !lensPaint) {
-                if (moved || reshaped || stale) {
-                    recordWhenStill = true;
-                    // The last frame of a press or zoom may be the last frame drawn at all:
-                    // one more is asked for, in which the glass is recorded where it ended.
-                    requestStillFrame(view);
-                }
-                return;
-            }
-            if ((scaling || zooming()) && !stale && !morphing) {
-                // The Home screen zooming (an app opening or closing): every glass on screen
-                // moves on every frame, and recording them all on every one of 120 frames a
-                // second is what made the launcher's own animation stutter. Each glass is
-                // recorded on every other frame instead (half of them on the even frames,
-                // half on the odd), and only for a move the eye can see; a last frame after
-                // the zoom records every glass where it ended.
-                boolean small = Math.abs(current[Matrix.MTRANS_X] - recorded[Matrix.MTRANS_X]) < 1f
-                        && Math.abs(current[Matrix.MTRANS_Y] - recorded[Matrix.MTRANS_Y]) < 1f
-                        && Math.abs(current[Matrix.MSCALE_X] - recorded[Matrix.MSCALE_X]) < 0.004f
-                        && Math.abs(current[Matrix.MSCALE_Y] - recorded[Matrix.MSCALE_Y]) < 0.004f;
-                if ((small && !zoomStale) || ((zoomFrame + parity) & 1) != 0) {
-                    if (moved || reshaped || zoomStale) {
-                        recordWhenStill = true;
-                        requestStillFrame(view);
-                    }
+        private void relightIfDue(View view, View view2) {
+            if (this.lensPaint && this.lightGen != GlassLight.generation) {
+                if (LiquidGlass.zooming()) {
+                    LiquidGlass.deferredPass++;
+                    LiquidGlass.requestStillFrame(view);
                     return;
                 }
+                if (!this.hidden && !this.offScreen && this.lastAlpha > 0.004f && this.sourceBitmap != null && this.node.hasDisplayList()) {
+                    if (view2 == null || LiquidGlass.pageAlpha(view2) >= LiquidGlass.IOS_DEFAULT_BLUR) {
+                        this.lightGen = GlassLight.generation;
+                        LiquidGlass.records++;
+                        LiquidGlass.relights++;
+                        LiquidGlass.lightTakenPass++;
+                        RecordingCanvas beginRecording = this.node.beginRecording(this.width, this.height);
+                        try {
+                            if (recordLens(beginRecording)) {
+                                rimInNode(beginRecording);
+                            }
+                        } finally {
+                            this.node.endRecording();
+                        }
+                    }
+                }
             }
-            boolean fading = stepFade();
-            if (!moved && !reshaped && !stale && !zoomStale && !recordWhenStill && !fading) {
-                relightIfDue(view, a);
-                return;
-            }
-            recordWhenStill = false;
-            if (fading) {
-                applyFade();
-                // This frame's record is the fade's: the icon's own draw in the same frame
-                // (the fade keeps it drawn, for the tone and the glyph) sees the same alpha
-                // and records nothing more.
-                lastAlpha = baseAlpha * fade;
-                // Another frame for the next step of the fade.
-                scheduleFrame(view);
-            }
-            toWindow.preConcat(canvasMatrix);
-            onScreen.set(region);
-            toWindow.mapRect(onScreen);
-            // The window's own size (it turns with the screen): the next page, a screen to
-            // the right while swiping, is off screen and waits until it scrolls in.
-            android.util.DisplayMetrics dm = view.getResources().getDisplayMetrics();
-            winW = dm.widthPixels;
-            winH = dm.heightPixels;
-            if (onScreen.right < 0f || onScreen.bottom < 0f || onScreen.left > dm.widthPixels
-                    || onScreen.top > dm.heightPixels) {
-                offScreen = true;
-                return;
-            }
-            // The place was just found: recorded from it, without walking the tree again.
-            System.arraycopy(current, 0, recorded, 0, 9);
-            recordPlaced();
         }
 
-        /** The page the glass's view sits in: its matrix is found once per frame for all. */
-        java.lang.ref.WeakReference<View> anchor;
+        void update(View view) {
+            if (this.drawn && this.sourceBitmap != null && this.keyGeneration == LiquidGlass.generation) {
+                readMorph(view);
+                boolean morphActive = morphActive();
+                View view2 = this.anchor != null ? this.anchor.get() : null;
+                if (view2 == null || LiquidGlass.shown(view2)) {
+                    LiquidGlass.visited++;
+                    boolean z = this.recordedMapGen != LiquidGlass.mapGeneration;
+                    boolean z2 = this.recordedZoomGen != LiquidGlass.zoomGeneration;
+                    boolean z3 = this.fadePending || this.fadeStart != 0 || this.adaptMoving;
+                    if (view2 != null && LiquidGlass.anchoredOk && view2.isAttachedToWindow()) {
+                        Anchor anchorFor = LiquidGlass.anchorFor(view2);
+                        long localSignature = LiquidGlass.localSignature(view, view2);
+                        if (localSignature != Long.MIN_VALUE) {
+                            if (!anchorFor.moved && localSignature == this.lastSig && !z && !z2 && !z3 && !this.recordWhenStill) {
+                                relightIfDue(view, view2);
+                                return;
+                            }
+                            this.lastSig = localSignature;
+                            if (anchorFor.scaled) {
+                                LiquidGlass.zoomThisFrame = true;
+                            }
+                            if (this.lensPaint && !z && !z3 && ((anchorFor.scaled || LiquidGlass.zooming()) && ((LiquidGlass.zoomFrame + this.parity) & 1) != 0)) {
+                                this.recordWhenStill = true;
+                                LiquidGlass.requestStillFrame(view);
+                                return;
+                            }
+                        } else {
+                            this.lastSig = Long.MIN_VALUE;
+                        }
+                    }
+                    LiquidGlass.composes++;
+                    LiquidGlass.toGlobal(view, view2, this.toWindow);
+                    this.toWindow.getValues(this.current);
+                    boolean z4 = false;
+                    boolean z5 = false;
+                    for (int i = 0; i < 9; i++) {
+                        if (i == 2 || i == 5) {
+                            if (Math.abs(this.current[i] - this.recorded[i]) > LiquidGlass.IOS_LIFT_OF_VEIL) {
+                                z4 = true;
+                            }
+                        } else if (Math.abs(this.current[i] - this.recorded[i]) > 0.002f) {
+                            z5 = true;
+                        }
+                    }
+                    float f = this.current[0];
+                    boolean z6 = !Float.isNaN(this.scaleSeen) && Math.abs(f - this.scaleSeen) > 0.002f;
+                    this.scaleSeen = f;
+                    if (z6 && !morphActive) {
+                        LiquidGlass.zoomThisFrame = true;
+                    }
+                    if (z6 && !this.lensPaint && !z3) {
+                        if (z4 || z5 || z) {
+                            this.recordWhenStill = true;
+                            LiquidGlass.requestStillFrame(view);
+                            return;
+                        }
+                        return;
+                    }
+                    if ((z6 || LiquidGlass.zooming()) && !z && !morphActive && !z3) {
+                        if (((Math.abs(this.current[2] - this.recorded[2]) < LiquidGlass.DEPTH && Math.abs(this.current[5] - this.recorded[5]) < LiquidGlass.DEPTH && Math.abs(this.current[0] - this.recorded[0]) < 0.004f && Math.abs(this.current[4] - this.recorded[4]) < 0.004f) && !z2) || ((LiquidGlass.zoomFrame + this.parity) & 1) != 0) {
+                            if (z4 || z5 || z2) {
+                                this.recordWhenStill = true;
+                                LiquidGlass.requestStillFrame(view);
+                                return;
+                            }
+                            return;
+                        }
+                    }
+                    boolean stepFade = stepFade();
+                    boolean stepAdapt = stepAdapt();
+                    if (stepAdapt) {
+                        LiquidGlass.scheduleFrame(view);
+                    }
+                    if (!z4 && !z5 && !z && !z2 && !this.recordWhenStill && !stepFade && !stepAdapt) {
+                        relightIfDue(view, view2);
+                        return;
+                    }
+                    this.recordWhenStill = false;
+                    if (stepFade) {
+                        applyFade();
+                        this.lastAlpha = this.baseAlpha * this.fade;
+                        LiquidGlass.scheduleFrame(view);
+                    }
+                    this.toWindow.preConcat(this.canvasMatrix);
+                    this.onScreen.set(this.region);
+                    this.toWindow.mapRect(this.onScreen);
+                    DisplayMetrics displayMetrics = view.getResources().getDisplayMetrics();
+                    this.winW = displayMetrics.widthPixels;
+                    this.winH = displayMetrics.heightPixels;
+                    if (this.onScreen.right < 0.0f || this.onScreen.bottom < 0.0f || this.onScreen.left > displayMetrics.widthPixels || this.onScreen.top > displayMetrics.heightPixels) {
+                        this.offScreen = true;
+                        if (stepFade) {
+                            if (fadeOffLogs < 5) {
+                                fadeOffLogs++;
+                                XLog.i("glass: a fade step taken for off screen at " + this.onScreen.toShortString() + " (window " + displayMetrics.widthPixels + "x" + displayMetrics.heightPixels + "), recorded all the same");
+                            }
+                        } else {
+                            return;
+                        }
+                    }
+                    System.arraycopy(this.current, 0, this.recorded, 0, 9);
+                    recordPlaced();
+                }
+            }
+        }
 
         void release() {
-            drawn = false;
-            lightGen = -1;
-            offScreen = false;
-            hidden = false;
-            litX = 0f;
-            litY = 1f;
-            condense = 1f;
-            lastCondense = 1f;
-            lensPaint = false;
-            lastSig = LOCAL_ANIMATING;
-            fadePending = false;
-            fadeStart = 0;
-            fade = 1f;
-            rimInShader = false;
-            tintDrawn = false;
-            sourceBitmap = null;
-            // Neither keeps a copy of the picture alive while the glass is off screen: the
-            // next draw records again and sets both.
-            lastSource = null;
-            lensPaintObj.setShader(null);
-            keyW = -1;
-            // Nothing recorded any more: the next draw must record, whatever it remembers.
-            lastW = -1;
-            lastAlpha = -1f;
-            lastPrepared = false;
-            posW = -1;
-            posH = -1;
-            nodeMode = 0;
-            node.discardDisplayList();
+            this.drawn = false;
+            this.adaptLum = Float.NaN;
+            this.adaptGoal = Float.NaN;
+            this.adaptMoving = false;
+            this.lightGen = -1;
+            this.offScreen = false;
+            this.hidden = false;
+            this.litX = 0.0f;
+            this.litY = LiquidGlass.DEPTH;
+            this.condense = LiquidGlass.DEPTH;
+            this.lastCondense = LiquidGlass.DEPTH;
+            this.lensPaint = false;
+            this.lastSig = Long.MIN_VALUE;
+            this.fadePending = false;
+            this.fadeStart = 0L;
+            this.fade = LiquidGlass.DEPTH;
+            this.rimInShader = false;
+            this.tintDrawn = false;
+            this.sourceBitmap = null;
+            this.lastSource = null;
+            this.lensPaintObj.setShader(null);
+            this.keyW = -1;
+            this.lastW = -1;
+            this.lastAlpha = -1.0f;
+            this.lastPrepared = false;
+            this.posW = -1;
+            this.posH = -1;
+            this.nodeMode = 0;
+            this.node.discardDisplayList();
         }
     }
 }

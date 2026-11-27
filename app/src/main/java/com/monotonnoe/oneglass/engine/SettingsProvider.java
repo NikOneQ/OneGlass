@@ -81,7 +81,8 @@ public final class SettingsProvider extends ContentProvider {
 
     /** Where the font {@code which} (title or text) is kept, or null for another name. */
     static File fontFile(android.content.Context c, String which) {
-        if (!LockFonts.TITLE.equals(which) && !LockFonts.TEXT.equals(which)) return null;
+        if (!LockFonts.TITLE.equals(which) && !LockFonts.TEXT.equals(which)
+                && !"symbols".equals(which)) return null;
         return new File(c.getFilesDir(), "font_" + which);
     }
 

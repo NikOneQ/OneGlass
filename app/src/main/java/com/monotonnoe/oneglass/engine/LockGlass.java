@@ -218,7 +218,7 @@ final class LockGlass {
         }
     }
 
-    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0};
+    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0};
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
@@ -449,6 +449,7 @@ final class LockGlass {
             int[] merged = settings.clone();
             System.arraycopy(s, 0, merged, 0, Math.min(s.length, merged.length));
             settings = merged;
+            LockButtons.refresh();
         }
         byte[] jpeg = intent.getByteArrayExtra(EXTRA_JPEG);
         if (jpeg != null) {

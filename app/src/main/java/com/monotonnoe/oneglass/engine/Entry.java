@@ -1,107 +1,108 @@
 package com.monotonnoe.oneglass.engine;
 
 import android.app.Application;
-import android.app.WallpaperManager;
 import android.app.Instrumentation;
+import android.app.WallpaperManager;
 import android.content.pm.LauncherActivityInfo;
+import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.TextView;
-
-import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.Set;
-
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
+import com.monotonnoe.oneglass.engine.SafeHook;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.HashSet;
+import java.util.Set;
 
 public final class Entry implements IXposedHookLoadPackage {
-    private static final String LAUNCHER = "com.sec.android.app.launcher";
+    private static final String ACTIVITY_INFO_WRAPPER = "com.honeyspace.common.wrapper.LauncherActivityInfoWrapper";
     private static final String ICON_VIEW = "com.honeyspace.ui.common.iconview.IconViewImpl";
-    private static final String ACTIVITY_INFO_WRAPPER =
-            "com.honeyspace.common.wrapper.LauncherActivityInfoWrapper";
-
+    private static final String LAUNCHER = "com.sec.android.app.launcher";
     private static boolean installed;
 
-    @Override
-    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
-        if (FingerprintIcon.PACKAGE.equals(lpparam.packageName)) {
+    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam loadPackageParam) {
+        if ("com.samsung.android.biometrics.app.setting".equals(loadPackageParam.packageName)) {
             try {
-                FingerprintIcon.install(lpparam.classLoader);
-            } catch (Throwable t) {
-                XLog.e("fingerprint icon install failed", t);
+                FingerprintIcon.install(loadPackageParam.classLoader);
+                return;
+            } catch (Throwable th) {
+                XLog.e("fingerprint icon install failed", th);
+                return;
             }
-            return;
         }
-        if (LockScreenDiag.SYSTEMUI.equals(lpparam.packageName)
-                && LockScreenDiag.SYSTEMUI.equals(lpparam.processName)) {
+        if ("com.android.systemui".equals(loadPackageParam.packageName) && "com.android.systemui".equals(loadPackageParam.processName)) {
             try {
-                LockScreenDiag.install(lpparam);
-                LockGlass.install(lpparam);
-                LockNotifications.install(lpparam.classLoader);
-            } catch (Throwable t) {
-                XLog.e("lock screen install failed", t);
+                LockScreenDiag.install(loadPackageParam);
+                LockGlass.install(loadPackageParam);
+                LockNotifications.install(loadPackageParam.classLoader);
+            } catch (Throwable th2) {
+                XLog.e("lock screen install failed", th2);
             }
             try {
-                LockBottom.install(lpparam.classLoader);
-            } catch (Throwable t) {
-                XLog.e("lock bottom install failed", t);
+                LockBottom.install(loadPackageParam.classLoader);
+            } catch (Throwable th3) {
+                XLog.e("lock bottom install failed", th3);
             }
             try {
-                LockButtons.install(lpparam.classLoader);
-            } catch (Throwable t) {
-                XLog.e("lock buttons install failed", t);
+                LockButtons.install(loadPackageParam.classLoader);
+            } catch (Throwable th4) {
+                XLog.e("lock buttons install failed", th4);
             }
             try {
-                NavHandle.install(lpparam.classLoader);
-            } catch (Throwable t) {
-                XLog.e("navigation handle install failed", t);
+                NavHandle.install(loadPackageParam.classLoader);
+                return;
+            } catch (Throwable th5) {
+                XLog.e("navigation handle install failed", th5);
+                return;
             }
-            return;
         }
-        if (!LAUNCHER.equals(lpparam.packageName) || !LAUNCHER.equals(lpparam.processName)
-                || installed) {
-            return;
-        }
-        installed = true;
-        try {
-            File dataDir = new File(lpparam.appInfo.dataDir);
-            Config.load(new File(dataDir, "files/oneglass.conf"));
-            Settings.loadLocal(dataDir);
-            resetIconCacheIfStale(dataDir);
-            hookBadges();
-            if (Config.glassIcons) hookIconFactory(lpparam.classLoader);
-            if (Config.blur) {
-                hookIconView(lpparam.classLoader);
-                hookWallpaperOffsets();
-                hookWallpaperZoom(lpparam.classLoader);
-                CellGlass.install(lpparam.classLoader);
-                hookSearchBars();
+        if (LAUNCHER.equals(loadPackageParam.packageName) && LAUNCHER.equals(loadPackageParam.processName) && !installed) {
+            installed = true;
+            try {
+                File file = new File(loadPackageParam.appInfo.dataDir);
+                Config.load(new File(file, "files/oneglass.conf"));
+                Settings.loadLocal(file);
+                resetIconCacheIfStale(file);
+                hookBadges();
+                if (Config.glassIcons) {
+                    hookIconFactory(loadPackageParam.classLoader);
+                }
+                if (Config.blur) {
+                    hookIconView(loadPackageParam.classLoader);
+                    hookWallpaperOffsets();
+                    hookWallpaperZoom(loadPackageParam.classLoader);
+                    CellGlass.install(loadPackageParam.classLoader);
+                    hookSearchBars();
+                }
+                XposedBridge.hookAllMethods(Instrumentation.class, "callApplicationOnCreate", SafeHook.after("callApplicationOnCreate", Entry$$Lambda$1.instance));
+                XLog.i("installed in " + loadPackageParam.processName + " [8.71]");
+            } catch (Throwable th6) {
+                XLog.e("install failed", th6);
             }
-            XposedBridge.hookAllMethods(Instrumentation.class, "callApplicationOnCreate",
-                    SafeHook.after("callApplicationOnCreate", p -> {
-                        if (p.args.length > 0 && p.args[0] instanceof Application) {
-                            Settings.install((Application) p.args[0]);
-                            if (Config.blur) {
-                                LockLink.install((Application) p.args[0]);
-                                LiquidGlass.install((Application) p.args[0]);
-                            }
-                        }
-                    }));
-            XLog.i("installed in " + lpparam.processName + " [" + Config.VERSION + "]");
-        } catch (Throwable t) {
-            XLog.e("install failed", t);
         }
     }
 
-    /**
-     * One UI Home keeps rendered icons in databases/Icon.db. When the glass recipe or its
-     * settings change, drop that cache before the launcher opens it so every icon is rebuilt.
-     */
+    static /* synthetic */ void lam$handleLoadPackage$0(XC_MethodHook.MethodHookParam methodHookParam) throws Throwable {
+        if (methodHookParam.args.length > 0 && (methodHookParam.args[0] instanceof Application)) {
+            Settings.install((Application) methodHookParam.args[0]);
+            if (Config.blur) {
+                LockLink.install((Application) methodHookParam.args[0]);
+                LiquidGlass.install((Application) methodHookParam.args[0]);
+            }
+        }
+    }
+
     private static void resetIconCacheIfStale(File dataDir) {
         File sig = new File(dataDir, "files/oneglass.sig");
         String want = Config.signature();
@@ -128,7 +129,6 @@ public final class Entry implements IXposedHookLoadPackage {
         }
     }
 
-    /** Every app icon One UI Home renders goes through LauncherActivityInfoWrapper. */
     private static void hookIconFactory(ClassLoader cl) throws ClassNotFoundException {
         Class<?> wrapper = Class.forName(ACTIVITY_INFO_WRAPPER, false, cl);
         // hookAllMethods: hookMethod's return type differs between LSPosed builds.
@@ -171,11 +171,6 @@ public final class Entry implements IXposedHookLoadPackage {
         return glass;
     }
 
-    /**
-     * The badge in the corner of a Secure Folder or work profile app's icon is put there by
-     * the package manager (getUserBadgedIcon and its kin, Samsung's icon tray variants
-     * included): with the setting on, those return the icon as it came.
-     */
     private static void hookBadges() {
         try {
             Class<?> pm = Class.forName("android.app.ApplicationPackageManager");
@@ -205,11 +200,6 @@ public final class Entry implements IXposedHookLoadPackage {
         }
     }
 
-    /**
-     * One UI dims an icon while it is touched (its "dim effect") and undims it when the touch
-     * ends. A touch that turns into a swipe, or a launch, can end without the undim, and the
-     * icon stays grey. iOS does not dim icons that way: the effect is turned off.
-     */
     private static void hookDimEffect(Class<?> iconView) {
         int n = 0;
         for (Class<?> k = iconView; k != null && k != TextView.class; k = k.getSuperclass()) {
@@ -237,7 +227,6 @@ public final class Entry implements IXposedHookLoadPackage {
         XLog.i("icon dim effect hooks: " + n);
     }
 
-    /** Search bar backgrounds become gray liquid glass (View#setBackground ends up here). */
     private static void hookSearchBars() {
         XposedBridge.hookAllMethods(View.class, "setBackgroundDrawable",
                 SafeHook.before("setBackgroundDrawable", p -> {
@@ -249,7 +238,6 @@ public final class Entry implements IXposedHookLoadPackage {
                 }));
     }
 
-    /** The liquid glass maps the wallpaper the way it is scrolled. */
     private static void hookWallpaperOffsets() {
         XposedBridge.hookAllMethods(WallpaperManager.class, "setWallpaperOffsets",
                 SafeHook.after("setWallpaperOffsets", p -> {
@@ -260,13 +248,6 @@ public final class Entry implements IXposedHookLoadPackage {
                 }));
     }
 
-    /**
-     * One UI zooms the wallpaper (1 to 1.3) as an app opens and closes and on the swipe home:
-     * WallpaperAnimator#setWallpaperScale(transaction, scale, bounds) puts the scale on the
-     * wallpaper's surface, about the bounds' centre, each frame. The glass follows it, or the
-     * picture inside it does not line up with the wallpaper round it. destroyWallpaperSurface
-     * ends every such animation (done, skipped, timed out): the wallpaper is back at 1.
-     */
     private static void hookWallpaperZoom(ClassLoader cl) {
         Class<?> animator;
         try {
@@ -303,40 +284,44 @@ public final class Entry implements IXposedHookLoadPackage {
                 + (end == null ? 0 : end.size()));
     }
 
-    /**
-     * IconViewImpl#setCompoundDrawable(Drawable) is the single place the icon reaches the view
-     * on One UI 8.5. Where that method is not there (One UI 8.0), the view still ends up in
-     * TextView#setCompoundDrawables or #setCompoundDrawablesRelative with the icon on top, so
-     * those are hooked for the exact class instead.
-     */
-    /**
-     * The glass under folder icons on the Home screen: FolderIconViewImpl's own onDraw if it
-     * has one, else IconViewImpl's for that class. Before the icon draws itself.
-     */
-    private static void hookFolderIcon(ClassLoader cl, Class<?> iconView) {
-        Class<?> folder = null;
+    private static void hookFolderIcon(ClassLoader classLoader, Class<?> cls) {
+        Class<?> cls2;
+        SafeHook.Body body;
+        SafeHook.Body body2;
+        Set set = null;
         try {
-            folder = Class.forName("com.honeyspace.ui.common.iconview.FolderIconViewImpl", false,
-                    cl);
-        } catch (ClassNotFoundException ignored) {
+            cls2 = Class.forName("com.honeyspace.ui.common.iconview.FolderIconViewImpl", false, classLoader);
+        } catch (ClassNotFoundException e) {
+            cls2 = null;
         }
-        Class<?> target = folder;
-        Set<?> hooks = folder != null ? XposedBridge.hookAllMethods(folder, "onDraw",
-                SafeHook.before("folder onDraw", p -> drawFolderGlass(p))) : null;
-        if (hooks == null || hooks.isEmpty()) {
-            target = iconView;
-            hooks = XposedBridge.hookAllMethods(iconView, "onDraw",
-                    SafeHook.before("icon onDraw", p -> {
-                        if (p.thisObject.getClass().getSimpleName().startsWith("FolderIcon")) {
-                            drawFolderGlass(p);
-                        }
-                    }));
+        if (cls2 != null) {
+            body2 = Entry$$Lambda$9.instance;
+            set = XposedBridge.hookAllMethods(cls2, "onDraw", SafeHook.before("folder onDraw", body2));
         }
-        XLog.i("folder icon glass hooks: " + (hooks == null ? 0 : hooks.size()) + " on "
-                + (target == null ? "nothing" : target.getName()));
+        if (cls2 != null && set != null && !set.isEmpty()) {
+            XposedBridge.hookAllMethods(cls2, "onDraw", SafeHook.after("folder onDraw end", Entry$$Lambda$10.instance));
+        }
+        if (set == null || set.isEmpty()) {
+            set = XposedBridge.hookAllMethods(cls, "onDraw", SafeHook.before("icon onDraw", Entry$$Lambda$11.instance));
+            body = Entry$$Lambda$12.instance;
+            XposedBridge.hookAllMethods(cls, "onDraw", SafeHook.after("icon onDraw end", body));
+        } else {
+            cls = cls2;
+        }
+        XLog.i("folder icon glass hooks: " + (set == null ? 0 : set.size()) + " on " + (cls == null ? "nothing" : cls.getName()));
     }
 
-    private static void drawFolderGlass(de.robv.android.xposed.XC_MethodHook.MethodHookParam p) {
+    static /* synthetic */ void lam$hookFolderIcon$10(XC_MethodHook.MethodHookParam methodHookParam) throws Throwable {
+        if (methodHookParam.thisObject.getClass().getSimpleName().startsWith("FolderIcon")) {
+            drawFolderGlass(methodHookParam);
+        }
+    }
+
+    static /* synthetic */ void lam$hookFolderIcon$11(XC_MethodHook.MethodHookParam methodHookParam) throws Throwable {
+        IconBlur.folderDrawn(methodHookParam.thisObject);
+    }
+
+    static void drawFolderGlass(de.robv.android.xposed.XC_MethodHook.MethodHookParam p) {
         if (p.args.length == 1 && p.args[0] instanceof android.graphics.Canvas
                 && p.thisObject instanceof TextView) {
             IconBlur.drawFolderIconGlass((TextView) p.thisObject,
@@ -344,61 +329,79 @@ public final class Entry implements IXposedHookLoadPackage {
         }
     }
 
-    private static void hookIconView(ClassLoader cl) throws ClassNotFoundException {
-        Class<?> iconView = Class.forName(ICON_VIEW, false, cl);
-        Set<?> hooks = XposedBridge.hookAllMethods(iconView, "setCompoundDrawable",
-                SafeHook.before("setCompoundDrawable", p -> {
-                    // Exact class only: FolderIconViewImpl has a launcher-managed background.
-                    if (p.thisObject.getClass() != iconView || p.args.length != 1) return;
-                    if (p.args[0] instanceof Drawable) {
-                        p.args[0] = IconBlur.wrap((TextView) p.thisObject, (Drawable) p.args[0]);
-                    }
-                }));
-        int n = hooks == null ? 0 : hooks.size();
-        XLog.i("icon view hooks: " + n);
+    private static void hookIconView(ClassLoader classLoader) throws ClassNotFoundException {
+        Class<?> cls = Class.forName(ICON_VIEW, false, classLoader);
+        Set hookAllMethods = XposedBridge.hookAllMethods(cls, "setCompoundDrawable", SafeHook.before("setCompoundDrawable", Entry$$Lambda$13.lambdaFactory$(cls)));
+        int size = hookAllMethods == null ? 0 : hookAllMethods.size();
+        XLog.i("icon view hooks: " + size);
         try {
-            hookFolderIcon(cl, iconView);
-        } catch (Throwable t) {
-            XLog.e("folder icon glass", t);
+            hookFolderIcon(classLoader, cls);
+        } catch (Throwable th) {
+            XLog.e("folder icon glass", th);
         }
         try {
-            hookDimEffect(iconView);
-        } catch (Throwable t) {
-            XLog.e("icon dim effect", t);
+            FolderPreview.installHooks(classLoader);
+        } catch (Throwable th2) {
+            XLog.e("folder preview", th2);
         }
-        if (n > 0) return;
-
-        // What the class has instead, for the log: its own methods taking a Drawable.
-        StringBuilder b = new StringBuilder();
-        for (Class<?> k = iconView; k != null && k != TextView.class; k = k.getSuperclass()) {
-            for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
-                for (Class<?> t : m.getParameterTypes()) {
-                    if (Drawable.class.isAssignableFrom(t)) {
-                        b.append(' ').append(k.getSimpleName()).append('#').append(m.getName())
-                                .append('/').append(m.getParameterTypes().length);
-                        break;
+        try {
+            FolderDiag.install(classLoader);
+        } catch (Throwable th3) {
+            XLog.e("folder diag", th3);
+        }
+        try {
+            hookDimEffect(cls);
+        } catch (Throwable th4) {
+            XLog.e("icon dim effect", th4);
+        }
+        if (size <= 0) {
+            StringBuilder sb = new StringBuilder();
+            for (Class<?> cls2 = cls; cls2 != null && cls2 != TextView.class; cls2 = cls2.getSuperclass()) {
+                for (Method method : cls2.getDeclaredMethods()) {
+                    Class<?>[] parameterTypes = method.getParameterTypes();
+                    int length = parameterTypes.length;
+                    int i = 0;
+                    while (true) {
+                        if (i >= length) {
+                            break;
+                        }
+                        if (!Drawable.class.isAssignableFrom(parameterTypes[i])) {
+                            i++;
+                        } else {
+                            sb.append(' ').append(cls2.getSimpleName()).append('#').append(method.getName()).append('/').append(method.getParameterTypes().length);
+                            break;
+                        }
                     }
                 }
             }
+            XLog.i("no setCompoundDrawable in com.honeyspace.ui.common.iconview.IconViewImpl; methods with a Drawable:" + ((Object) sb));
+            int i2 = 0;
+            for (String str : new String[]{"setCompoundDrawables", "setCompoundDrawablesRelative"}) {
+                Set hookAllMethods2 = XposedBridge.hookAllMethods(TextView.class, str, SafeHook.before(str, Entry$$Lambda$14.lambdaFactory$(cls)));
+                i2 += hookAllMethods2 == null ? 0 : hookAllMethods2.size();
+            }
+            XLog.i("icon view fallback hooks on TextView: " + i2);
         }
-        XLog.i("no setCompoundDrawable in " + ICON_VIEW + "; methods with a Drawable:" + b);
+    }
 
-        int fallback = 0;
-        for (String name : new String[]{"setCompoundDrawables", "setCompoundDrawablesRelative"}) {
-            Set<?> h = XposedBridge.hookAllMethods(TextView.class, name,
-                    SafeHook.before(name, p -> {
-                        if (p.thisObject.getClass() != iconView || p.args.length != 4) return;
-                        // The icon sits on top of the label; failing that, wherever it is.
-                        int at = p.args[1] instanceof Drawable ? 1 : -1;
-                        for (int i = 0; at < 0 && i < 4; i++) {
-                            if (p.args[i] instanceof Drawable) at = i;
-                        }
-                        if (at < 0) return;
-                        // A wrapper put back is handled by wrap() too (the icon shows again).
-                        p.args[at] = IconBlur.wrap((TextView) p.thisObject, (Drawable) p.args[at]);
-                    }));
-            fallback += h == null ? 0 : h.size();
+    static /* synthetic */ void lam$hookIconView$12(Class cls, XC_MethodHook.MethodHookParam methodHookParam) throws Throwable {
+        if (methodHookParam.thisObject.getClass() == cls && methodHookParam.args.length == 1 && (methodHookParam.args[0] instanceof Drawable)) {
+            methodHookParam.args[0] = IconBlur.wrap((TextView) methodHookParam.thisObject, (Drawable) methodHookParam.args[0]);
         }
-        XLog.i("icon view fallback hooks on TextView: " + fallback);
+    }
+
+    static /* synthetic */ void lam$hookIconView$13(Class cls, XC_MethodHook.MethodHookParam methodHookParam) throws Throwable {
+        if (methodHookParam.thisObject.getClass() == cls && methodHookParam.args.length == 4) {
+            int i = 0;
+            int i2 = methodHookParam.args[1] instanceof Drawable ? 1 : -1;
+            while (i2 < 0 && i < 4) {
+                int i3 = methodHookParam.args[i] instanceof Drawable ? i : i2;
+                i++;
+                i2 = i3;
+            }
+            if (i2 >= 0) {
+                methodHookParam.args[i2] = IconBlur.wrap((TextView) methodHookParam.thisObject, (Drawable) methodHookParam.args[i2]);
+            }
+        }
     }
 }
