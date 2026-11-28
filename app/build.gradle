@@ -15,19 +15,20 @@ android {
         versionName "8.72"
     }
 
-    // One permanent key, so that each new APK installs over the last one. CI gets it from
-    // the ONEGLASS_SIGNING repository secret (see .github/workflows/build.yml); the key is
-    // never in the repository. Without it the build falls back to a throwaway debug key,
-    // and such an APK only installs after OneGlass has been uninstalled.
-    def oneglassKeystore = System.getenv('ONEGLASS_KEYSTORE')
+    // One permanent key (signing/, in the repository as asked), so that each new APK
+    // installs over the last one. The repository is public: anyone can sign with it.
+    def oneglassKeystore = rootProject.file('signing/oneglass.p12')
+    def oneglassPasswordFile = rootProject.file('signing/password.txt')
+    def oneglassPassword = oneglassPasswordFile.exists() ? oneglassPasswordFile.text.trim() : null
+    def oneglassSigned = oneglassKeystore.exists() && oneglassPassword
     signingConfigs {
         oneglass {
-            if (oneglassKeystore) {
-                storeFile file(oneglassKeystore)
+            if (oneglassSigned) {
+                storeFile oneglassKeystore
                 storeType 'pkcs12'
-                storePassword System.getenv('ONEGLASS_KEYSTORE_PASSWORD')
+                storePassword oneglassPassword
                 keyAlias 'oneglass'
-                keyPassword System.getenv('ONEGLASS_KEYSTORE_PASSWORD')
+                keyPassword oneglassPassword
             }
         }
     }
@@ -35,7 +36,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig oneglassKeystore ? signingConfigs.oneglass : signingConfigs.debug
+            signingConfig oneglassSigned ? signingConfigs.oneglass : signingConfigs.debug
         }
     }
 

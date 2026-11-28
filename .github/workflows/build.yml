@@ -18,24 +18,6 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # The permanent signing key, from the ONEGLASS_SIGNING secret ("password:base64 of the
-      # PKCS12 keystore"). Secrets never reach pull requests from forks; those builds, and any
-      # build without the secret, are signed with a throwaway debug key instead.
-      - name: Signing key
-        env:
-          ONEGLASS_SIGNING: ${{ secrets.ONEGLASS_SIGNING }}
-        run: |
-          if [ -z "$ONEGLASS_SIGNING" ]; then
-            echo "::warning::No ONEGLASS_SIGNING secret: this APK is signed with a throwaway debug key and will not install over an earlier OneGlass."
-            exit 0
-          fi
-          password="${ONEGLASS_SIGNING%%:*}"
-          echo "::add-mask::$password"
-          printf '%s' "${ONEGLASS_SIGNING#*:}" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/oneglass.p12"
-          echo "ONEGLASS_KEYSTORE=$RUNNER_TEMP/oneglass.p12" >> "$GITHUB_ENV"
-          echo "ONEGLASS_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
-          keytool -list -keystore "$RUNNER_TEMP/oneglass.p12" -storetype pkcs12 -storepass "$password" | grep -i "fingerprint"
-
       - name: Build
         run: |
           chmod +x gradlew
