@@ -306,7 +306,7 @@ public final class SettingsActivity extends Activity {
         this.statusLock.setMaxWidth(this.ui.px(200.0f));
         this.statusFooter = section3.footer;
         updateStatus();
-        String str = "8.71";
+        String str = Config.VERSION;
         try {
             str = getPackageManager().getPackageInfo(getPackageName(), PERCENT).versionName;
         } catch (Throwable th) {
@@ -335,7 +335,7 @@ public final class SettingsActivity extends Activity {
             if (string == null) {
                 i = R.string.status_not_running;
                 z = false;
-            } else if (!string.startsWith("[8.71]")) {
+            } else if (!string.startsWith("[" + Config.VERSION + "]")) {
                 z = true;
                 i = R.string.status_restart;
             } else if (this.style == 1) {
@@ -355,7 +355,7 @@ public final class SettingsActivity extends Activity {
                 str = android.provider.Settings.Global.getString(getContentResolver(), "oneglass_lock_status");
             } catch (Throwable th) {
             }
-            boolean z2 = (str == null || str.isEmpty() || str.startsWith("[8.71]")) ? false : true;
+            boolean z2 = (str == null || str.isEmpty() || str.startsWith("[" + Config.VERSION + "]")) ? false : true;
             TextView textView = this.statusLock;
             if (str == null || str.isEmpty()) {
                 i2 = R.string.status_not_running;
@@ -383,7 +383,7 @@ public final class SettingsActivity extends Activity {
             if (str == null || str.isEmpty()) {
                 i = R.string.status_not_running;
                 z = false;
-            } else if (!str.startsWith("[8.71]")) {
+            } else if (!str.startsWith("[" + Config.VERSION + "]")) {
                 i = R.string.status_restart;
             } else if (str.contains("buttons: not drawn yet")) {
                 z = false;

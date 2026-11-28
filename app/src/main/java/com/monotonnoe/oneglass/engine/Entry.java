@@ -86,7 +86,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     hookSearchBars();
                 }
                 XposedBridge.hookAllMethods(Instrumentation.class, "callApplicationOnCreate", SafeHook.after("callApplicationOnCreate", Entry$$Lambda$1.instance));
-                XLog.i("installed in " + loadPackageParam.processName + " [8.71]");
+                XLog.i("installed in " + loadPackageParam.processName + " [" + Config.VERSION + "]");
             } catch (Throwable th6) {
                 XLog.e("install failed", th6);
             }
