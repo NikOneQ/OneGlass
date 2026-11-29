@@ -222,5 +222,7 @@
     <string name="intro_again">الإعداد الأولي</string>
     <string name="group_status_bar">شريط الحالة</string>
     <string name="ios_status_bar">كما في iPhone على الشاشة الرئيسية</string>
-    <string name="ios_status_bar_sub">الوقت والأيقونات على مسافات iPhone؛ وفي التطبيقات كما في One UI. يلزم إعادة تشغيل System UI.</string>
+    <string name="ios_status_bar_sub">الوقت والأيقونات على مسافات iPhone. يلزم إعادة تشغيل System UI.</string>
+    <string name="ios_status_bar_always">دائمًا، وفي التطبيقات أيضًا</string>
+    <string name="ios_status_bar_always_sub">يبقى شريط الحالة في مكان iPhone داخل التطبيقات أيضًا ولا يعود إلى مكان One UI. لا تتحرك التطبيقات.</string>
 </resources>

@@ -12,8 +12,9 @@ import de.robv.android.xposed.XposedBridge;
  * One UI Home's side of the iPhone status bar on the Home screen ({@link HomeStatusBar}, in
  * System UI): whether the Home screen is up, that is One UI Home's Launcher activity resumed.
  * It pauses as an app opens (the status bar then goes back to One UI's place) and resumes when
- * the Home screen is back. Sent to System UI when it changes, and when System UI asks (it has
- * just started).
+ * the Home screen is back. With "always" the status bar stays at the iPhone's place: shown
+ * whatever is up. Sent to System UI when it changes, and when System UI asks (it has just
+ * started).
  */
 final class HomeLink {
     static final String ACTION_HOME = "com.monotonnoe.oneglass.engine.HOME";
@@ -60,11 +61,11 @@ final class HomeLink {
         return activity != null && HOME_ACTIVITY.equals(activity.getClass().getName());
     }
 
-    /** The Home screen is up and the status bar should take the iPhone's place: sent if new. */
+    /** The status bar should take the iPhone's place (always, or the Home screen is up). */
     static void send() {
         Context c = app;
         if (c == null) return;
-        boolean shown = resumed && Config.iosStatusBar;
+        boolean shown = Config.iosStatusBarAlways || (resumed && Config.iosStatusBar);
         if (sent != null && sent == shown) return;
         sent = shown;
         try {

@@ -622,6 +622,7 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         toggle(section9.card, R.string.ios_badges, R.string.ios_badges_sub, Settings.IOS_BADGES);
         Rows.Section statusBar = this.rows.section(linearLayout, getString(R.string.group_status_bar), null);
         toggle(statusBar.card, R.string.ios_status_bar, R.string.ios_status_bar_sub, Settings.IOS_STATUS_BAR);
+        toggle(statusBar.card, R.string.ios_status_bar_always, R.string.ios_status_bar_always_sub, Settings.IOS_STATUS_BAR_ALWAYS);
         Rows.Section section10 = this.rows.section(linearLayout, getString(R.string.picture), getString(R.string.picture_hint));
         this.pictureValue = this.rows.valueRow(section10.card, getString(R.string.picture_current), "", false, null).value;
         this.rows.actionRow(section10.card, getString(R.string.picture_choose), false, SettingsActivity$$Lambda$15.lambdaFactory$(this));

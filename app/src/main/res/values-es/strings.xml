@@ -222,5 +222,7 @@
     <string name="intro_again">Configuración inicial</string>
     <string name="group_status_bar">Barra de estado</string>
     <string name="ios_status_bar">Como en el iPhone en la pantalla de inicio</string>
-    <string name="ios_status_bar_sub">La hora y los iconos a las distancias del iPhone; en las apps, como en One UI. Requiere reiniciar System UI.</string>
+    <string name="ios_status_bar_sub">La hora y los iconos a las distancias del iPhone. Requiere reiniciar System UI.</string>
+    <string name="ios_status_bar_always">Siempre, también en las apps</string>
+    <string name="ios_status_bar_always_sub">En las apps, la barra de estado también se queda en el lugar del iPhone y no vuelve al de One UI. Las apps no se mueven.</string>
 </resources>

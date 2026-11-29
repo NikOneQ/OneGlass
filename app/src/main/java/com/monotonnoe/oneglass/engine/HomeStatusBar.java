@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Region;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +18,7 @@ import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,12 +39,19 @@ import de.robv.android.xposed.XposedHelpers;
  * screen the status bar window grows by the difference while the insets it gives apps stay as
  * they are (StatusBarWindowControllerImpl sizes them apart from the window: it does the same
  * for its launch animations), its contents move down and the left group (the time and its
- * chips) moves in.
+ * chips) moves in. Touches on the band the window grew by go through to the window under it
+ * (8.87), so it takes nothing from the app or the Home screen below.
+ *
+ * <p>With "always" (8.87) One UI Home keeps saying "shown", and the status bar stays at the
+ * iPhone's place in apps too. Turned sideways it is at One UI's place; upright again, back at
+ * the iPhone's: the moves are measured again whenever the bar is laid out (a turn, a wider time).
  */
 final class HomeStatusBar {
     static final float CLOCK_CENTER_X = 58.2f / 393f;
     static final float CENTER_Y = 35.4f / 393f;
     private static final long DURATION = 450;
+    /** ViewTreeObserver.InternalInsetsInfo's TOUCHABLE_INSETS_REGION. */
+    private static final int TOUCHABLE_INSETS_REGION = 3;
     /** iOS's ease, as the settings' page pushes. */
     private static final PathInterpolator CURVE = new PathInterpolator(0.2f, 0.85f, 0.15f, 1f);
 
@@ -55,6 +64,8 @@ final class HomeStatusBar {
     /** StatusBarWindowControllerImpl, seen in its apply(), and set while inside it. */
     private static Object window;
     private static Object applying;
+    /** The status bar window's root, whose touchable area leaves out the band it grew by. */
+    private static View touchRoot;
     private static final Map<String, Integer> IDS = new HashMap<>();
 
     /** One UI Home says the Home screen is up. */
@@ -86,7 +97,7 @@ final class HomeStatusBar {
                     View v = (View) p.thisObject;
                     barRef = new WeakReference<>(v);
                     IDS.clear();
-                    if (home) whenLaidOut(v);
+                    v.addOnLayoutChangeListener(RELAID);
                 }));
         Class<?> win = Class.forName(WINDOW, false, cl);
         XposedBridge.hookAllMethods(win, "apply", new SafeHook("home status bar window") {
@@ -94,6 +105,10 @@ final class HomeStatusBar {
             protected void before(XC_MethodHook.MethodHookParam p) {
                 window = p.thisObject;
                 applying = p.thisObject;
+                if (touchRoot == null) {
+                    passTouchesBelow((View) XposedHelpers.getObjectField(p.thisObject,
+                            "mStatusBarWindowView"));
+                }
             }
 
             @Override
@@ -134,11 +149,8 @@ final class HomeStatusBar {
         home = shown;
         View bar = barRef.get();
         if (shown) {
-            if (bar == null) return;
-            if (!measure(bar)) {
-                whenLaidOut(bar);
-                return;
-            }
+            // Not measurable yet (not laid out, or sideways): its next layout places it.
+            if (bar == null || !measure(bar)) return;
             extra = dy;
             relayoutWindow();
             animateTo(1f, null);
@@ -150,32 +162,38 @@ final class HomeStatusBar {
         }
     }
 
-    /** The status bar view is new (or not laid out yet): placed at once when it is. */
-    private static void whenLaidOut(View bar) {
-        if (bar.getWidth() > 0 && bar.isAttachedToWindow()) {
-            settle(bar);
-            return;
-        }
-        bar.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or,
-                                       int ob) {
-                v.removeOnLayoutChangeListener(this);
-                v.post(() -> settle(v));
-            }
-        });
-    }
+    private static final View.OnLayoutChangeListener RELAID =
+            (v, l, t, r, b, ol, ot, or, ob) -> {
+                try {
+                    relaid(v);
+                } catch (Throwable e) {
+                    XLog.e("home status bar layout", e);
+                }
+            };
 
-    private static void settle(View bar) {
-        if (bar != barRef.get()) return;
-        cancelAnimator();
-        if (!home || !measure(bar)) {
-            place(bar, 0f);
+    /**
+     * The bar was laid out again (a new bar, a turn, a wider time): while shown, the moves are
+     * measured again; sideways, One UI's place.
+     */
+    private static void relaid(View bar) {
+        if (!home || bar != barRef.get()) return;
+        if (!measure(bar)) {
+            if (progress != 0f || extra != 0) {
+                cancelAnimator();
+                place(bar, 0f);
+                if (extra != 0) {
+                    extra = 0;
+                    relayoutWindow();
+                }
+            }
             return;
         }
-        extra = dy;
-        relayoutWindow();
-        place(bar, 1f);
+        // While moving in, the animation places it; settled, the new moves apply at once.
+        if (animator == null) place(bar, 1f);
+        if (extra != dy) {
+            extra = dy;
+            relayoutWindow();
+        }
     }
 
     /**
@@ -316,6 +334,57 @@ final class HomeStatusBar {
             }
         } catch (Throwable ignored) {
             // No per-rotation params: the height above is the window's.
+        }
+    }
+
+    /**
+     * The status bar window takes touches on its old height only: the band it grew by passes
+     * them to the window below (the app, the Home screen), as an InternalInsetsInfo region.
+     */
+    private static void passTouchesBelow(View root) {
+        if (root == null) return;
+        touchRoot = root;
+        try {
+            Class<?> type = Class.forName(
+                    "android.view.ViewTreeObserver$OnComputeInternalInsetsListener");
+            Object listener = Proxy.newProxyInstance(HomeStatusBar.class.getClassLoader(),
+                    new Class<?>[]{type}, (proxy, method, args) -> {
+                        switch (method.getName()) {
+                            case "onComputeInternalInsets":
+                                touchable(root, args[0]);
+                                return null;
+                            case "equals":
+                                return proxy == args[0];
+                            case "hashCode":
+                                return System.identityHashCode(proxy);
+                            case "toString":
+                                return "OneGlass status bar touches";
+                            default:
+                                return null;
+                        }
+                    });
+            XposedHelpers.callMethod(root.getViewTreeObserver(),
+                    "addOnComputeInternalInsetsListener", listener);
+        } catch (Throwable t) {
+            XLog.e("home status bar touches", t);
+        }
+    }
+
+    private static void touchable(View root, Object info) {
+        int by = extra;
+        if (by <= 0) return;
+        try {
+            Region region = (Region) XposedHelpers.getObjectField(info, "touchableRegion");
+            int bottom = Math.max(0, root.getHeight() - by);
+            // Another listener's region stays, cut to the old height.
+            if (XposedHelpers.getIntField(info, "mTouchableInsets") == TOUCHABLE_INSETS_REGION) {
+                region.op(0, 0, root.getWidth(), bottom, Region.Op.INTERSECT);
+            } else {
+                region.set(0, 0, root.getWidth(), bottom);
+            }
+            XposedHelpers.callMethod(info, "setTouchableInsets", TOUCHABLE_INSETS_REGION);
+        } catch (Throwable t) {
+            XLog.e("home status bar touch region", t);
         }
     }
 

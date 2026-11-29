@@ -224,5 +224,7 @@
     <string name="intro_restart_systemui" translatable="false">System UI</string>
     <string name="group_status_bar">Status Bar</string>
     <string name="ios_status_bar">As on iPhone on the Home Screen</string>
-    <string name="ios_status_bar_sub">The time and icons at the iPhone’s distances; in apps, as One UI has them. Needs a restart of System UI.</string>
+    <string name="ios_status_bar_sub">The time and icons at the iPhone’s distances. Needs a restart of System UI.</string>
+    <string name="ios_status_bar_always">Always, in Apps Too</string>
+    <string name="ios_status_bar_always_sub">In apps too, the status bar stays at the iPhone’s place instead of going back to One UI’s. Apps keep their layout.</string>
 </resources>

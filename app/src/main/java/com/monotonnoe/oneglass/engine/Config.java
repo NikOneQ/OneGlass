@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "8.86";
+    static final String VERSION = "8.87";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -109,10 +109,12 @@ final class Config {
     /** Notification badges as iOS's: a white disc with a black count (BadgeColors). */
     static boolean iosBadges = true;
     /**
-     * On the Home screen the status bar at the iPhone's distances, the media chip compact; back
-     * to One UI's as an app opens (HomeLink, HomeStatusBar).
+     * On the Home screen the status bar at the iPhone's distances; back to One UI's as an app
+     * opens (HomeLink, HomeStatusBar).
      */
     static boolean iosStatusBar = true;
+    /** The status bar at the iPhone's distances everywhere: it stays there in apps too. */
+    static boolean iosStatusBarAlways = true;
     static float glassHairline = 0.5f;
     /** The light glare over photo widgets (Gallery, Google Photos), 0..1. */
     static float galleryGlare = 0f;
