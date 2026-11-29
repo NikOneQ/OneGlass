@@ -5,8 +5,6 @@ import com.monotonnoe.oneglass.R;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.app.WallpaperColors;
-import android.app.WallpaperManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -117,10 +115,30 @@ final class Intro extends FrameLayout {
     private View coming;
     private Insets insets = Insets.NONE;
 
-    /** The phones' wallpaper until a photo is chosen: a plain gradient. */
-    private static final int[] GRADIENT = {0xFF1E3A8A, 0xFF7C3AED, 0xFFF97316};
-    private static final float[] GRADIENT_STOPS = {0f, 0.55f, 1f};
-    private int[] gradient = GRADIENT.clone();
+    /**
+     * The phones' wallpaper until a photo is chosen: a gradient made from a photo of a zebra
+     * pattern the user chose (navy, a slate middle, a cream light on the right below the middle),
+     * blurred until only its colours are left and sampled 6 by 12; drawn stretched with bilinear
+     * filtering, which smooths it.
+     */
+    private static final int MESH_W = 6;
+    private static final int MESH_H = 12;
+    private static final int[] MESH = {
+            0xFF111232, 0xFF0E0E2F, 0xFF111231, 0xFF171836, 0xFF1E1E3A, 0xFF25263D,
+            0xFF191938, 0xFF111232, 0xFF171835, 0xFF21223C, 0xFF2C2C43, 0xFF3B3A4B,
+            0xFF181837, 0xFF131433, 0xFF1A1B37, 0xFF272740, 0xFF333347, 0xFF454450,
+            0xFF151635, 0xFF161735, 0xFF21213C, 0xFF303045, 0xFF3C3B4C, 0xFF4A4953,
+            0xFF191937, 0xFF1D1E3A, 0xFF2B2B43, 0xFF3C3B4D, 0xFF4F4E58, 0xFF686566,
+            0xFF171835, 0xFF1E203B, 0xFF2C2E45, 0xFF424150, 0xFF6D6A6B, 0xFF9C9888,
+            0xFF141635, 0xFF1C1E3A, 0xFF2F3146, 0xFF504F59, 0xFF828079, 0xFFB9B59C,
+            0xFF141736, 0xFF20233E, 0xFF404151, 0xFF696769, 0xFF8B887F, 0xFFB2AF97,
+            0xFF1A1C39, 0xFF2F3046, 0xFF57565E, 0xFF787572, 0xFF8B877E, 0xFF9E9989,
+            0xFF22243F, 0xFF36384C, 0xFF52525C, 0xFF676568, 0xFF777472, 0xFF827F77,
+            0xFF20233E, 0xFF2B2D45, 0xFF393C4E, 0xFF434553, 0xFF50515B, 0xFF585A5F,
+            0xFF1A1D38, 0xFF222640, 0xFF282D45, 0xFF2D3147, 0xFF34394B, 0xFF3A404E,
+    };
+    private final Bitmap mesh = Bitmap.createBitmap(MESH, MESH_W, MESH_H,
+            Bitmap.Config.ARGB_8888);
     private Bitmap wallpaper;
     /** A photo was set as the wallpaper here: the pictures show it, not the colours read back. */
     private boolean photoSet;
@@ -174,7 +192,6 @@ final class Intro extends FrameLayout {
             steps[i].setVisibility(i == step ? VISIBLE : INVISIBLE);
         }
         steps[step].bringToFront();
-        loadWallpaper();
     }
 
     int step() {
@@ -196,55 +213,7 @@ final class Intro extends FrameLayout {
         return true;
     }
 
-    /** Back from elsewhere (One UI's wallpapers): what the wallpaper's colours are now. */
-    void onResume() {
-        if (!photoSet) loadWallpaper();
-    }
-
     // ---------------------------------------------------------------- the wallpaper
-
-    /** The gradient the phones show until a photo is chosen: the wallpaper's own colours. */
-    private void loadWallpaper() {
-        Context app = ui.context.getApplicationContext();
-        new Thread(() -> {
-            int[] g = gradientOf(app);
-            main.post(() -> {
-                if (photoSet) return;
-                gradient = g;
-                invalidatePictures();
-            });
-        }, "OneGlassIntro").start();
-    }
-
-    /**
-     * Top to bottom, the wallpaper's three main colours, vivid (its picture cannot be read here,
-     * its colours can); without them blue, violet and orange.
-     */
-    private static int[] gradientOf(Context c) {
-        try {
-            WallpaperColors colors = WallpaperManager.getInstance(c)
-                    .getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
-            if (colors != null) {
-                int a = 0xFF000000 | colors.getPrimaryColor().toArgb();
-                int b = colors.getSecondaryColor() != null
-                        ? 0xFF000000 | colors.getSecondaryColor().toArgb() : GRADIENT[1];
-                int d = colors.getTertiaryColor() != null
-                        ? 0xFF000000 | colors.getTertiaryColor().toArgb() : GRADIENT[2];
-                return new int[]{vivid(a, 0.42f), vivid(b, 0.6f), vivid(d, 0.78f)};
-            }
-        } catch (Throwable ignored) {
-            // The colours below.
-        }
-        return GRADIENT.clone();
-    }
-
-    private static int vivid(int color, float value) {
-        float[] hsv = new float[3];
-        android.graphics.Color.colorToHSV(color, hsv);
-        hsv[1] = Math.max(hsv[1], 0.55f);
-        hsv[2] = value;
-        return android.graphics.Color.HSVToColor(hsv);
-    }
 
     /** A copy for the pictures: software, at most 1080 px on its long side. */
     static Bitmap small(Bitmap b) {
@@ -884,6 +853,8 @@ final class Intro extends FrameLayout {
         private final RectF r = new RectF();
         private final RectF screen = new RectF();
         private final Matrix m = new Matrix();
+        /** The glass shapes' rim: a hairline of the phone's screen, whatever the shape's size. */
+        private float hair = 1f;
 
         Phones(boolean pair) {
             super(ui.context);
@@ -937,6 +908,7 @@ final class Intro extends FrameLayout {
             float border = w * 0.03f;
             screen.set(r);
             screen.inset(border, border);
+            hair = Math.max(1f, screen.width() * 0.0065f);
             float sc = corner - frame - border;
             c.save();
             path.reset();
@@ -961,11 +933,8 @@ final class Intro extends FrameLayout {
         private void drawWallpaper(Canvas c, RectF s) {
             Bitmap b = photoSet ? wallpaper : null;
             if (b == null || b.isRecycled()) {
-                // No photo chosen: a plain gradient in the wallpaper's colours.
-                fill.setShader(new LinearGradient(s.left, s.top, s.left + s.width() * 0.3f,
-                        s.bottom, gradient, GRADIENT_STOPS, Shader.TileMode.CLAMP));
-                c.drawRect(s, fill);
-                fill.setShader(null);
+                // No photo chosen: the gradient.
+                c.drawBitmap(mesh, null, s, bitmap);
                 return;
             }
             float k = Math.max(s.width() / b.getWidth(), s.height() / b.getHeight());
@@ -983,7 +952,7 @@ final class Intro extends FrameLayout {
             ContinuousCorners.path(path, g, radius);
             c.drawPath(path, fill);
             fill.setShader(null);
-            stroke.setStrokeWidth(Math.max(1f, g.width() * 0.035f));
+            stroke.setStrokeWidth(hair);
             stroke.setColor(0x8CFFFFFF);
             c.drawPath(path, stroke);
         }

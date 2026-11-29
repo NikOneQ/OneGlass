@@ -314,7 +314,6 @@ public final class SettingsActivity extends Activity implements Intro.Host {
     @Override // android.app.Activity
     protected void onResume() {
         super.onResume();
-        if (intro != null) intro.onResume();
         prefs.registerOnSharedPreferenceChangeListener(statusListener);
         getContentResolver().registerContentObserver(
                 android.provider.Settings.Global.getUriFor(Settings.GLOBAL_LOCK_STATUS), false,
