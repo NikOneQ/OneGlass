@@ -1738,30 +1738,40 @@ final class LiquidGlass {
         return iosPillLook(fArr, f, 0.0f);
     }
 
-    static float iosPillLook(float[] fArr, float f, float f2) {
-        fArr[0] = 0.0f;
-        fArr[1] = 0.42f * f;
-        fArr[2] = Math.max(DEPTH, 3.2f * f);
-        fArr[3] = 0.49f * f;
-        fArr[4] = Math.max(DEPTH, IOS_WIDGET_SATURATION * f);
-        fArr[5] = 0.05f;
-        fArr[6] = 1.29f;
-        fArr[7] = 0.08f;
-        fArr[8] = Math.min(DEPTH, Config.glassRim);
-        fArr[9] = 0.08f;
-        fArr[10] = 12.6f * f;
-        fArr[11] = IOS_PILL_HAIRLINE * Math.min(DEPTH, Config.glassHairline);
-        fArr[12] = (40.0f * f) + DEPTH;
-        fArr[16] = f2;
-        fArr[17] = 0.0f;
-        fArr[18] = 3.3f;
-        fArr[19] = 0.0f;
-        fArr[20] = 1.0f;
-        fArr[21] = 2.8f;
-        if (fArr[11] > 0.0f) {
-            return fArr[3] + fArr[4] + IOS_LIFT_OF_VEIL;
-        }
-        return 0.0f;
+    /**
+     * The search pill's rim and glow, fitted to iOS's own pill: a dark-mode iPhone home screen
+     * scaled to 547 px wide (one of its pixels is 1.974 of a 1080 px screen's; its dock matches
+     * CellGlass's large-dock proportions exactly). The shader on that black backdrop, scaled the
+     * same way, matches the screenshot's pill to its JPEG noise (rms 2.3 levels of 255; the
+     * previous look, 5.0). On black: fill 13, the rim 66-72 at the top and bottom, 2-3 px in
+     * from the edge, gone at the round ends, and a short glow inside it.
+     */
+    static float iosPillLook(float[] v, float px, float lensK) {
+        v[0] = 0f;
+        // The rim: brightest 2.53 px inside the edge, fading over 2.66 px either side.
+        v[1] = 2.53f * px;
+        v[2] = Math.max(1f, 2.66f * px);
+        // The dark hairline just outside the edge (on black it shows nowhere).
+        v[3] = 0.49f * px;
+        v[4] = Math.max(1f, 1.3f * px);
+        // No rim where the light does not fall; where it does, c * 1.23 + 0.062.
+        v[5] = 0f;
+        v[6] = 1.23f;
+        v[7] = 0.062f;
+        v[8] = Math.min(1f, Config.glassRim);
+        // The glow inside the rim: 0.213 at the edge, falling off over 4.28 px.
+        v[9] = 0.213f;
+        v[10] = 4.28f * px;
+        v[11] = IOS_PILL_HAIRLINE * Math.min(1f, Config.glassHairline);
+        v[12] = 40f * px + 1f;
+        v[16] = lensK;
+        v[17] = 0f;
+        // The light on the top and the bottom only: |n.light| to the 4.93.
+        v[18] = 4.93f;
+        v[19] = 0f;
+        v[20] = 1f;
+        v[21] = 2.8f;
+        return v[11] > 0f ? v[3] + v[4] + 0.5f : 0f;
     }
 
     static float sideLens(float f, float f2) {
