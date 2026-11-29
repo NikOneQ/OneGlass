@@ -240,7 +240,7 @@ final class FolderPreview {
                         return;
                     }
                     make.setDensity(canvas.getDensity());
-                    float f = ratio * (intValue / intValue2);
+                    float f = ratio * (intValue / (float) intValue2);
                     int save = canvas.save();
                     try {
                         canvas.scale(f, f);

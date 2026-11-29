@@ -633,7 +633,7 @@ final class HomePreview extends FrameLayout {
         Bitmap copyFor = copyFor(rectF);
         if (Settings.style == 0 && copyFor != null && Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated()) {
             try {
-                this.copyToView.setScale(this.source.getWidth() / copyFor.getWidth(), this.source.getHeight() / copyFor.getHeight());
+                this.copyToView.setScale(this.source.getWidth() / (float) copyFor.getWidth(), this.source.getHeight() / (float) copyFor.getHeight());
                 this.copyToView.postConcat(this.srcToView);
                 this.samples[i].draw(canvas, copyFor, this.copyToView, rectF, f, f2, f3, i6, this.ui.density, z2);
                 if (z3 || i6 != 0) {
@@ -651,7 +651,7 @@ final class HomePreview extends FrameLayout {
         if (copyFor != null) {
             BitmapShader bitmapShader = new BitmapShader(copyFor, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix matrix = new Matrix();
-            matrix.setScale(this.source.getWidth() / copyFor.getWidth(), this.source.getHeight() / copyFor.getHeight());
+            matrix.setScale(this.source.getWidth() / (float) copyFor.getWidth(), this.source.getHeight() / (float) copyFor.getHeight());
             matrix.postConcat(this.srcToView);
             bitmapShader.setLocalMatrix(matrix);
             this.fill.setShader(bitmapShader);

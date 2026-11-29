@@ -483,7 +483,7 @@ final class LockButtons {
             float f5 = fArr[min + 1];
             float f6 = fArr[Math.min(fArr.length - 1, min + BUTTON_BLUR)];
             iArr[i] = (Math.round(Math.max(0.0f, Math.min(1.0f, Math.max(0.0f, ((f2 * ((((((f4 * 3.0f) - f3) - (3.0f * f5)) + f6) * f2) * f2)) + (((2.0f * f4) + ((f5 - f3) * f2)) + ((((((2.0f * f3) - (5.0f * f4)) + (4.0f * f5)) - f6) * f2) * f2))) * ICON) * f)) * 255.0f) << 24) | 16777215;
-            fArr2[i] = i / 72;
+            fArr2[i] = i / 72f;
         }
         return new SweepGradient(0.0f, 0.0f, iArr, fArr2);
     }

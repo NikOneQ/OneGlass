@@ -1280,14 +1280,14 @@ final class IconBlur {
         int max2 = Math.max(0, i3 - 2);
         int min = (Math.min(width - 1, i + 2) - max) + 1;
         int min2 = (Math.min(height - 1, i2 + 2) - max2) + 1;
-        if (min * min2 > ((width * height) * 85) / 100) {
+        if ((long) min * min2 > (long) width * height * 85 / 100) {
             return new Peel(bitmap, 0, 0, isWhite, 0.0f, ICON_ZOOM);
         }
         Bitmap createBitmap = Bitmap.createBitmap(bitmap, max, max2, min, min2);
         if (createBitmap != bitmap) {
             bitmap.recycle();
         }
-        return new Peel(createBitmap, max, max2, isWhite, max2 / height, min2 / height);
+        return new Peel(createBitmap, max, max2, isWhite, max2 / (float) height, min2 / (float) height);
     }
 
     static final class Wrapper extends Drawable implements Drawable.Callback {

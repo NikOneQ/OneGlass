@@ -920,7 +920,7 @@ final class LiquidGlass {
 
     private static Bitmap downscale(Context context, Bitmap bitmap) {
         screenSize(context);
-        float min = Math.min(DEPTH, Math.max(screenWidth / bitmap.getWidth(), screenHeight / bitmap.getHeight()) * IOS_LIFT_OF_VEIL);
+        float min = Math.min(DEPTH, Math.max(screenWidth / (float) bitmap.getWidth(), screenHeight / (float) bitmap.getHeight()) * IOS_LIFT_OF_VEIL);
         return Bitmap.createScaledBitmap(bitmap.getConfig() == Bitmap.Config.HARDWARE ? bitmap.copy(Bitmap.Config.ARGB_8888, false) : bitmap, Math.max(1, Math.round(bitmap.getWidth() * min)), Math.max(1, Math.round(min * bitmap.getHeight())), true);
     }
 
@@ -1137,8 +1137,8 @@ final class LiquidGlass {
 
         Prepared(Bitmap bitmap, Bitmap bitmap2) {
             this.bitmap = bitmap;
-            this.scaleX = bitmap2.getWidth() / bitmap.getWidth();
-            this.scaleY = bitmap2.getHeight() / bitmap.getHeight();
+            this.scaleX = bitmap2.getWidth() / (float) bitmap.getWidth();
+            this.scaleY = bitmap2.getHeight() / (float) bitmap.getHeight();
         }
     }
 

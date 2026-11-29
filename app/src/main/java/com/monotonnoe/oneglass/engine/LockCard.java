@@ -68,8 +68,8 @@ final class LockCard {
             this.node.setPosition(0, 0, i9, i10);
             this.node.setPivotX(0.0f);
             this.node.setPivotY(0.0f);
-            this.node.setScaleX(i7 / i9);
-            this.node.setScaleY(i8 / i10);
+            this.node.setScaleX(i7 / (float) i9);
+            this.node.setScaleY(i8 / (float) i10);
         }
         if (this.lens == null || i7 != this.effectW || i8 != this.effectH || f != this.effectRadius || i5 != this.effectBlur || i6 != this.effectRefraction) {
             this.effectW = i7;
@@ -80,7 +80,7 @@ final class LockCard {
             if (this.lens == null) {
                 this.lens = new RuntimeShader(this.round ? LIQUID : LENS);
             }
-            float f3 = i9 / i7;
+            float f3 = i9 / (float) i7;
             float min = Math.min(i3, i4);
             this.lens.setFloatUniform("size", i9, i10);
             if (this.round) {

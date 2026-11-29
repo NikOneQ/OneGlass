@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "8.87";
+    static final String VERSION = "8.88";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -114,7 +114,7 @@ final class Config {
      */
     static boolean iosStatusBar = true;
     /** The status bar at the iPhone's distances everywhere: it stays there in apps too. */
-    static boolean iosStatusBarAlways = true;
+    static boolean iosStatusBarAlways = false;
     static float glassHairline = 0.5f;
     /** The light glare over photo widgets (Gallery, Google Photos), 0..1. */
     static float galleryGlare = 0f;
