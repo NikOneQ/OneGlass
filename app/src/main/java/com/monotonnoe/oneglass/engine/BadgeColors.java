@@ -1,102 +1,120 @@
 package com.monotonnoe.oneglass.engine;
 
-import android.os.SystemClock;
+import android.graphics.Paint;
 import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * iOS's notification badges: a white disc with a black count.
  *
- * One UI Home takes its badges' colours from the theme, even the default one: HoneySpace's
- * OpenThemeDataSourceImpl logs "badgeBackgroundColor: -701165, badgeTextColor: 33554431" when
- * it preloads them (0xFFF54E13; 0x01FFFFFF, "none", white). The getters for these colours are
- * found by name among HoneySpace's theme classes and answer white and black instead. Done once,
- * off the main thread, as the launcher starts (before it draws a badge); what was hooked is
- * logged ("badge colours: ...").
+ * One UI Home draws a notification badge with one of three renderers (IconViewImpl's
+ * updateBadgeRenderer picks it): NumberBadgeRenderer for the count, its subclass
+ * TaskbarNumberBadgeRenderer in the taskbar, and DotBadgeRenderer for a dot when counts are off.
+ * Each paints the disc with its Paint "painter" and the count with "textPainter", coloured by its
+ * private updateBadgePainter() from R.color.badge_bg_color (#F54D13) and badge_number_color
+ * (#FCFCFC), or a theme's BADGE_BG_COLOR and BADGE_TEXT_COLOR. updateBadgePainter() runs when the
+ * renderer is made and on every theme change; after it the two Paints are made white and black.
+ * A theme can also draw a picture instead of the disc (ThemeItem.COUNTER_BUBBLE, which
+ * OpenThemeDataSource.loadDrawable gives): with iOS badges it is not used, so the disc is drawn.
  */
 final class BadgeColors {
     static final int BACKGROUND = 0xFFFFFFFF;
     static final int TEXT = 0xFF000000;
+    /** One UI rims its disc with a 1 px black glow; around white it reads as an outline. */
+    static final int SHADOW = 0x40000000;
+
+    private static final String RENDERERS = "com.honeyspace.ui.common.iconview.renderer.";
+    private static final Set<Class<?>> themeSources = new HashSet<>();
 
     private BadgeColors() {
     }
 
-    static void installSoon(final ClassLoader cl, final String apk) {
-        Thread t = new Thread(() -> install(cl, apk), "OneGlassBadges");
-        t.start();
+    static void install(ClassLoader cl) {
+        StringBuilder done = new StringBuilder();
+        hookPainter(cl, "NumberBadgeRenderer", done);
+        hookPainter(cl, "DotBadgeRenderer", done);
+        try {
+            Class<?> c = Class.forName(RENDERERS + "NumberBadgeRenderer", false, cl);
+            Set<?> h = XposedBridge.hookAllMethods(c, "getThemeDrawable",
+                    SafeHook.before("badge bubble", p -> {
+                        if (Config.iosBadges) p.setResult(null);
+                    }));
+            if (h != null && !h.isEmpty()) done.append(" NumberBadgeRenderer#getThemeDrawable");
+        } catch (Throwable t) {
+            XLog.e("badge bubble", t);
+        }
+        XLog.i("badge colours:" + (done.length() > 0 ? done : " nothing hooked"));
     }
 
-    private static void install(ClassLoader cl, String apk) {
-        long start = SystemClock.uptimeMillis();
-        int classes = 0;
-        int hooked = 0;
-        StringBuilder names = new StringBuilder();
+    private static void hookPainter(ClassLoader cl, String name, StringBuilder done) {
         try {
-            ArrayList<String> themeClasses = new ArrayList<>();
-            Class<?> dexFile = Class.forName("dalvik.system.DexFile");
-            Object dex = dexFile.getConstructor(String.class).newInstance(apk);
-            try {
-                Enumeration<?> entries = (Enumeration<?>) dexFile.getMethod("entries").invoke(dex);
-                while (entries != null && entries.hasMoreElements()) {
-                    String n = String.valueOf(entries.nextElement());
-                    if (!n.startsWith("com.honeyspace.") || n.indexOf('$') >= 0) continue;
-                    if (n.substring(n.lastIndexOf('.') + 1).contains("Theme")) themeClasses.add(n);
-                }
-            } finally {
-                try {
-                    dexFile.getMethod("close").invoke(dex);
-                } catch (Throwable ignored) {
-                }
-            }
-            for (String n : themeClasses) {
-                Class<?> c;
-                try {
-                    c = Class.forName(n, false, cl);
-                } catch (Throwable t) {
-                    continue;
-                }
-                classes++;
-                Method[] methods;
-                try {
-                    methods = c.getDeclaredMethods();
-                } catch (Throwable t) {
-                    continue;
-                }
-                for (Method m : methods) {
-                    if (Modifier.isAbstract(m.getModifiers()) || m.getParameterTypes().length != 0) {
-                        continue;
-                    }
-                    Class<?> r = m.getReturnType();
-                    if (r != int.class && r != Integer.class) continue;
-                    String name = m.getName().toLowerCase(Locale.ROOT);
-                    final int colour;
-                    if (name.contains("badgebackgroundcolor") || name.contains("badgebgcolor")) {
-                        colour = BACKGROUND;
-                    } else if (name.contains("badgetextcolor")) {
-                        colour = TEXT;
-                    } else {
-                        continue;
-                    }
-                    try {
-                        XposedBridge.hookMethod(m, SafeHook.after("badge colour", p -> {
-                            if (Config.iosBadges) p.setResult(colour);
-                        }));
-                        hooked++;
-                        names.append(' ').append(c.getSimpleName()).append('#').append(m.getName());
-                    } catch (Throwable t) {
-                        XLog.e("badge colour " + c.getName() + "#" + m.getName(), t);
-                    }
-                }
-            }
+            Class<?> c = Class.forName(RENDERERS + name, false, cl);
+            Set<?> h = XposedBridge.hookAllMethods(c, "updateBadgePainter",
+                    SafeHook.after("badge colours " + name, p -> {
+                        if (!Config.iosBadges) return;
+                        Object renderer = p.thisObject;
+                        Paint disc = paint(renderer, "painter");
+                        if (disc != null) {
+                            disc.setColor(BACKGROUND);
+                            disc.setShadowLayer(1.0f, 0f, 0f, SHADOW);
+                        }
+                        Paint count = paint(renderer, "textPainter");
+                        if (count != null) count.setColor(TEXT);
+                        noThemeBubble(renderer, p.method.getDeclaringClass());
+                    }));
+            if (h != null && !h.isEmpty()) done.append(' ').append(name).append("#updateBadgePainter");
         } catch (Throwable t) {
-            XLog.e("badge colours", t);
+            XLog.e("badge colours " + name, t);
         }
-        XLog.i("badge colours: " + hooked + " getters in " + classes + " theme classes, "
-                + (SystemClock.uptimeMillis() - start) + " ms" + (hooked > 0 ? ":" + names
-                : " (none: send One UI Home's APK to find where it keeps them)"));
+    }
+
+    /** A Paint field of the renderer (declared in it or, for the taskbar's, in its superclass). */
+    private static Paint paint(Object renderer, String field) {
+        Field f = XposedHelpers.findFieldIfExists(renderer.getClass(), field);
+        if (f == null) return null;
+        try {
+            Object v = f.get(renderer);
+            return v instanceof Paint ? (Paint) v : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * DotBadgeRenderer asks the theme for COUNTER_BUBBLE inside draw(): it is turned off where the
+     * theme gives it, in the theme source (only these renderers ask for it). The source is the
+     * renderer's own, from its private getOpenThemeDataSource(); its class is hooked once.
+     */
+    private static void noThemeBubble(Object renderer, Class<?> declaring) {
+        Object source;
+        try {
+            Method get = declaring.getDeclaredMethod("getOpenThemeDataSource");
+            get.setAccessible(true);
+            source = get.invoke(renderer);
+        } catch (Throwable t) {
+            return;
+        }
+        if (source == null) return;
+        Class<?> c = source.getClass();
+        synchronized (themeSources) {
+            if (!themeSources.add(c)) return;
+        }
+        try {
+            Set<?> h = XposedBridge.hookAllMethods(c, "loadDrawable",
+                    SafeHook.before("badge theme bubble", p -> {
+                        if (Config.iosBadges && p.args.length == 1 && p.args[0] instanceof Enum
+                                && "COUNTER_BUBBLE".equals(((Enum<?>) p.args[0]).name())) {
+                            p.setResult(null);
+                        }
+                    }));
+            XLog.i("badge theme bubble: " + c.getName() + "#loadDrawable x"
+                    + (h == null ? 0 : h.size()));
+        } catch (Throwable t) {
+            XLog.e("badge theme bubble", t);
+        }
     }
 }
