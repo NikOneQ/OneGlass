@@ -50,7 +50,9 @@ final class CellGlass {
     private static final float IOS_L_CORNER = 0.433f;
     private static final float IOS_L_CORNER_N = 3.1f;
     private static final float IOS_L_HEIGHT = 0.2418f;
-    private static final float IOS_L_PAD = 0.031f;
+    /** Large icons: the platter's padding and iOS's tile, shares of the screen's width. */
+    private static final float IOS_L_PAD = 0.0307f;
+    private static final float IOS_L_TILE = 0.1763f;
     private static final float IOS_L_SIDE = 0.0435f;
     private static final float IOS_MIN_GAP = 0.12f;
     private static final float IOS_PAD = 0.048f;
@@ -501,9 +503,12 @@ final class CellGlass {
                 f7 = 0.36f;
             }
             float f16 = width - (2.0f * f3);
-            float max = Math.max(f4, 1.08f * f2);
-            float dockGap = dockGap(i2, f16, f2, f5);
-            float dockFirst = dockFirst(i2, f3, f16, f2, dockGap, width);
+            // Large icons stand where iOS's do: laid out for iOS's tile, each icon scaled to it.
+            float tile = largeDock ? IOS_L_TILE * width : f2;
+            float iconScale = largeDock ? Math.max(0.8f, Math.min(1.25f, tile / f2)) : 1.0f;
+            float max = Math.max(f4, 1.08f * tile);
+            float dockGap = dockGap(i2, f16, tile, f5);
+            float dockFirst = dockFirst(i2, f3, f16, tile, dockGap, width);
             float f17 = 0.0f;
             for (int i5 = 0; i5 < i2; i5++) {
                 f17 += D_Y[i5];
@@ -525,7 +530,7 @@ final class CellGlass {
             float f18 = 0.0f;
             while (i10 < i2) {
                 int i11 = D_ORDER[i10];
-                DockLayout.set(D_ICON[i11], (dockFirst + (i10 * (f2 + dockGap))) - (D_X[i11] + f14), min2 - (D_Y[i11] + f15), 1.0f, D_PX[i11], D_PY[i11], D_SIZE[i11]);
+                DockLayout.set(D_ICON[i11], (dockFirst + (i10 * (tile + dockGap))) - (D_X[i11] + f14), min2 - (D_Y[i11] + f15), iconScale, D_PX[i11], D_PY[i11], D_SIZE[i11]);
                 i10++;
                 f18 = (D_CORNER[i11] * 1.0f) + f18;
             }
@@ -533,7 +538,7 @@ final class CellGlass {
             TRAY_RECT.set(f3 - f14, (min2 - (max / 2.0f)) - f15, (width - f3) - f14, ((max / 2.0f) + min2) - f15);
             trayCorner = Math.min(f7 * max, max / 2.0f);
             trayRound = largeDock;
-            trayTile = f2;
+            trayTile = tile;
         } else {
             DockLayout.clear();
             float min3 = Math.min(width, height2) * Config.dockTrayEdge;
