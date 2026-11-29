@@ -11,8 +11,8 @@ android {
         // One UI 8.5 = Android 16 (API 36). AGSL RuntimeShader needs API 33+.
         minSdk 31
         targetSdk 36
-        versionCode 311
-        versionName "8.74"
+        versionCode 312
+        versionName "8.75"
     }
 
     // One permanent key (signing/, in the repository as asked), so that each new APK

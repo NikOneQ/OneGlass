@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "8.74";
+    static final String VERSION = "8.75";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -95,6 +95,11 @@ final class Config {
     static boolean iosWidgetCorners = true;
     /** The lit rim and the dark hairline around the glass (ionic-theme-ios27), 0..1. */
     static float glassRim = 1f;
+    /**
+     * A milky layer over the finished glass: white of this alpha (0..0.6) on top of the lens,
+     * the rim and the veil, which stay as they are. 0, none.
+     */
+    static float glassMilk = 0f;
     static float glassHairline = 0.5f;
     /** The light glare over photo widgets (Gallery, Google Photos), 0..1. */
     static float galleryGlare = 0f;

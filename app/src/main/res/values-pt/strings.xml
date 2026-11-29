@@ -44,6 +44,7 @@
     <string name="lens_amount">Refração</string>
     <string name="glass_rim">Brilho da borda</string>
     <string name="glass_hairline">Sombra da borda</string>
+    <string name="glass_milk">Efeito leitoso</string>
     <string name="group_where">Vidro sob</string>
     <string name="glass_folders">Pastas</string>
     <string name="glass_widgets">Widgets</string>

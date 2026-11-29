@@ -44,6 +44,7 @@
     <string name="lens_amount">Преломление</string>
     <string name="glass_rim">Блик по краю</string>
     <string name="glass_hairline">Тень по краю</string>
+    <string name="glass_milk">Молочность</string>
     <string name="group_where">Стекло под</string>
     <string name="glass_folders">Папками</string>
     <string name="glass_widgets">Виджетами</string>

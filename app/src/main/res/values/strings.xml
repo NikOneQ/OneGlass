@@ -44,6 +44,7 @@
     <string name="lens_amount">Refraction</string>
     <string name="glass_rim">Edge Highlight</string>
     <string name="glass_hairline">Edge Shadow</string>
+    <string name="glass_milk">Milkiness</string>
     <string name="group_where">Glass Under</string>
     <string name="glass_folders">Folders</string>
     <string name="glass_widgets">Widgets</string>

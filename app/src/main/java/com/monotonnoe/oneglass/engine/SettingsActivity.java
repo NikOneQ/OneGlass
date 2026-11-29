@@ -467,6 +467,7 @@ public final class SettingsActivity extends Activity {
         slider(section4.card, R.string.lens_amount, 2, PERCENT);
         slider(section4.card, R.string.glass_rim, 32, PERCENT);
         slider(section4.card, R.string.glass_hairline, 33, PERCENT);
+        slider(section4.card, R.string.glass_milk, Settings.GLASS_MILK, PERCENT);
         Rows.Section section5 = this.rows.section(linearLayout, getString(R.string.group_where), null);
         toggle(section5.card, R.string.glass_folders, PERCENT, 5);
         toggle(section5.card, R.string.glass_widgets, PERCENT, PERCENT_OR_HOME);
