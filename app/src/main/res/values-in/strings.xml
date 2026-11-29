@@ -222,5 +222,5 @@
     <string name="intro_again">Penyiapan Awal</string>
     <string name="group_status_bar">Bilah Status</string>
     <string name="ios_status_bar">Seperti iPhone di Layar Depan</string>
-    <string name="ios_status_bar_sub">Jam dan ikon pada jarak iPhone, pemutar mini ringkas; di aplikasi seperti One UI. Perlu memulai ulang System UI.</string>
+    <string name="ios_status_bar_sub">Jam dan ikon pada jarak iPhone; di aplikasi seperti One UI. Perlu memulai ulang System UI.</string>
 </resources>

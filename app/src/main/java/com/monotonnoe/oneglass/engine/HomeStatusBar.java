@@ -17,11 +17,8 @@ import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
 
 import java.lang.ref.WeakReference;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -30,8 +27,9 @@ import de.robv.android.xposed.XposedHelpers;
 /**
  * The status bar on the Home screen at the iPhone's distances, and back to One UI's as an app
  * opens, both moving smoothly. Measured on an iPhone 15's Home screen (393 pt wide): the time
- * centred 58.2 pt from the left and 35.4 pt from the top (the Dynamic Island's middle), the
- * right group ending 20.7 pt from the right edge; as shares of the screen's width here.
+ * centred 58.2 pt from the left and 35.4 pt from the top (the Dynamic Island's middle); as
+ * shares of the screen's width here. The right group (8.86) ends as far from its edge as the
+ * time begins from its own, nearer the middle than One UI's.
  *
  * <p>One UI Home says when the Home screen is up ({@link HomeLink}). One UI 8.5's status bar
  * (PhoneStatusBarView, laid out by Samsung's Indicator Garden) is 98 px tall on a Galaxy S23
@@ -39,13 +37,11 @@ import de.robv.android.xposed.XposedHelpers;
  * screen the status bar window grows by the difference while the insets it gives apps stay as
  * they are (StatusBarWindowControllerImpl sizes them apart from the window: it does the same
  * for its launch animations), its contents move down and the left group (the time and its
- * chips) moves in. The media chip ("mini player", Samsung's ongoing activity chip) shows in
- * its compact form there: its adapter is told there is no room for its text.
+ * chips) moves in.
  */
 final class HomeStatusBar {
     static final float CLOCK_CENTER_X = 58.2f / 393f;
     static final float CENTER_Y = 35.4f / 393f;
-    static final float END_X = (393f - 20.7f) / 393f;
     private static final long DURATION = 450;
     /** iOS's ease, as the settings' page pushes. */
     private static final PathInterpolator CURVE = new PathInterpolator(0.2f, 0.85f, 0.15f, 1f);
@@ -53,22 +49,16 @@ final class HomeStatusBar {
     private static final String BAR = "com.android.systemui.statusbar.phone.PhoneStatusBarView";
     private static final String WINDOW =
             "com.android.systemui.statusbar.window.StatusBarWindowControllerImpl";
-    private static final String CHIPS =
-            "com.android.systemui.statusbar.phone.ongoingactivity.OngoingChipAdapter";
 
     private static Application app;
     private static WeakReference<View> barRef = new WeakReference<>(null);
     /** StatusBarWindowControllerImpl, seen in its apply(), and set while inside it. */
     private static Object window;
     private static Object applying;
-    private static final Set<Object> CHIP_ADAPTERS =
-            Collections.newSetFromMap(new WeakHashMap<Object, Boolean>());
     private static final Map<String, Integer> IDS = new HashMap<>();
 
     /** One UI Home says the Home screen is up. */
     private static boolean home;
-    /** The media chip in its compact form. */
-    private static boolean compact;
     /** How much taller the status bar window is (px), while the contents are moved down. */
     private static volatile int extra;
     /** 0: One UI's place; 1: the iPhone's. */
@@ -121,14 +111,6 @@ final class HomeStatusBar {
                         taller((WindowManager.LayoutParams) p.args[1], by);
                     }
                 }));
-        Class<?> chips = Class.forName(CHIPS, false, cl);
-        XposedBridge.hookAllConstructors(chips,
-                SafeHook.after("home chip adapter", p -> CHIP_ADAPTERS.add(p.thisObject)));
-        XposedBridge.hookAllMethods(chips, "hasAvailableSpaceToExpand",
-                SafeHook.before("home chip compact", p -> {
-                    CHIP_ADAPTERS.add(p.thisObject);
-                    if (compact) p.setResult(false);
-                }));
         XLog.i("home status bar installed");
     }
 
@@ -159,13 +141,11 @@ final class HomeStatusBar {
             }
             extra = dy;
             relayoutWindow();
-            setCompact(true);
             animateTo(1f, null);
         } else {
             animateTo(0f, () -> {
                 extra = 0;
                 relayoutWindow();
-                setCompact(false);
             });
         }
     }
@@ -195,7 +175,6 @@ final class HomeStatusBar {
         }
         extra = dy;
         relayoutWindow();
-        setCompact(true);
         place(bar, 1f);
     }
 
@@ -219,8 +198,12 @@ final class HomeStatusBar {
         boolean rtl = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         float clockCenter = leftIn(bar, clock) + clock.getWidth() / 2f;
         float clockTarget = (rtl ? 1f - CLOCK_CENTER_X : CLOCK_CENTER_X) * w;
+        // The time's outer edge at its new place, from its side of the screen; the right group
+        // ends as far from the other side.
+        float margin = rtl ? w - (clockTarget + clock.getWidth() / 2f)
+                : clockTarget - clock.getWidth() / 2f;
         float endEdge = rtl ? leftIn(bar, end) : leftIn(bar, end) + end.getWidth();
-        float endTarget = (rtl ? 1f - END_X : END_X) * w;
+        float endTarget = rtl ? margin : w - margin;
         int limit = w / 6;
         dx = clamp(Math.round(clockTarget - clockCenter), limit);
         dxEnd = clamp(Math.round(endTarget - endEdge), limit);
@@ -345,18 +328,6 @@ final class HomeStatusBar {
             XposedHelpers.callMethod(w, "apply", XposedHelpers.getObjectField(w, "mCurrentState"));
         } catch (Throwable t) {
             XLog.e("home status bar window", t);
-        }
-    }
-
-    private static void setCompact(boolean on) {
-        if (compact == on) return;
-        compact = on;
-        for (Object a : CHIP_ADAPTERS.toArray()) {
-            try {
-                XposedHelpers.callMethod(a, "notifyDataSetChanged");
-            } catch (Throwable t) {
-                XLog.e("home chip", t);
-            }
         }
     }
 }

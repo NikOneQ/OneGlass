@@ -222,5 +222,5 @@
     <string name="intro_again">Configuração inicial</string>
     <string name="group_status_bar">Barra de status</string>
     <string name="ios_status_bar">Como no iPhone na tela inicial</string>
-    <string name="ios_status_bar_sub">A hora e os ícones nas distâncias do iPhone, o miniplayer compacto; nos apps, como no One UI. Requer reiniciar o System UI.</string>
+    <string name="ios_status_bar_sub">A hora e os ícones nas distâncias do iPhone; nos apps, como no One UI. Requer reiniciar o System UI.</string>
 </resources>
