@@ -51,6 +51,7 @@
     <string name="glass_dock">شريط التطبيقات</string>
     <string name="glass_dock_sub">لوح زجاجي، وأيقونات الشريط بحجم ومواضع iPhone</string>
     <string name="dock_size">حجم أيقونات الشريط</string>
+    <string name="dock_milk">مسحة حليبية للشريط</string>
     <string name="dock_size_auto">تلقائي</string>
     <string name="dock_size_small">صغيرة</string>
     <string name="dock_size_large">كبيرة</string>

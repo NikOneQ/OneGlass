@@ -478,6 +478,7 @@ public final class SettingsActivity extends Activity {
         TextView text = this.rows.text(getString(R.string.dock_size), 17.0f, this.ui.label);
         text.setPadding(PERCENT, this.ui.px(8.0f), PERCENT, PERCENT);
         this.rows.cell(section5.card, glassSegmented2).addView(text, PERCENT);
+        slider(section5.card, R.string.dock_milk, Settings.DOCK_MILK, PERCENT);
         toggle(section5.card, R.string.glass_search, R.string.glass_search_sub, 9);
         toggle(section5.card, R.string.glass_drawer, PERCENT, 7);
         Rows.Section section6 = this.rows.section(linearLayout, getString(R.string.group_folder), null);

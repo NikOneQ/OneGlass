@@ -51,6 +51,7 @@
     <string name="glass_dock">Dock</string>
     <string name="glass_dock_sub">Alas kaca; ikon Dock seukuran dan seposisi iPhone</string>
     <string name="dock_size">Ukuran Ikon Dock</string>
+    <string name="dock_milk">Efek Susu Dock</string>
     <string name="dock_size_auto">Otomatis</string>
     <string name="dock_size_small">Kecil</string>
     <string name="dock_size_large">Besar</string>

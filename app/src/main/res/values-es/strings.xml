@@ -51,6 +51,7 @@
     <string name="glass_dock">Dock</string>
     <string name="glass_dock_sub">Bandeja de cristal; iconos del Dock con el tamaño y la posición del iPhone</string>
     <string name="dock_size">Tamaño de iconos del Dock</string>
+    <string name="dock_milk">Efecto lechoso del Dock</string>
     <string name="dock_size_auto">Auto</string>
     <string name="dock_size_small">Pequeños</string>
     <string name="dock_size_large">Grandes</string>

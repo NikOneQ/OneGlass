@@ -38,6 +38,8 @@ final class CellGlass {
     private static final float DOCK_TRAY_NIGHT_LIFT = 1.5f;
     private static final float DOCK_TRAY_NIGHT_VEIL = 1.7f;
     private static final float DOCK_TRAY_RIM = 0.5f;
+    /** By day the platter takes this share of its milkiness (iOS: 2.3 % against 5.1 %). */
+    private static final float DOCK_DAY_MILK = 0.45f;
     private static final float IOS_BOTTOM = 0.0417f;
     private static final float IOS_DOCK_CORNER = 0.36f;
     private static final float IOS_L_BOTTOM = 0.0435f;
@@ -390,9 +392,12 @@ final class CellGlass {
                 DOCK_TRAY.shape = (Build.VERSION.SDK_INT < 33 || trayRound) ? null : trayPath;
                 DOCK_TRAY.rimScale = DOCK_TRAY_RIM;
                 // The platter is never coloured with the glass (iOS's dock keeps its clear glass
-                // whatever the icons are tinted): the automatic look's lift at night, no tint.
+                // whatever the icons are tinted). Its own milkiness (the dock milkiness setting):
+                // white of that share over it at night, DOCK_DAY_MILK of it by day.
                 boolean night = (viewGroup.getResources().getConfiguration().uiMode & 48) == 32;
-                DOCK_TRAY.faceOffset = night ? DOCK_TRAY_NIGHT_LIFT * (Config.dockTrayTint / 255.0f) : 0.0f;
+                float milk = Math.max(0.0f, Math.min(1.0f, Config.dockMilk * (night ? 1.0f : DOCK_DAY_MILK)));
+                DOCK_TRAY.faceGain = Config.dockTrayGain * (1.0f - milk);
+                DOCK_TRAY.faceOffset = milk;
                 DOCK_TRAY.tint = 0;
                 try {
                     if (DOCK_TRAY.draw(canvas, viewGroup, TRAY_RECT, f2, 1.0f, (Math.max(Config.glassBlur, DOCK_TRAY_FROST) * f3) / max2)) {

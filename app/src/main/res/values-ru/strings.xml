@@ -51,6 +51,7 @@
     <string name="glass_dock">Доком</string>
     <string name="glass_dock_sub">Стеклянная подложка, иконки дока по размеру и местам как на iPhone</string>
     <string name="dock_size">Размер значков дока</string>
+    <string name="dock_milk">Молочность дока</string>
     <string name="dock_size_auto">Авто</string>
     <string name="dock_size_small">Маленькие</string>
     <string name="dock_size_large">Большие</string>

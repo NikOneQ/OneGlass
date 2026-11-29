@@ -51,6 +51,7 @@
     <string name="glass_dock">Dock</string>
     <string name="glass_dock_sub">One glass platter, the dock\'s icons at iPhone\'s size and places</string>
     <string name="dock_size">Dock Icon Size</string>
+    <string name="dock_milk">Dock Milkiness</string>
     <string name="dock_size_auto">Auto</string>
     <string name="dock_size_small">Small</string>
     <string name="dock_size_large">Large</string>
