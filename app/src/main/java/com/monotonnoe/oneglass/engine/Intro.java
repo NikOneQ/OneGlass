@@ -847,20 +847,16 @@ final class Intro extends FrameLayout {
         private final boolean pair;
         private final Paint bitmap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint type = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final RectF r = new RectF();
         private final RectF screen = new RectF();
         private final Matrix m = new Matrix();
-        /** The glass shapes' rim: a hairline of the phone's screen, whatever the shape's size. */
-        private float hair = 1f;
 
         Phones(boolean pair) {
             super(ui.context);
             this.pair = pair;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            stroke.setStyle(Paint.Style.STROKE);
             type.setTextAlign(Paint.Align.CENTER);
         }
 
@@ -908,7 +904,6 @@ final class Intro extends FrameLayout {
             float border = w * 0.03f;
             screen.set(r);
             screen.inset(border, border);
-            hair = Math.max(1f, screen.width() * 0.0065f);
             float sc = corner - frame - border;
             c.save();
             path.reset();
@@ -944,7 +939,7 @@ final class Intro extends FrameLayout {
             c.drawBitmap(b, m, bitmap);
         }
 
-        /** A clear glass squircle: a white veil, a lit rim and a light at its top. */
+        /** A clear glass shape: a white veil, lighter at its top; no rim. */
         private void glass(Canvas c, RectF g, float radius, float veil) {
             fill.setShader(new LinearGradient(0, g.top, 0, g.bottom,
                     Ui.alpha(0xFFFFFFFF, veil + 0.14f), Ui.alpha(0xFFFFFFFF, veil),
@@ -952,9 +947,6 @@ final class Intro extends FrameLayout {
             ContinuousCorners.path(path, g, radius);
             c.drawPath(path, fill);
             fill.setShader(null);
-            stroke.setStrokeWidth(hair);
-            stroke.setColor(0x8CFFFFFF);
-            c.drawPath(path, stroke);
         }
 
         private void home(Canvas c, RectF s) {
