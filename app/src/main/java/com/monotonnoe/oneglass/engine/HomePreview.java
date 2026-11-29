@@ -193,31 +193,6 @@ final class HomePreview extends FrameLayout {
         });
     }
 
-    static /* synthetic */ void lam$load$3(HomePreview homePreview, Context context) {
-        Bitmap readPicture = readPicture(context);
-        ArrayList arrayList = new ArrayList();
-        ArrayList arrayList2 = new ArrayList();
-        readApps(context, arrayList, arrayList2);
-        homePreview.main.post(HomePreview$$Lambda$8.lambdaFactory$(homePreview, readPicture, arrayList, arrayList2));
-    }
-
-    static /* synthetic */ void lam$load$2(HomePreview homePreview, Bitmap bitmap, List list, List list2) {
-        if (!homePreview.released) {
-            homePreview.source = bitmap;
-            homePreview.copies.clear();
-            homePreview.pending.clear();
-            homePreview.copiesSat = -1;
-            homePreview.blurCopy = null;
-            homePreview.blurWanted = Float.NaN;
-            homePreview.appIcons.clear();
-            homePreview.appIcons.addAll(list);
-            homePreview.appLabels.clear();
-            homePreview.appLabels.addAll(list2);
-            homePreview.mapPicture();
-            homePreview.refresh();
-        }
-    }
-
     private static Bitmap readPicture(android.content.Context ctx) {
         File f = new File(ctx.getFilesDir(), SettingsProvider.PICTURE_FILE);
         if (f.isFile()) {

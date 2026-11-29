@@ -156,6 +156,14 @@ final class LockFonts {
         }
     }
 
+    /**
+     * The fonts from the module's provider: the cards' title and text, and the shortcuts' SF
+     * Pro with its symbols, then the symbols chosen for the two buttons.
+     *
+     * <p>8.90: the port from 8.71 kept an older load() that read the cards' fonts only, so
+     * the buttons' SF Pro was never read in System UI ("SF Pro not loaded") and the buttons
+     * kept One UI's look whatever was chosen.
+     */
     private static void load(Context c) {
         new Thread(() -> {
             Typeface t = read(c, TITLE, TITLE_WEIGHT);
@@ -165,33 +173,17 @@ final class LockFonts {
             if (x == null && t != null) x = read(c, TITLE, TEXT_WEIGHT);
             title = t;
             text = x;
+            // The buttons' own SF Pro; without one, the cards' font if it is SF Pro.
+            symbols = read(c, SYMBOLS, SYMBOLS_WEIGHT);
+            readSymbolSettings(c);
             XLog.i("lock notifications: fonts, title " + describe(c, TITLE, t)
-                    + ", text " + describe(c, TEXT, x));
-            new android.os.Handler(android.os.Looper.getMainLooper())
-                    .post(LockNotifications::refreshAll);
+                    + ", text " + describe(c, TEXT, x) + ", button symbols "
+                    + (symbols != null ? "chosen" : "from the cards' font"));
+            new Handler(Looper.getMainLooper()).post(() -> {
+                LockNotifications.refreshAll();
+                LockButtons.refresh();
+            });
         }, "BlurIconsFonts").start();
-    }
-
-    static /* synthetic */ void lam$load$1(Context context) {
-        Typeface read = read(context, TITLE, TITLE_WEIGHT);
-        Typeface read2 = read(context, TEXT, TEXT_WEIGHT);
-        if (read == null && read2 != null) {
-            read = read(context, TEXT, TITLE_WEIGHT);
-        }
-        if (read2 == null && read != null) {
-            read2 = read(context, TITLE, TEXT_WEIGHT);
-        }
-        title = read;
-        text = read2;
-        symbols = read(context, SYMBOLS, SYMBOLS_WEIGHT);
-        readSymbolSettings(context);
-        XLog.i("lock notifications: fonts, title " + describe(context, TITLE, read) + ", text " + describe(context, TEXT, read2) + ", button symbols " + (symbols != null ? "chosen" : "from the cards' font"));
-        new Handler(Looper.getMainLooper()).post(LockFonts$$Lambda$2.instance);
-    }
-
-    static /* synthetic */ void lam$load$0() {
-        LockNotifications.refreshAll();
-        LockButtons.refresh();
     }
 
     private static void readSymbolSettings(Context c) {
