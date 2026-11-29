@@ -16,8 +16,13 @@ final class LockCard {
     private static final int HALF_FROM = 8;
     private static final String LENS = "uniform shader content;\nuniform float2 size;\nuniform float radius;\nuniform float band;\nuniform float amount;\nhalf4 main(float2 p) {\n    float2 c = size * 0.5;\n    float2 q = abs(p - c) - (c - radius);\n    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;\n    float2 s = sign(p - c);\n    float2 n;\n    if (q.x > 0.0 && q.y > 0.0) { n = normalize(q) * s; }\n    else if (q.x > q.y) { n = float2(s.x, 0.0); }\n    else { n = float2(0.0, s.y); }\n    float t = clamp(1.0 + d / band, 0.0, 1.0);\n    float2 sp = p - n * amount * t * t;\n    sp = clamp(sp, float2(0.5), size - 0.5);\n    return content.eval(sp);\n}\n";
     private static final String LIQUID = "uniform shader content;\nuniform float2 size;\nuniform float radius;\nuniform float height;\nuniform float amount;\nfloat circleMap(float x) {\n    return 1.0 - sqrt(max(0.0, 1.0 - x * x));\n}\nhalf4 main(float2 p) {\n    float2 c = size * 0.5;\n    float2 v = p - c;\n    float len = length(v);\n    float t = max(radius - len, 0.0);\n    float2 sp = p;\n    if (t < height && len > 0.0001) {\n        float d = circleMap(1.0 - t / height) * amount;\n        sp = p - (v / len) * d;\n    }\n    sp = clamp(sp, float2(0.5), size - 0.5);\n    return content.eval(sp);\n}\n";
-    static final float LIQUID_AMOUNT = 0.12f;
-    static final float LIQUID_HEIGHT = 0.2f;
+    /**
+     * A round card's lens, iOS 26's lock screen buttons' (8.89, fitted on its screenshot): the
+     * edge bends what is behind it in a band 0.151 of the width deep, at the very edge from
+     * 0.431 of the width further in (circle map, as iOS's).
+     */
+    static final float LIQUID_AMOUNT = 0.431f;
+    static final float LIQUID_HEIGHT = 0.151f;
     private static final float ROUND_MARGIN = 0.25f;
     private int effectBlur;
     private int effectH;

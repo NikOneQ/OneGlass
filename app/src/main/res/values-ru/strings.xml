@@ -225,4 +225,7 @@
     <string name="ios_status_bar_sub">Часы и значки на расстояниях iPhone. Нужен перезапуск System UI.</string>
     <string name="ios_status_bar_always">Всегда, и в приложениях</string>
     <string name="ios_status_bar_always_sub">В приложениях строка состояния тоже остаётся на месте iPhone и не возвращается к One UI. Приложения не сдвигаются.</string>
+    <string name="group_dock">Док</string>
+    <string name="dock_platter">Стеклянная подложка</string>
+    <string name="dock_hint" formatted="false">Молочность — ночное значение; днём подложка берёт 45 % от неё, как док на iPhone. Рабочий стол меняется, когда отпустите ползунок.</string>
 </resources>

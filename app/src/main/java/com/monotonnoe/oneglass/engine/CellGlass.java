@@ -33,7 +33,6 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 final class CellGlass {
-    private static final float DOCK_TRAY_FROST = 0.007f;
     private static final float DOCK_TRAY_LIFT = 1.9f;
     private static final float DOCK_TRAY_NIGHT_LIFT = 1.5f;
     private static final float DOCK_TRAY_NIGHT_VEIL = 1.7f;
@@ -382,15 +381,18 @@ final class CellGlass {
                 DOCK_TRAY.cornerN = trayRound ? IOS_L_CORNER_N : 0.0f;
                 DOCK_TRAY.cornerK = 1.0f;
                 DOCK_TRAY.adaptive = TRACE;
-                DOCK_TRAY.saturation = 1.0f;
+                // 8.89: the platter's own settings (the Dock group).
+                DOCK_TRAY.saturation = Config.dockSaturation;
                 float max2 = Math.max(1.0f, Math.min(TRAY_RECT.width(), TRAY_RECT.height()));
-                DOCK_TRAY.lensHeight = Math.min(DOCK_TRAY_RIM, (0.16f * Config.lensHeight) / 0.09f);
-                DOCK_TRAY.lensAmount = (0.483f * Config.lensAmount) / 0.46f;
+                DOCK_TRAY.lensHeight = Math.min(DOCK_TRAY_RIM, Config.dockLensHeight);
+                DOCK_TRAY.lensAmount = Config.dockLens;
                 DOCK_TRAY.iosLook = true;
                 DOCK_TRAY.zoom = 1.0f;
                 DOCK_TRAY.faceGain = Config.dockTrayGain;
                 DOCK_TRAY.shape = (Build.VERSION.SDK_INT < 33 || trayRound) ? null : trayPath;
                 DOCK_TRAY.rimScale = DOCK_TRAY_RIM;
+                DOCK_TRAY.rimAbs = Config.dockRim;
+                DOCK_TRAY.hairAbs = Config.dockHairline;
                 // The platter is never coloured with the glass (iOS's dock keeps its clear glass
                 // whatever the icons are tinted). Its own milkiness (the dock milkiness setting):
                 // white of that share over it at night, DOCK_DAY_MILK of it by day.
@@ -400,7 +402,7 @@ final class CellGlass {
                 DOCK_TRAY.faceOffset = milk;
                 DOCK_TRAY.tint = 0;
                 try {
-                    if (DOCK_TRAY.draw(canvas, viewGroup, TRAY_RECT, f2, 1.0f, (Math.max(Config.glassBlur, DOCK_TRAY_FROST) * f3) / max2)) {
+                    if (DOCK_TRAY.draw(canvas, viewGroup, TRAY_RECT, f2, 1.0f, (Config.dockBlur * f3) / max2)) {
                         LiquidGlass.onDrawn(viewGroup.getContext());
                     }
                 } catch (Throwable th) {

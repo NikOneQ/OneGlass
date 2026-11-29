@@ -9,8 +9,12 @@ import java.util.Locale;
 final class LockSymbols {
     static final int AUTO = 0;
     static final int FIRST = 2;
-    private static final float GLYPH_HIGH = 0.55f;
-    private static final float GLYPH_WIDE = 0.494f;
+    /**
+     * The symbol's box in the button, as iOS 26's (8.89, measured on its lock screen): the
+     * flashlight 0.53 of the button's width high, the camera 0.428 of it wide.
+     */
+    static final float GLYPH_HIGH = 0.53f;
+    static final float GLYPH_WIDE = 0.428f;
     static final String[] NAMES = {"phone.fill", "message.fill", "envelope.fill", "paperplane.fill", "bubble.left.fill", "camera.fill", "video.fill", "camera.viewfinder", "photo.fill", "photo.on.rectangle", "flashlight.off.fill", "flashlight.on.fill", "qrcode.viewfinder", "alarm.fill", "clock.fill", "timer", "stopwatch.fill", "calendar", "note.text", "square.and.pencil", "book.fill", "music.note", "headphones", "play.rectangle.fill", "tv.fill", "gamecontroller.fill", "map.fill", "location.fill", "car.fill", "airplane", "house.fill", "gearshape.fill", "globe", "magnifyingglass", "wallet.pass.fill", "creditcard.fill", "cart.fill", "bag.fill", "heart.fill", "star.fill", "bolt.fill", "moon.fill", "bell.fill", "mic.fill", "waveform", "person.crop.circle.fill", "person.2.fill", "figure.run", "leaf.fill", "pawprint.fill", "sparkles", "lock.fill", "key.fill", "cloud.fill", "sun.max.fill", "wifi", "antenna.radiowaves.left.and.right", "doc.text.fill", "folder.fill", "scissors", "paintbrush.fill", "fork.knife", "cup.and.saucer.fill", "gift.fill"};
     private static final int[] CODES = {1049407, 1049381, 1049430, 1049120, 1049387, 1049375, 1049418, 1049532, 1049542, 1049579, 1050444, 1050507, 1049531, 1049646, 1049644, 1049649, 1049648, 1049161, 1049813, 1049102, 1049179, 1049706, 1049672, 1049242, 1049782, 1050361, 1050187, 1049298, 1050201, 1049683, 1049503, 1050828, 1049002, 1049259, 1050623, 1049456, 1049450, 1049444, 1049269, 1049283, 1049318, 1049018, 1049306, 1049265, 1050219, 1049198, 1049196, 1049651, 1050995, 1052575, 1049023, 1049505, 1050582, 1049027, 1049006, 1050183, 1049984, 1049152, 1049110, 1049160, 1049490, 1052201, 1052185, 1049674};
     static final int APP = 1;

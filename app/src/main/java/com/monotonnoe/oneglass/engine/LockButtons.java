@@ -5,17 +5,15 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.ComponentName;
 import android.content.Context;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
-import android.graphics.ComposeShader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
-import android.graphics.RadialGradient;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 import android.graphics.drawable.AdaptiveIconDrawable;
@@ -38,24 +36,46 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+/**
+ * The lock screen's shortcuts as iOS's: glass circles where iOS has them, with its symbols.
+ *
+ * <p>8.89: the glass copied from an iPhone's lock screen (iOS 26), its screenshot laid over the
+ * very wallpaper it showed (matched to 0.998) and each pixel of the buttons fitted: the
+ * wallpaper blurred (sigma 0.625 % of the screen's width), bent at the edge
+ * ({@link LockCard}'s liquid lens, 15 % of the width deep, up to 43 % of it in), a grey veil
+ * (179 at 10 %) and a 1 pt light just inside the edge whose strength goes round the button as
+ * iOS's does: brightest at the lower right and the upper left, nearly none at the upper right.
+ * No glow, no shadow (the fit left none). The symbols at iOS's size.
+ */
 final class LockButtons {
     private static final float CENTER_Y = 0.9077f;
     private static final float DIAMETER = 0.148f;
     private static final Path FLASHLIGHT;
     private static final Path FLASHLIGHT_ON;
-    private static final float GLOW_MAX = 0.075f;
     private static final float GLYPH_SIZE = 0.46f;
     private static final float ICON = 0.5f;
     private static final float LEFT_X = 0.19f;
     static final String NO_SYMBOLS = "the font has no SF Symbols";
     private static final float RIGHT_X = 0.808f;
-    private static final float RIM_INSET = 0.0175f;
-    private static final float RIM_WIDTH = 0.02f;
+    /** The light's line: 1 pt of iOS's 28.5 pt radius, softened by about 1 px as iOS's. */
+    private static final float RIM_WIDTH = 0.0351f;
+    private static final float RIM_SOFT = 0.0125f;
+    /** The blur under the glass: iOS's sigma as a share of the screen's width. */
+    private static final float BLUR_SIGMA = 0.00625f;
+    /**
+     * The light's strength (white over the glass) every 10 degrees from the right, clockwise:
+     * as fitted on iOS's buttons, for a line {@link #RIM_WIDTH} wide.
+     */
+    private static final float[] RIM_LIGHT = {0.300f, 0.348f, 0.408f, 0.467f, 0.494f, 0.481f,
+            0.445f, 0.400f, 0.352f, 0.291f, 0.209f, 0.135f, 0.099f, 0.097f, 0.107f, 0.126f,
+            0.169f, 0.238f, 0.330f, 0.411f, 0.454f, 0.467f, 0.462f, 0.443f, 0.411f, 0.361f,
+            0.301f, 0.232f, 0.150f, 0.069f, 0.026f, 0.022f, 0.033f, 0.060f, 0.130f, 0.227f};
     private static final int SET_LEFT_SYMBOL = 32;
     private static final int TORCH_GLYPH = -14935010;
     private static final long TORCH_MS = 220;
     private static final int TORCH_WHITE = -218103809;
-    private static final int VEIL = 301989887;
+    /** iOS's veil over the glass: grey 179 at 10 %. */
+    private static final int VEIL = 0x19B3B3B3;
     private static final String VIEW = "com.android.systemui.statusbar.KeyguardSecAffordanceView";
     private static Method camera;
     private static Method component;
@@ -91,11 +111,6 @@ final class LockButtons {
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Paint TORCH_FILL = new Paint(1);
-    private static final Paint GLOW = new Paint(1);
-    private static final float[] RIM_ALPHA = {0.004f, 0.016f, 0.062f, 0.112f, 0.145f, 0.2f, 0.285f};
-    private static final float[] GLOW_ANGLE = {0.0f, 0.0f, 0.01f, 0.08f, 0.3f, 0.68f, 1.0f};
-    private static final float[] GLOW_STOPS = {0.0f, 0.73f, 0.82f, 0.894f, 0.944f, 1.0f};
-    private static final float[] GLOW_DEPTH = {0.0f, 0.0f, 0.18f, 0.42f, 1.0f, 1.0f};
     private static String noGlass = "";
     private static final String[] SIDES = {"left not drawn", "right not drawn"};
     private static volatile int leftSymbol = -1;
@@ -442,7 +457,7 @@ final class LockButtons {
                 GLASS.put(view, lockCard);
             }
             float f4 = view.getResources().getDisplayMetrics().density;
-            int blurRadius = LockNotifications.blurRadius(BUTTON_BLUR, f4);
+            int blurRadius = blurRadius(view.getRootView().getWidth());
             try {
                 int round = Math.round(width2);
                 glassDrawn = lockCard.draw(canvas, view, Math.round(f - f3), Math.round(f2 - f3), round, round, f3, blurRadius, 100);
@@ -461,7 +476,7 @@ final class LockButtons {
                 glassDrawn = false;
                 XLog.e("lock button glass", th);
             }
-            material(canvas, f, f2, f3, f4);
+            material(canvas, f, f2, f3);
             glyph(view, canvas, f, f2, width2);
             reportIfChanged();
             if (skipped) {
@@ -471,41 +486,35 @@ final class LockButtons {
         }
     }
 
-    private static Shader lit(float[] fArr, float f) {
-        int[] iArr = new int[73];
-        float[] fArr2 = new float[73];
-        for (int i = 0; i < 73; i++) {
-            double degrees = Math.toDegrees(Math.asin(Math.min(1.0d, Math.abs(Math.sin((6.283185307179586d * i) / 72))))) / 15.0d;
-            int min = Math.min(fArr.length - 2, (int) Math.floor(degrees));
-            float f2 = (float) (degrees - min);
-            float f3 = fArr[Math.max(0, min - 1)];
-            float f4 = fArr[min];
-            float f5 = fArr[min + 1];
-            float f6 = fArr[Math.min(fArr.length - 1, min + BUTTON_BLUR)];
-            iArr[i] = (Math.round(Math.max(0.0f, Math.min(1.0f, Math.max(0.0f, ((f2 * ((((((f4 * 3.0f) - f3) - (3.0f * f5)) + f6) * f2) * f2)) + (((2.0f * f4) + ((f5 - f3) * f2)) + ((((((2.0f * f3) - (5.0f * f4)) + (4.0f * f5)) - f6) * f2) * f2))) * ICON) * f)) * 255.0f) << 24) | 16777215;
-            fArr2[i] = i / 72f;
-        }
-        return new SweepGradient(0.0f, 0.0f, iArr, fArr2);
+    /** iOS's blur under the glass, as a RenderEffect radius (sigma = 0.57735 r + 0.5). */
+    private static int blurRadius(int screenWidth) {
+        float sigma = BLUR_SIGMA * screenWidth;
+        return sigma <= 0.5f ? 0 : Math.round((sigma - 0.5f) / 0.57735f);
     }
 
-    private static void material(Canvas canvas, float f, float f2, float f3, float f4) {
-        if (rimFor != f3) {
-            rimFor = f3;
+    /** Over the glass: iOS's veil, then its light just inside the edge. */
+    private static void material(Canvas canvas, float cx, float cy, float r) {
+        if (rimFor != r) {
+            rimFor = r;
             TONE.setColor(VEIL);
             RIM.setStyle(Paint.Style.STROKE);
-            RIM.setStrokeWidth(Math.max(1.0f, RIM_WIDTH * f3));
-            RIM.setShader(lit(RIM_ALPHA, 1.0f));
-            int[] iArr = new int[GLOW_DEPTH.length];
-            for (int i = 0; i < iArr.length; i++) {
-                iArr[i] = (Math.round(255.0f * GLOW_DEPTH[i]) << 24) | 16777215;
+            RIM.setStrokeWidth(Math.max(1.0f, RIM_WIDTH * r));
+            int n = RIM_LIGHT.length;
+            int[] colors = new int[n + 1];
+            float[] stops = new float[n + 1];
+            for (int i = 0; i <= n; i++) {
+                float a = Math.max(0f, Math.min(1f, RIM_LIGHT[i % n]));
+                colors[i] = (Math.round(255.0f * a) << 24) | 0xFFFFFF;
+                stops[i] = i / (float) n;
             }
-            GLOW.setShader(new ComposeShader(lit(GLOW_ANGLE, GLOW_MAX), new RadialGradient(0.0f, 0.0f, f3, iArr, GLOW_STOPS, Shader.TileMode.CLAMP), PorterDuff.Mode.DST_IN));
+            RIM.setShader(new SweepGradient(0.0f, 0.0f, colors, stops));
+            RIM.setMaskFilter(new BlurMaskFilter(Math.max(0.5f, RIM_SOFT * r),
+                    BlurMaskFilter.Blur.NORMAL));
         }
         canvas.save();
-        canvas.translate(f, f2);
-        canvas.drawCircle(0.0f, 0.0f, f3, TONE);
-        canvas.drawCircle(0.0f, 0.0f, f3, GLOW);
-        canvas.drawCircle(0.0f, 0.0f, 0.9825f * f3, RIM);
+        canvas.translate(cx, cy);
+        canvas.drawCircle(0.0f, 0.0f, r, TONE);
+        canvas.drawCircle(0.0f, 0.0f, r - RIM.getStrokeWidth() / 2.0f, RIM);
         canvas.restore();
     }
 
@@ -747,7 +756,7 @@ final class LockButtons {
     }
 
     private static void drawFlashlight(Canvas canvas, float f, float f2, float f3, boolean z, int i) {
-        float f4 = (f3 * 88.0f) / 160.0f;
+        float f4 = f3 * LockSymbols.GLYPH_HIGH;
         if (flashlightFor != f4) {
             flashlightFor = f4;
             float f5 = f4 / 88.0f;
@@ -786,7 +795,7 @@ final class LockButtons {
     }
 
     private static void drawCamera(Canvas canvas, float f, float f2, float f3) {
-        float f4 = (79.0f * f3) / 160.0f;
+        float f4 = f3 * LockSymbols.GLYPH_WIDE;
         if (cameraFor != f4) {
             cameraFor = f4;
             float f5 = f4 / 80.0f;

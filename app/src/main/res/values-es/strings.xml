@@ -225,4 +225,7 @@
     <string name="ios_status_bar_sub">La hora y los iconos a las distancias del iPhone. Requiere reiniciar System UI.</string>
     <string name="ios_status_bar_always">Siempre, también en las apps</string>
     <string name="ios_status_bar_always_sub">En las apps, la barra de estado también se queda en el lugar del iPhone y no vuelve al de One UI. Las apps no se mueven.</string>
+    <string name="group_dock">Dock</string>
+    <string name="dock_platter">Bandeja de cristal</string>
+    <string name="dock_hint" formatted="false">La lechosidad es el valor nocturno; de día la bandeja toma el 45 %, como el Dock del iPhone. La pantalla de inicio cambia al soltar.</string>
 </resources>

@@ -227,4 +227,7 @@
     <string name="ios_status_bar_sub">The time and icons at the iPhone’s distances. Needs a restart of System UI.</string>
     <string name="ios_status_bar_always">Always, in Apps Too</string>
     <string name="ios_status_bar_always_sub">In apps too, the status bar stays at the iPhone’s place instead of going back to One UI’s. Apps keep their layout.</string>
+    <string name="group_dock">Dock</string>
+    <string name="dock_platter">Glass Platter</string>
+    <string name="dock_hint" formatted="false">Milkiness is the night value; by day the platter takes 45 % of it, as the iPhone’s dock does. The Home screen changes when you let go.</string>
 </resources>

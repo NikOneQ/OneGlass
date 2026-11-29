@@ -2030,6 +2030,9 @@ final class LiquidGlass {
         private float rimNear = LiquidGlass.DEPTH;
         private float rimFar = LiquidGlass.DEPTH;
         float rimScale = LiquidGlass.DEPTH;
+        /** This glass's own edge light and shadow (0..1) where >= 0, else the glass's scaled. */
+        float rimAbs = -1f;
+        float hairAbs = -1f;
         private float morphSx = LiquidGlass.DEPTH;
         private float morphSy = LiquidGlass.DEPTH;
         private float condense = LiquidGlass.DEPTH;
@@ -2158,11 +2161,11 @@ final class LiquidGlass {
         }
 
         private float rimAlpha() {
-            return Config.glassRim * this.rimScale;
+            return this.rimAbs >= 0f ? this.rimAbs : Config.glassRim * this.rimScale;
         }
 
         private float hairAlpha() {
-            return Config.glassHairline * this.rimScale;
+            return this.hairAbs >= 0f ? this.hairAbs : Config.glassHairline * this.rimScale;
         }
 
         private boolean morphActive() {

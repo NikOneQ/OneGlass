@@ -225,4 +225,7 @@
     <string name="ios_status_bar_sub">Jam dan ikon pada jarak iPhone. Perlu memulai ulang System UI.</string>
     <string name="ios_status_bar_always">Selalu, juga di aplikasi</string>
     <string name="ios_status_bar_always_sub">Di aplikasi, bilah status juga tetap di posisi iPhone dan tidak kembali ke posisi One UI. Aplikasi tidak bergeser.</string>
+    <string name="group_dock">Dock</string>
+    <string name="dock_platter">Alas kaca</string>
+    <string name="dock_hint" formatted="false">Kesusuan adalah nilai malam; siang hari alas memakai 45 % darinya, seperti Dock iPhone. Layar Depan berubah saat Anda melepas.</string>
 </resources>

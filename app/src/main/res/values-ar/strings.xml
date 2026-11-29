@@ -225,4 +225,7 @@
     <string name="ios_status_bar_sub">الوقت والأيقونات على مسافات iPhone. يلزم إعادة تشغيل System UI.</string>
     <string name="ios_status_bar_always">دائمًا، وفي التطبيقات أيضًا</string>
     <string name="ios_status_bar_always_sub">يبقى شريط الحالة في مكان iPhone داخل التطبيقات أيضًا ولا يعود إلى مكان One UI. لا تتحرك التطبيقات.</string>
+    <string name="group_dock">شريط الإرساء</string>
+    <string name="dock_platter">قاعدة زجاجية</string>
+    <string name="dock_hint" formatted="false">العتامة الحليبية هي قيمة الليل؛ في النهار تأخذ القاعدة 45 % منها، كما يفعل شريط الإرساء في iPhone. تتغير الشاشة الرئيسية عند الإفلات.</string>
 </resources>
