@@ -84,6 +84,8 @@
     <string name="glyph_tint">Símbolos brancos na cor do vidro</string>
     <string name="glyph_tint_sub">Para pacotes de ícones de vidro: os símbolos brancos ganham a cor do vidro, como os ícones tingidos do iOS</string>
     <string name="hide_badges">Ocultar selos da Pasta Segura</string>
+    <string name="ios_badges">Indicadores de notificação do iOS</string>
+    <string name="ios_badges_sub">Círculo branco com o número em preto</string>
     <string name="icons_hint">Alterar estas opções reinicia a tela inicial.</string>
     <string name="picture">Imagem para o vidro</string>
     <string name="picture_hint">Usada quando o papel de parede é animado ou não pode ser lido. Escolha a mesma imagem do seu papel de parede (se for animado, um quadro do vídeo dele).</string>

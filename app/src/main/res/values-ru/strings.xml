@@ -84,6 +84,8 @@
     <string name="glyph_tint">Белые символы в цвет стекла</string>
     <string name="glyph_tint_sub">Для стеклянных иконпаков: белые символы окрашиваются в цвет стекла, как тонированные иконки iOS</string>
     <string name="hide_badges">Скрывать значки Защищённой папки</string>
+    <string name="ios_badges">Значки уведомлений как в iOS</string>
+    <string name="ios_badges_sub">Белый кружок с чёрной цифрой</string>
     <string name="icons_hint">При изменении этих настроек рабочий стол перезапускается.</string>
     <string name="picture">Картинка для стекла</string>
     <string name="picture_hint">Используется, когда обои живые или их нельзя прочитать. Выберите ту же картинку, что и на обоях (для живых — кадр из их видео).</string>

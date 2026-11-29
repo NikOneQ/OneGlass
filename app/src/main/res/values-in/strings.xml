@@ -84,6 +84,8 @@
     <string name="glyph_tint">Simbol Putih Sewarna Kaca</string>
     <string name="glyph_tint_sub">Untuk paket ikon kaca: simbol putih mengikuti warna kaca, seperti ikon berwarna di iOS</string>
     <string name="hide_badges">Sembunyikan Lencana Folder Aman</string>
+    <string name="ios_badges">Lencana Notifikasi iOS</string>
+    <string name="ios_badges_sub">Lingkaran putih dengan angka hitam</string>
     <string name="icons_hint">Mengubah pengaturan ini memulai ulang Layar Depan.</string>
     <string name="picture">Gambar untuk Kaca</string>
     <string name="picture_hint">Digunakan saat wallpaper berupa animasi atau tidak dapat dibaca. Pilih gambar yang sama dengan wallpaper Anda (untuk wallpaper animasi, satu bingkai dari videonya).</string>

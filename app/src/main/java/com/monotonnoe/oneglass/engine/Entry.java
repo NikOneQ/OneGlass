@@ -75,6 +75,7 @@ public final class Entry implements IXposedHookLoadPackage {
                 Settings.loadLocal(file);
                 resetIconCacheIfStale(file);
                 hookBadges();
+                BadgeColors.installSoon(loadPackageParam.classLoader, loadPackageParam.appInfo.sourceDir);
                 if (Config.glassIcons) {
                     hookIconFactory(loadPackageParam.classLoader);
                 }

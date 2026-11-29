@@ -84,6 +84,8 @@
     <string name="glyph_tint">White Symbols in Glass Colour</string>
     <string name="glyph_tint_sub">For glass icon packs: white symbols take the glass\'s colour, as iOS\'s tinted icons</string>
     <string name="hide_badges">Hide Secure Folder Badges</string>
+    <string name="ios_badges">iOS Notification Badges</string>
+    <string name="ios_badges_sub">A white disc with a black count</string>
     <string name="icons_hint">Changing these restarts the Home screen.</string>
     <string name="picture">Picture for the Glass</string>
     <string name="picture_hint">Used when the wallpaper is live or cannot be read. Choose the same image as your wallpaper (for a live one, a frame of its video).</string>

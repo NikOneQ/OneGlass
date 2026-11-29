@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "8.78";
+    static final String VERSION = "8.79";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -105,6 +105,8 @@ final class Config {
      * day (iOS's dock: 5.1 % at night, 2.3 % by day). 0.06: 15 of 255 on black.
      */
     static float dockMilk = 0.06f;
+    /** Notification badges as iOS's: a white disc with a black count (BadgeColors). */
+    static boolean iosBadges = true;
     static float glassHairline = 0.5f;
     /** The light glare over photo widgets (Gallery, Google Photos), 0..1. */
     static float galleryGlare = 0f;

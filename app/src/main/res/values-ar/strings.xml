@@ -84,6 +84,8 @@
     <string name="glyph_tint">رموز بيضاء بلون الزجاج</string>
     <string name="glyph_tint_sub">لحزم الأيقونات الزجاجية: تأخذ الرموز البيضاء لون الزجاج، مثل الأيقونات الملوّنة في iOS</string>
     <string name="hide_badges">إخفاء شارات المجلد الآمن</string>
+    <string name="ios_badges">شارات الإشعارات كما في iOS</string>
+    <string name="ios_badges_sub">دائرة بيضاء برقم أسود</string>
     <string name="icons_hint">تغيير هذه الإعدادات يعيد تشغيل الشاشة الرئيسية.</string>
     <string name="picture">صورة للزجاج</string>
     <string name="picture_hint">تُستخدم عندما تكون الخلفية متحركة أو تتعذر قراءتها. اختر الصورة نفسها التي في خلفيتك (وللخلفية المتحركة، لقطة من الفيديو الخاص بها).</string>

@@ -84,6 +84,8 @@
     <string name="glyph_tint">Símbolos blancos del color del cristal</string>
     <string name="glyph_tint_sub">Para paquetes de iconos de cristal: los símbolos blancos toman el color del cristal, como los iconos tintados de iOS</string>
     <string name="hide_badges">Ocultar insignias de Carpeta Segura</string>
+    <string name="ios_badges">Globos de notificación de iOS</string>
+    <string name="ios_badges_sub">Círculo blanco con el número en negro</string>
     <string name="icons_hint">Cambiar esto reinicia la pantalla de inicio.</string>
     <string name="picture">Imagen para el cristal</string>
     <string name="picture_hint">Se usa cuando el fondo de pantalla es animado o no se puede leer. Elige la misma imagen que tu fondo de pantalla (si es animado, un fotograma de su vídeo).</string>

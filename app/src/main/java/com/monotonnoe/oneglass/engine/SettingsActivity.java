@@ -503,6 +503,7 @@ public final class SettingsActivity extends Activity {
         toggle(section9.card, R.string.pack_peel, R.string.pack_peel_sub, 42);
         toggle(section9.card, R.string.glyph_tint, R.string.glyph_tint_sub, 71);
         toggle(section9.card, R.string.hide_badges, PERCENT, 43);
+        toggle(section9.card, R.string.ios_badges, R.string.ios_badges_sub, Settings.IOS_BADGES);
         Rows.Section section10 = this.rows.section(linearLayout, getString(R.string.picture), getString(R.string.picture_hint));
         this.pictureValue = this.rows.valueRow(section10.card, getString(R.string.picture_current), "", false, null).value;
         this.rows.actionRow(section10.card, getString(R.string.picture_choose), false, SettingsActivity$$Lambda$15.lambdaFactory$(this));
