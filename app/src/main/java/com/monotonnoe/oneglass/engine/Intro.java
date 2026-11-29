@@ -25,12 +25,10 @@ import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -42,9 +40,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
-import java.util.Date;
-import java.util.Locale;
 
 /**
  * The first start's introduction, after iOS 26's Setup Assistant: a white page (black at night)
@@ -78,7 +73,8 @@ final class Intro extends FrameLayout {
     private static final long DURATION = 380;
     private static final PathInterpolator CURVE = new PathInterpolator(0.2f, 0.85f, 0.15f, 1f);
 
-    private static final float MARGIN = 36f;
+    /** The edge of the text and the cards: the bottom button's (24 dp and its 4 dp margin). */
+    private static final float MARGIN = 28f;
     private static final float TITLE_SIZE = 26f;
     private static final float TEXT_SIZE = 22f;
     private static final float TEXT_LINE = 28f;
@@ -121,6 +117,10 @@ final class Intro extends FrameLayout {
     private View coming;
     private Insets insets = Insets.NONE;
 
+    /** The phones' wallpaper until a photo is chosen: a plain gradient. */
+    private static final int[] GRADIENT = {0xFF1E3A8A, 0xFF7C3AED, 0xFFF97316};
+    private static final float[] GRADIENT_STOPS = {0f, 0.55f, 1f};
+    private int[] gradient = GRADIENT.clone();
     private Bitmap wallpaper;
     /** A photo was set as the wallpaper here: the pictures show it, not the colours read back. */
     private boolean photoSet;
@@ -164,7 +164,6 @@ final class Intro extends FrameLayout {
         setBackgroundColor(background);
         // The settings under it take no touches while it is shown.
         setClickable(true);
-        wallpaper = HomePreview.generated(null);
         steps[STEP_WALLPAPER] = buildWallpaper();
         steps[STEP_LOCK] = buildLock();
         steps[STEP_RESTART] = buildRestart();
@@ -204,45 +203,47 @@ final class Intro extends FrameLayout {
 
     // ---------------------------------------------------------------- the wallpaper
 
-    /** The wallpaper, if it can be read (it seldom can), else a picture in its colours. */
+    /** The gradient the phones show until a photo is chosen: the wallpaper's own colours. */
     private void loadWallpaper() {
         Context app = ui.context.getApplicationContext();
         new Thread(() -> {
-            Bitmap b = readWallpaper(app);
+            int[] g = gradientOf(app);
             main.post(() -> {
-                if (b == null || photoSet) return;
-                wallpaper = b;
+                if (photoSet) return;
+                gradient = g;
                 invalidatePictures();
             });
         }, "OneGlassIntro").start();
     }
 
-    private static Bitmap readWallpaper(Context c) {
-        WallpaperManager wm = null;
+    /**
+     * Top to bottom, the wallpaper's three main colours, vivid (its picture cannot be read here,
+     * its colours can); without them blue, violet and orange.
+     */
+    private static int[] gradientOf(Context c) {
         try {
-            wm = WallpaperManager.getInstance(c);
-            if (wm.getWallpaperInfo() == null) {
-                // Refused without a permission the module does not ask for, on most phones.
-                Drawable d = wm.getDrawable();
-                if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
-                    Bitmap full = ((BitmapDrawable) d).getBitmap();
-                    Bitmap small = small(full);
-                    try {
-                        wm.forgetLoadedWallpaper();
-                    } catch (Throwable ignored) {
-                    }
-                    return small;
-                }
+            WallpaperColors colors = WallpaperManager.getInstance(c)
+                    .getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
+            if (colors != null) {
+                int a = 0xFF000000 | colors.getPrimaryColor().toArgb();
+                int b = colors.getSecondaryColor() != null
+                        ? 0xFF000000 | colors.getSecondaryColor().toArgb() : GRADIENT[1];
+                int d = colors.getTertiaryColor() != null
+                        ? 0xFF000000 | colors.getTertiaryColor().toArgb() : GRADIENT[2];
+                return new int[]{vivid(a, 0.42f), vivid(b, 0.6f), vivid(d, 0.78f)};
             }
         } catch (Throwable ignored) {
-            // Its colours, below.
+            // The colours below.
         }
-        WallpaperColors colors = null;
-        try {
-            if (wm != null) colors = wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
-        } catch (Throwable ignored) {
-        }
-        return HomePreview.generated(colors);
+        return GRADIENT.clone();
+    }
+
+    private static int vivid(int color, float value) {
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(color, hsv);
+        hsv[1] = Math.max(hsv[1], 0.55f);
+        hsv[2] = value;
+        return android.graphics.Color.HSVToColor(hsv);
     }
 
     /** A copy for the pictures: software, at most 1080 px on its long side. */
@@ -538,7 +539,7 @@ final class Intro extends FrameLayout {
             titleView = Intro.this.text(ui.context.getString(res), TITLE_SIZE, ui.bold,
                     ui.label);
             titleView.setAccessibilityHeading(true);
-            content.addView(titleView, margins(ui.px(44)));
+            content.addView(titleView, margins(ui.px(28)));
         }
 
         void text(int res) {
@@ -546,7 +547,7 @@ final class Intro extends FrameLayout {
             TextView t = Intro.this.text(ui.context.getString(res), TEXT_SIZE, ui.regular,
                     ui.secondaryLabel);
             t.setLineHeight(Math.round(ui.sp(TEXT_LINE)));
-            content.addView(t, margins(first ? -ui.px(3) : ui.px(16)));
+            content.addView(t, margins(first ? ui.px(6) : ui.px(16)));
         }
 
         void footnote(int res) {
@@ -775,13 +776,17 @@ final class Intro extends FrameLayout {
                 }
                 case G_LOCK_GLASS:
                 case G_LOCK: {
+                    float bodyTop = cy - s * 0.04f;
                     p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(ui.dp(2.2f));
-                    r.set(cx - s * 0.19f, cy - s * 0.42f, cx + s * 0.19f, cy - s * 0.04f);
+                    r.set(cx - s * 0.19f, cy - s * 0.42f, cx + s * 0.19f, bodyTop);
                     c.drawArc(r, 180f, 180f, false, p);
-                    c.drawLine(r.left, cy - s * 0.23f, r.left, cy - s * 0.02f, p);
-                    c.drawLine(r.right, cy - s * 0.23f, r.right, cy - s * 0.02f, p);
-                    r.set(cx - s * 0.3f, cy - s * 0.04f, cx + s * 0.3f, cy + s * 0.42f);
+                    // The shackle's legs stop on the body's top edge, not inside it.
+                    p.setStrokeCap(Paint.Cap.BUTT);
+                    c.drawLine(r.left, cy - s * 0.23f, r.left, bodyTop, p);
+                    c.drawLine(r.right, cy - s * 0.23f, r.right, bodyTop, p);
+                    p.setStrokeCap(Paint.Cap.ROUND);
+                    r.set(cx - s * 0.3f, bodyTop, cx + s * 0.3f, cy + s * 0.42f);
                     if (kind == G_LOCK_GLASS) {
                         p.setStyle(Paint.Style.FILL);
                         c.drawRoundRect(r, s * 0.09f, s * 0.09f, p);
@@ -879,7 +884,6 @@ final class Intro extends FrameLayout {
         private final RectF r = new RectF();
         private final RectF screen = new RectF();
         private final Matrix m = new Matrix();
-        private final String date;
 
         Phones(boolean pair) {
             super(ui.context);
@@ -887,8 +891,6 @@ final class Intro extends FrameLayout {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             stroke.setStyle(Paint.Style.STROKE);
             type.setTextAlign(Paint.Align.CENTER);
-            String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM");
-            date = DateFormat.format(pattern, new Date()).toString();
         }
 
         @Override
@@ -957,10 +959,13 @@ final class Intro extends FrameLayout {
         }
 
         private void drawWallpaper(Canvas c, RectF s) {
-            Bitmap b = wallpaper;
+            Bitmap b = photoSet ? wallpaper : null;
             if (b == null || b.isRecycled()) {
-                fill.setColor(0xFF2B3A67);
+                // No photo chosen: a plain gradient in the wallpaper's colours.
+                fill.setShader(new LinearGradient(s.left, s.top, s.left + s.width() * 0.3f,
+                        s.bottom, gradient, GRADIENT_STOPS, Shader.TileMode.CLAMP));
                 c.drawRect(s, fill);
+                fill.setShader(null);
                 return;
             }
             float k = Math.max(s.width() / b.getWidth(), s.height() / b.getHeight());
@@ -1018,13 +1023,10 @@ final class Intro extends FrameLayout {
 
         private void lock(Canvas c, RectF s, boolean glass) {
             float w = s.width();
-            type.setColor(0xE6FFFFFF);
-            type.setTypeface(ui.semibold);
-            type.setTextSize(w * 0.062f);
-            c.drawText(date, s.centerX(), s.top + w * 0.36f, type);
+            // The time alone, where iOS's sits: its top a third of the width down.
             type.setTypeface(Typeface.create(Typeface.SANS_SERIF, 800, false));
             type.setTextSize(w * 0.36f);
-            float base = s.top + w * 0.74f;
+            float base = s.top + w * 0.62f;
             if (glass) {
                 // The liquid glass clock: a clear fill, a lit edge.
                 type.setStyle(Paint.Style.FILL);
