@@ -39,6 +39,7 @@ import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -60,8 +61,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
-public final class SettingsActivity extends Activity {
+public final class SettingsActivity extends Activity implements Intro.Host {
     private static final int COUNT = 5;
+    /** The introduction's photo for the Home screen wallpaper. */
+    static final int PICK_WALLPAPER = 7;
+    /** The longest side the wallpaper is set at: the phone's screen at most, with room. */
+    private static final int WALLPAPER_MAX_SIDE = 3200;
+    private static final String STATE_INTRO = "intro";
+    private FrameLayout root;
+    private Intro intro;
     private static final int DP = 1;
     private static final int EXPORT_SETTINGS = 2;
     private static final int IMPORT_SETTINGS = 3;
@@ -153,7 +161,10 @@ public final class SettingsActivity extends Activity {
         window.setBackgroundDrawable(new ColorDrawable(this.ui.background));
         this.nav = new NavHost(this.ui);
         this.nav.setTextDirection(5);
-        setContentView(this.nav);
+        // The introduction, when it is shown, lies over the settings.
+        this.root = new FrameLayout(this);
+        this.root.addView(this.nav, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(this.root);
         WindowInsetsController insetsController = window.getInsetsController();
         if (insetsController != null) {
             insetsController.setSystemBarsAppearance(this.ui.night ? PERCENT : 24, 24);
@@ -165,8 +176,106 @@ public final class SettingsActivity extends Activity {
                 this.nav.push(page(stringArray[i]), false);
             }
         }
+        // Once, on the first start after a fresh install (never after an update); a recreated
+        // screen keeps it at the step it was on.
+        int introStep = bundle != null ? bundle.getInt(STATE_INTRO, -1) : -1;
+        if (introStep >= 0) {
+            showIntro(introStep, false);
+        } else if (bundle == null && Intro.wanted(this)) {
+            showIntro(Intro.STEP_WALLPAPER, false);
+        }
         applyPreview();
         sendToPhotoTile();
+    }
+
+    void showIntro(int step, boolean animate) {
+        if (intro != null) return;
+        Intro.markShown(this);
+        intro = new Intro(ui, this, step);
+        intro.setTextDirection(5);
+        root.addView(intro, new FrameLayout.LayoutParams(-1, -1));
+        intro.requestApplyInsets();
+        if (animate) {
+            intro.setAlpha(0f);
+            intro.animate().alpha(1f).setDuration(260).start();
+        }
+    }
+
+    @Override
+    public void introFinished() {
+        Intro gone = intro;
+        if (gone == null) return;
+        intro = null;
+        gone.animate().alpha(0f).setDuration(260).withEndAction(() -> root.removeView(gone))
+                .start();
+        updateStatus();
+    }
+
+    @Override
+    public void introPickWallpaper() {
+        try {
+            startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES), PICK_WALLPAPER);
+        } catch (Throwable t) {
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PICK_WALLPAPER);
+            } catch (Throwable ignored) {
+                // No picker at all.
+            }
+        }
+    }
+
+    @Override
+    public void introWallpaperSettings() {
+        try {
+            startActivity(new Intent(Intent.ACTION_SET_WALLPAPER));
+        } catch (Throwable t) {
+            toast(R.string.intro_wallpaper_style_missing);
+        }
+    }
+
+    @Override
+    public boolean introLockOn() {
+        return glass[Settings.LOCK_NOTIF_GLASS] != 0 && glass[Settings.GLASS_CLOCK] != 0;
+    }
+
+    /** The liquid glass Lock screen: its clock and its notification cards, on or off. */
+    @Override
+    public void introSetLock(boolean on) {
+        glass[Settings.GLASS_CLOCK] = on ? 1 : 0;
+        glass[Settings.LOCK_NOTIF_GLASS] = on ? 1 : 0;
+        applyPreview();
+        save();
+        updateMainValues();
+    }
+
+    /**
+     * Sets the photo as the Home screen wallpaper (the Lock screen keeps its own) and returns a
+     * small copy for the introduction's pictures; null if it could not be set. Off the main
+     * thread.
+     */
+    private Bitmap setHomeWallpaper(Uri uri) {
+        Bitmap full = null;
+        try {
+            full = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri),
+                    (decoder, info, source) -> {
+                        int w = info.getSize().getWidth();
+                        int h = info.getSize().getHeight();
+                        float k = Math.min(1f, WALLPAPER_MAX_SIDE / (float) Math.max(w, h));
+                        decoder.setTargetSize(Math.max(1, Math.round(w * k)),
+                                Math.max(1, Math.round(h * k)));
+                        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
+            android.app.WallpaperManager.getInstance(this).setBitmap(full, null, true,
+                    android.app.WallpaperManager.FLAG_SYSTEM);
+            Bitmap shown = Intro.small(full);
+            if (shown != full) full.recycle();
+            return shown;
+        } catch (Throwable t) {
+            XLog.e("intro wallpaper", t);
+            if (full != null) full.recycle();
+            return null;
+        }
     }
 
     private void loadValues() {
@@ -188,10 +297,16 @@ public final class SettingsActivity extends Activity {
         ArrayList<String> ids = new ArrayList<>();
         for (Page p : nav.pages()) ids.add(p.id);
         out.putStringArray(STATE_PAGES, ids.toArray(new String[0]));
+        if (intro != null) out.putInt(STATE_INTRO, intro.step());
     }
 
     @Override // android.app.Activity
     public void onBackPressed() {
+        if (intro != null) {
+            // Back on the introduction's first page: on to the settings.
+            if (!intro.back()) introFinished();
+            return;
+        }
         if (nav.busy()) return;
         if (!nav.pop()) super.onBackPressed();
     }
@@ -199,6 +314,7 @@ public final class SettingsActivity extends Activity {
     @Override // android.app.Activity
     protected void onResume() {
         super.onResume();
+        if (intro != null) intro.onResume();
         prefs.registerOnSharedPreferenceChangeListener(statusListener);
         getContentResolver().registerContentObserver(
                 android.provider.Settings.Global.getUriFor(Settings.GLOBAL_LOCK_STATUS), false,
@@ -299,6 +415,7 @@ public final class SettingsActivity extends Activity {
         Rows.Section section2 = this.rows.section(linearLayout, null, null);
         this.rows.navRow(section2.card, -7434605, 3, getString(R.string.page_advanced), null, SettingsActivity$$Lambda$5.lambdaFactory$(this));
         this.rows.navRow(section2.card, -13586088, 4, getString(R.string.page_backup), null, SettingsActivity$$Lambda$6.lambdaFactory$(this));
+        this.rows.navRow(section2.card, 0xFF5856D6, Rows.GLYPH_INTRO, getString(R.string.intro_again), null, () -> showIntro(Intro.STEP_WALLPAPER, true));
         Rows.Section section3 = this.rows.section(linearLayout, getString(R.string.status), getString(R.string.status_hint));
         this.statusHome = this.rows.valueRow(section3.card, getString(R.string.status_home), "", false, null).value;
         this.statusLock = this.rows.valueRow(section3.card, getString(R.string.status_lock), "", false, SettingsActivity$$Lambda$7.lambdaFactory$(this)).value;
@@ -668,10 +785,9 @@ public final class SettingsActivity extends Activity {
         slider(section.card, R.string.glass_saturation, 3, PERCENT);
         toggle(section.card, R.string.lens_depth, R.string.lens_depth_sub, 4);
         Rows.Section section2 = this.rows.section(linearLayout, getString(R.string.group_drawer), null);
+        // 8.81: the Apps screen's icons have the Home screen's shape and lens; only the frost
+        // and the tint of its glass are its own.
         slider(section2.card, R.string.drawer_blur, 8, PERCENT);
-        slider(section2.card, R.string.drawer_lens_height, 19, PERCENT);
-        slider(section2.card, R.string.drawer_lens_amount, 20, PERCENT);
-        slider(section2.card, R.string.drawer_saturation, 21, PERCENT);
         slider(section2.card, R.string.drawer_tint, 22, PERCENT_OR_HOME);
         Rows.Section section3 = this.rows.section(linearLayout, getString(R.string.group_folder), null);
         slider(section3.card, R.string.folder_blur, 24, PERCENT);
@@ -897,6 +1013,20 @@ public final class SettingsActivity extends Activity {
         super.onActivityResult(i, i2, intent);
         if (i2 == -1 && intent != null && intent.getData() != null) {
             Uri data = intent.getData();
+            if (i == PICK_WALLPAPER) {
+                if (intro != null) intro.wallpaperSetting();
+                new Thread(() -> {
+                    Bitmap shown = setHomeWallpaper(data);
+                    runOnUiThread(() -> {
+                        if (intro != null) {
+                            intro.wallpaperSet(shown);
+                        } else if (shown == null) {
+                            toast(R.string.intro_wallpaper_failed);
+                        }
+                    });
+                }, "OneGlassWallpaper").start();
+                return;
+            }
             if (i == 2) {
                 exportSettings(data);
                 return;

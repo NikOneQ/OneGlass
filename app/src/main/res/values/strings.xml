@@ -140,9 +140,6 @@
     <string name="lens_depth_sub">Rounder refraction towards the middle</string>
     <string name="group_drawer">Apps Screen</string>
     <string name="drawer_blur">Frost</string>
-    <string name="drawer_lens_height">Refraction Edge Width</string>
-    <string name="drawer_lens_amount">Refraction</string>
-    <string name="drawer_saturation">Vibrancy</string>
     <string name="drawer_tint">Tint</string>
     <string name="folder_blur">Icon Glass Frost</string>
     <string name="folder_panel_tint">Background Tint</string>
@@ -199,4 +196,30 @@
     <string name="lock_symbols_state_missing">No SF Symbols in the font</string>
     <string name="lock_symbols_state_none">No SF Pro loaded</string>
     <string name="lock_symbols_state_wait">Lock the screen once</string>
+    <string name="intro_continue">Continue</string>
+    <string name="intro_wallpaper_title">Wallpaper</string>
+    <string name="intro_wallpaper_text">The glass of OneGlass refracts your Home Screen wallpaper. Choose a photo for it, or keep the one you have.</string>
+    <string name="intro_wallpaper_photo">Choose a Photo</string>
+    <string name="intro_wallpaper_photo_sub">It becomes the Home Screen wallpaper</string>
+    <string name="intro_wallpaper_style">Wallpaper and Style</string>
+    <string name="intro_wallpaper_style_sub">One UI’s own wallpapers</string>
+    <string name="intro_wallpaper_style_missing">No wallpaper settings were found.</string>
+    <string name="intro_wallpaper_setting">Setting the wallpaper…</string>
+    <string name="intro_wallpaper_set">The Home Screen wallpaper is set</string>
+    <string name="intro_wallpaper_failed">This photo could not be set as the wallpaper.</string>
+    <string name="intro_lock_title">Liquid Lock Screen</string>
+    <string name="intro_lock_text">The Lock Screen clock and notifications in liquid glass, as in iOS 26. You can change this later in the settings.</string>
+    <string name="intro_lock_on">Turn On</string>
+    <string name="intro_lock_on_sub">Glass clock and notifications</string>
+    <string name="intro_lock_off">Not Now</string>
+    <string name="intro_lock_off_sub">One UI’s Lock Screen stays as it is</string>
+    <string name="intro_restart_title">Restart</string>
+    <string name="intro_restart_text">For everything to work, restart One UI Home and System UI with these commands in Termux (root is needed):</string>
+    <string name="intro_restart_hint">Tap a command to copy it. In LSPosed, OneGlass must be on for both. Without root, restart the phone instead.</string>
+    <string name="intro_copied">Copied</string>
+    <string name="intro_open_termux">Open Termux</string>
+    <string name="intro_done">Done</string>
+    <string name="intro_again">Initial Setup</string>
+    <string name="intro_restart_home" translatable="false">One UI Home</string>
+    <string name="intro_restart_systemui" translatable="false">System UI</string>
 </resources>

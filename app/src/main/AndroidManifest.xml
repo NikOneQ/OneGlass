@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The introduction sets the chosen photo as the Home screen wallpaper. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
     <!-- Photo Tile gets the gallery widget's look with each save. -->
     <queries>
         <package android:name="dev.flexy.phototile" />

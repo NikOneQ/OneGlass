@@ -539,9 +539,6 @@ final class Settings {
         Config.clockFrost = glass[CLOCK_FROST];
         Config.clockBevel = glass[CLOCK_BEVEL];
         Config.clockHighlight = glass[CLOCK_HIGHLIGHT];
-        Config.drawerLensHeight = glass[DRAWER_LENS_HEIGHT] / 100f;
-        Config.drawerLensAmount = glass[DRAWER_LENS_AMOUNT] / 100f;
-        Config.drawerSaturation = glass[DRAWER_SATURATION] / 100f;
         Config.drawerTint = Math.round(glass[DRAWER_TINT] * 2.55f);
         Config.glassOpenFolder = glass[GLASS_OPEN_FOLDER] != 0;
         Config.folderBlur = glass[FOLDER_BLUR] / 100f;

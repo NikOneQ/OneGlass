@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "8.80";
+    static final String VERSION = "8.81";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -79,10 +79,11 @@ final class Config {
     static float searchBlur = 0.3f;
     static float searchSaturation = 0.35f;
     static float searchLens = 0.4f;
-    /** Apps screen icon glass: lens band and pull, saturation, and its own tint alpha (0: Home's). */
-    static float drawerLensHeight = 0.22f;
-    static float drawerLensAmount = 0.4f;
-    static float drawerSaturation = 1.5f;
+    /**
+     * Apps screen icon glass: its own tint alpha (0: Home's). Its shape and lens are the Home
+     * screen's (8.81); the old drawer_lens_height, drawer_lens_amount and drawer_saturation
+     * settings are kept in the file but no longer used.
+     */
     static int drawerTint = 0;
     /** Open folders: glass under their icons (with this blur) and as their panel. */
     static boolean glassOpenFolder = true;

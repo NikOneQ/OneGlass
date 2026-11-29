@@ -700,7 +700,7 @@ final class CellGlass {
                         slot.glass.anchor = slot.parent;
                     }
                     boolean z = find instanceof AppWidgetHostView;
-                    IconBlur.homeLens(slot.glass, endsWith, z);
+                    IconBlur.homeLens(slot.glass, z);
                     if (z) {
                         int[] span = WidgetCorners.span(view.getLayoutParams());
                         if (Config.iosWidgetCorners) {

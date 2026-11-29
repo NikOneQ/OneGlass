@@ -30,6 +30,8 @@ final class Rows {
     static final int GLYPH_LOCK = 2;
     static final int GLYPH_SLIDERS = 3;
     static final int GLYPH_BACKUP = 4;
+    /** Sparkles: the introduction. */
+    static final int GLYPH_INTRO = 5;
 
     final Ui ui;
 
@@ -408,10 +410,29 @@ final class Rows {
                     c.drawLine(cx, cy - s * 0.26f, cx, cy + s * 0.1f, paint);
                     break;
                 }
+                case GLYPH_INTRO: {
+                    // SF Symbols' sparkles: a large four-pointed star and a small one.
+                    sparkle(c, cx - s * 0.06f, cy + s * 0.05f, s * 0.27f);
+                    sparkle(c, cx + s * 0.2f, cy - s * 0.2f, s * 0.12f);
+                    break;
+                }
                 default:
                     break;
             }
             paint.setStyle(Paint.Style.FILL);
+        }
+
+        private void sparkle(Canvas c, float x, float y, float r) {
+            float k = r * 0.1f;
+            path.reset();
+            path.moveTo(x, y - r);
+            path.quadTo(x + k, y - k, x + r, y);
+            path.quadTo(x + k, y + k, x, y + r);
+            path.quadTo(x - k, y + k, x - r, y);
+            path.quadTo(x - k, y - k, x, y - r);
+            path.close();
+            paint.setStyle(Paint.Style.FILL);
+            c.drawPath(path, paint);
         }
 
         @Override

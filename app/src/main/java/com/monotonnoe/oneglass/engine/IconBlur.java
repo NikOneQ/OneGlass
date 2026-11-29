@@ -536,26 +536,19 @@ final class IconBlur {
         }
     }
 
-    static void drawerLens(LiquidGlass.Glass glass, boolean z) {
-        homeLens(glass, z, false);
-    }
-
-    static void homeLens(LiquidGlass.Glass glass, boolean z, boolean z2) {
-        float f;
-        glass.iosLook = !z;
-        glass.lensK = z2 ? 1.73f : 0.0f;
-        float f2 = z2 ? 0.098f : 0.166f;
-        float f3 = z2 ? 0.309f : 0.714f;
-        glass.lensHeight = z ? Config.drawerLensHeight : Math.min(0.5f, (f2 * Config.lensHeight) / 0.09f);
-        glass.lensAmount = z ? Config.drawerLensAmount : (Config.lensAmount * f3) / 0.46f;
-        if (z) {
-            f = Config.drawerSaturation;
-        } else {
-            f = (z2 ? 1.3f : 1.37f) * Config.glassSaturation;
-        }
-        glass.saturation = f;
-        if (z) {
-        }
+    /**
+     * The glass of an icon or of a widget, on the Home screen and (8.81) in the Apps screen
+     * alike: iOS's look, with its superellipse corners, and the Home screen's lens. The Apps
+     * screen used to have a plain look of its own (round corners, its own lens and saturation).
+     */
+    static void homeLens(LiquidGlass.Glass glass, boolean widget) {
+        glass.iosLook = true;
+        glass.lensK = widget ? 1.73f : 0.0f;
+        float height = widget ? 0.098f : 0.166f;
+        float amount = widget ? 0.309f : 0.714f;
+        glass.lensHeight = Math.min(0.5f, (height * Config.lensHeight) / 0.09f);
+        glass.lensAmount = (Config.lensAmount * amount) / 0.46f;
+        glass.saturation = (widget ? 1.3f : 1.37f) * Config.glassSaturation;
         glass.zoom = ICON_ZOOM;
     }
 
@@ -873,7 +866,7 @@ final class IconBlur {
                     this.glass = new LiquidGlass.Glass();
                 }
                 this.glass.anchor = this.anchor;
-                IconBlur.drawerLens(this.glass, this.inDrawer);
+                IconBlur.homeLens(this.glass, false);
                 float[] of = (this.inDrawer || this.inFolder) ? null : DockLayout.of(textView);
                 this.glass.lookPx = LiquidGlass.lookPxOf(of != null ? of[2] : IconBlur.ICON_ZOOM);
                 if (this.inDrawer) {
