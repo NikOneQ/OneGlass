@@ -60,6 +60,11 @@ public final class Entry implements IXposedHookLoadPackage {
                 XLog.e("lock buttons install failed", th4);
             }
             try {
+                HomeStatusBar.install(loadPackageParam.classLoader);
+            } catch (Throwable th6) {
+                XLog.e("home status bar install failed", th6);
+            }
+            try {
                 NavHandle.install(loadPackageParam.classLoader);
                 return;
             } catch (Throwable th5) {
@@ -97,6 +102,7 @@ public final class Entry implements IXposedHookLoadPackage {
     static /* synthetic */ void lam$handleLoadPackage$0(XC_MethodHook.MethodHookParam methodHookParam) throws Throwable {
         if (methodHookParam.args.length > 0 && (methodHookParam.args[0] instanceof Application)) {
             Settings.install((Application) methodHookParam.args[0]);
+            HomeLink.install((Application) methodHookParam.args[0]);
             if (Config.blur) {
                 LockLink.install((Application) methodHookParam.args[0]);
                 LiquidGlass.install((Application) methodHookParam.args[0]);

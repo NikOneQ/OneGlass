@@ -222,4 +222,7 @@
     <string name="intro_again">Initial Setup</string>
     <string name="intro_restart_home" translatable="false">One UI Home</string>
     <string name="intro_restart_systemui" translatable="false">System UI</string>
+    <string name="group_status_bar">Status Bar</string>
+    <string name="ios_status_bar">As on iPhone on the Home Screen</string>
+    <string name="ios_status_bar_sub">The time and icons at the iPhone’s distances, the mini player compact; in apps, as One UI has it. Needs a restart of System UI.</string>
 </resources>

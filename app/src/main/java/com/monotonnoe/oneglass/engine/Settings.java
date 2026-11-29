@@ -54,10 +54,10 @@ final class Settings {
      * Liquid glass tuning, applied instantly: blur, lens band and pull (percent of the glass
      * size), saturation (percent), and the depth effect, folders and widgets switches (0/1).
      */
-    static final String[] GLASS_KEYS = {"glass_blur", "lens_height", "lens_amount", "glass_saturation", "lens_depth", "glass_folders", "glass_widgets", "glass_drawer", "drawer_blur", "glass_search", "search_gray", "glass_clock", "clock_refraction", "clock_tint", "clock_blur", "clock_saturation", "clock_frost", "clock_bevel", "clock_highlight", "drawer_lens_height", "drawer_lens_amount", "drawer_saturation", "drawer_tint", "glass_open_folder", "folder_blur", "glass_folder_panel", "folder_panel_tint", "folder_panel_lens", "search_blur", "search_saturation", "search_lens", "widget_ios_corners", "glass_rim", "glass_hairline", "clock_ios27", "clock_ios27_layer", "clock_rim", "clock_hairline", "gallery_glare", "gallery_look", "gallery_spatial", "gallery_light", "pack_peel", "hide_badges", "load_readout", "lock_notif_glass", "lock_notif_radius", "lock_notif_shade", "lock_notif_blur", "lock_notif_rim", "lock_notif_hairline", "lock_notif_glow", "lock_notif_refraction", "lock_notif_sheen", "lock_notif_style", "lock_notif_rim_color", "lock_notif_rings", "lock_notif_band", "lock_notif_corner_shadow", "lock_notif_border", "lock_notif_border_color", "lock_notif_bottom", "lock_hide_fp_icon", "lock_notif_pile", "glass_light", "glass_condense", "folder_morph", "clock_ios26", "clock_font", "dock_tray", "dock_size", "glyph_tint", "glass_luminance", "lock_left_symbol", "lock_right_symbol", "glass_milk", "dock_milk", "ios_badges"};
-    static final int[] GLASS_DEFAULTS = {1, 9, 46, 100, 1, 1, 1, 1, 30, 1, 39, 1, 163, 10, 1, 95, 20, 14, 5, 22, 40, 150, 0, 0, 30, 1, 20, 6, 51, 35, 40, 1, 100, 100, 1, 49, 93, 58, 14, 2, 1, 150, 0, 1, 0, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 100, 0, 0, 0, 6, 1};
-    static final int[] GLASS_MIN = {0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    static final int[] GLASS_MAX = {20, 50, 100, 250, 1, 1, 1, 1, 60, 1, 100, 1, 200, 100, 40, 200, 100, 80, 150, 50, 100, 250, 100, 1, 60, 1, 100, 30, 60, 150, 100, 1, 100, 100, 1, 100, 100, 100, 100, 2, 1, 400, 1, 1, 1, 1, 30, 40, 60, 100, 100, 100, 100, 100, 1, 5, 6, 20, 30, 30, 5, 1, 1, 1, 100, 1, 1, 1, 1, 1, 2, 1, 100, 99, 99, 60, 30, 1};
+    static final String[] GLASS_KEYS = {"glass_blur", "lens_height", "lens_amount", "glass_saturation", "lens_depth", "glass_folders", "glass_widgets", "glass_drawer", "drawer_blur", "glass_search", "search_gray", "glass_clock", "clock_refraction", "clock_tint", "clock_blur", "clock_saturation", "clock_frost", "clock_bevel", "clock_highlight", "drawer_lens_height", "drawer_lens_amount", "drawer_saturation", "drawer_tint", "glass_open_folder", "folder_blur", "glass_folder_panel", "folder_panel_tint", "folder_panel_lens", "search_blur", "search_saturation", "search_lens", "widget_ios_corners", "glass_rim", "glass_hairline", "clock_ios27", "clock_ios27_layer", "clock_rim", "clock_hairline", "gallery_glare", "gallery_look", "gallery_spatial", "gallery_light", "pack_peel", "hide_badges", "load_readout", "lock_notif_glass", "lock_notif_radius", "lock_notif_shade", "lock_notif_blur", "lock_notif_rim", "lock_notif_hairline", "lock_notif_glow", "lock_notif_refraction", "lock_notif_sheen", "lock_notif_style", "lock_notif_rim_color", "lock_notif_rings", "lock_notif_band", "lock_notif_corner_shadow", "lock_notif_border", "lock_notif_border_color", "lock_notif_bottom", "lock_hide_fp_icon", "lock_notif_pile", "glass_light", "glass_condense", "folder_morph", "clock_ios26", "clock_font", "dock_tray", "dock_size", "glyph_tint", "glass_luminance", "lock_left_symbol", "lock_right_symbol", "glass_milk", "dock_milk", "ios_badges", "ios_status_bar"};
+    static final int[] GLASS_DEFAULTS = {1, 9, 46, 100, 1, 1, 1, 1, 30, 1, 39, 1, 163, 10, 1, 95, 20, 14, 5, 22, 40, 150, 0, 0, 30, 1, 20, 6, 51, 35, 40, 1, 100, 100, 1, 49, 93, 58, 14, 2, 1, 150, 0, 1, 0, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 100, 0, 0, 0, 6, 1, 1};
+    static final int[] GLASS_MIN = {0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    static final int[] GLASS_MAX = {20, 50, 100, 250, 1, 1, 1, 1, 60, 1, 100, 1, 200, 100, 40, 200, 100, 80, 150, 50, 100, 250, 100, 1, 60, 1, 100, 30, 60, 150, 100, 1, 100, 100, 1, 100, 100, 100, 100, 2, 1, 400, 1, 1, 1, 1, 30, 40, 60, 100, 100, 100, 100, 100, 1, 5, 6, 20, 30, 30, 5, 1, 1, 1, 100, 1, 1, 1, 1, 1, 2, 1, 100, 99, 99, 60, 30, 1, 1};
     static final int GLASS_BLUR = 0;
     static final int LENS_HEIGHT = 1;
     static final int LENS_AMOUNT = 2;
@@ -146,6 +146,8 @@ final class Settings {
     static final int DOCK_MILK = 76;
     /** Notification badges as iOS's: a white disc, a black count. */
     static final int IOS_BADGES = 77;
+    /** The status bar at the iPhone's distances on the Home screen (HomeStatusBar). */
+    static final int IOS_STATUS_BAR = 78;
     /** The removed ionic glass theme's key (it was GLASS_KEYS' last). */
     static final String REMOVED_IONIC = "glass_ionic";
     /** The colours to pick for the rim and the border, as react-glass-rim's playground offers. */
@@ -591,6 +593,7 @@ final class Settings {
         Config.glassMilk = glass[GLASS_MILK] / 100f;
         Config.dockMilk = glass[DOCK_MILK] / 100f;
         Config.iosBadges = glass[IOS_BADGES] != 0;
+        Config.iosStatusBar = glass[IOS_STATUS_BAR] != 0;
         return changed;
     }
 
@@ -622,6 +625,7 @@ final class Settings {
         GalleryLook.onSettingsChanged();
         GlassLight.onSettingsChanged();
         LockLink.send(false);
+        HomeLink.send();
         // The badge, and the peel of the module's own glass icons, are baked into One UI
         // Home's icon cache (Config.signature()): it is reset on the next start. Not when the
         // copy could not be saved (the restart would only loop), nor while the local copy is

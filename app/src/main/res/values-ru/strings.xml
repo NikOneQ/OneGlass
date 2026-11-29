@@ -220,4 +220,7 @@
     <string name="intro_open_termux">Открыть Termux</string>
     <string name="intro_done">Готово</string>
     <string name="intro_again">Начальная настройка</string>
+    <string name="group_status_bar">Строка состояния</string>
+    <string name="ios_status_bar">Как на iPhone на рабочем столе</string>
+    <string name="ios_status_bar_sub">Часы и значки на расстояниях iPhone, мини-плеер компактный; в приложениях — как в One UI. Нужен перезапуск System UI.</string>
 </resources>
