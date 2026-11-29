@@ -41,7 +41,14 @@ final class CellGlass {
     private static final float IOS_BOTTOM = 0.0417f;
     private static final float IOS_DOCK_CORNER = 0.36f;
     private static final float IOS_L_BOTTOM = 0.0435f;
-    private static final float IOS_L_CORNER = 0.3f;
+    /**
+     * The large-icon dock's corners, fitted to iOS's own (a large-icon iPhone home screen):
+     * superellipses |x|^n + |y|^n = r^n with n = {@link #IOS_L_CORNER_N}, r this share of the
+     * platter's height (rms 1.25 levels of 255 against the screenshot; round corners of the
+     * best radius, 0.307, 1.71).
+     */
+    private static final float IOS_L_CORNER = 0.433f;
+    private static final float IOS_L_CORNER_N = 3.1f;
     private static final float IOS_L_HEIGHT = 0.2418f;
     private static final float IOS_L_PAD = 0.031f;
     private static final float IOS_L_SIDE = 0.0435f;
@@ -367,6 +374,9 @@ final class CellGlass {
                     trayPathCorner = f2;
                 }
                 DOCK_TRAY.anchor = trayParent;
+                // The large-icon platter's corners are superellipses, drawn by the shader.
+                DOCK_TRAY.cornerN = trayRound ? IOS_L_CORNER_N : 0.0f;
+                DOCK_TRAY.cornerK = 1.0f;
                 DOCK_TRAY.adaptive = TRACE;
                 DOCK_TRAY.saturation = 1.0f;
                 float max2 = Math.max(1.0f, Math.min(TRAY_RECT.width(), TRAY_RECT.height()));
@@ -377,38 +387,14 @@ final class CellGlass {
                 DOCK_TRAY.faceGain = Config.dockTrayGain;
                 DOCK_TRAY.shape = (Build.VERSION.SDK_INT < 33 || trayRound) ? null : trayPath;
                 DOCK_TRAY.rimScale = DOCK_TRAY_RIM;
-                boolean z = (viewGroup.getResources().getConfiguration().uiMode & 48) == 32 ? true : TRACE;
-                boolean z2 = Settings.tintColor != 0 ? true : TRACE;
-                LiquidGlass.Glass glass = DOCK_TRAY;
-                if (z2) {
-                    f = 0.0f;
-                } else {
-                    f = (z ? DOCK_TRAY_NIGHT_LIFT : DOCK_TRAY_LIFT) * (Config.dockTrayTint / 255.0f);
-                }
-                glass.faceOffset = f;
-                if (z2) {
-                    max = Math.max(0, Math.min(255, Math.round((z ? DOCK_TRAY_NIGHT_VEIL : 4.0f) * Config.dockTrayTint)));
-                } else {
-                    max = 0;
-                }
-                if (IconBlur.iosClear(viewGroup)) {
-                    DOCK_TRAY.faceOffset = 0.0f;
-                    i = 0;
-                } else {
-                    i = max;
-                }
-                int i3 = (Settings.tintColor != 0 || i <= 0) ? 0 : (i << 24) | 16777215;
-                DOCK_TRAY.tint = i3;
+                // The platter is never coloured with the glass (iOS's dock keeps its clear glass
+                // whatever the icons are tinted): the automatic look's lift at night, no tint.
+                boolean night = (viewGroup.getResources().getConfiguration().uiMode & 48) == 32;
+                DOCK_TRAY.faceOffset = night ? DOCK_TRAY_NIGHT_LIFT * (Config.dockTrayTint / 255.0f) : 0.0f;
+                DOCK_TRAY.tint = 0;
                 try {
                     if (DOCK_TRAY.draw(canvas, viewGroup, TRAY_RECT, f2, 1.0f, (Math.max(Config.glassBlur, DOCK_TRAY_FROST) * f3) / max2)) {
                         LiquidGlass.onDrawn(viewGroup.getContext());
-                        if (i3 == 0 || !DOCK_TRAY.tintDrawn) {
-                            if (DOCK_TRAY.shape != null) {
-                                IconBlur.drawTint(canvas, viewGroup, DOCK_TRAY.shape, i);
-                            } else {
-                                IconBlur.drawTint(canvas, viewGroup, TRAY_RECT, f2, i);
-                            }
-                        }
                     }
                 } catch (Throwable th) {
                 }
@@ -506,7 +492,7 @@ final class CellGlass {
                 f4 = IOS_L_HEIGHT * width;
                 f5 = IOS_L_PAD * width;
                 f6 = 0.0435f * width;
-                f7 = 0.3f;
+                f7 = IOS_L_CORNER;
             } else {
                 f3 = IOS_SIDE * width;
                 f4 = 0.257f * width;

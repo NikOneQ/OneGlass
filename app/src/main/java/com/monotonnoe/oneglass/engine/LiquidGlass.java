@@ -1745,10 +1745,15 @@ final class LiquidGlass {
         return iosPillLook(fArr, f, 0.0f);
     }
 
-    /** How far superellipse corners of radius r and exponent n reach past circular ones. */
-    static float superReach(float r, float n) {
+    /**
+     * How far the shader's superellipse corners (exponent n, radius r * k) reach past circular
+     * ones of radius r, along the diagonal: what a round-rect draw area must add.
+     */
+    static float superReach(float r, float n, float k) {
         if (n <= 2.01f || r <= 0f) return 0f;
-        return r * (float) (Math.sqrt(2.0) * Math.pow(2.0, -1.0 / n) - 1.0);
+        double reach = r * (Math.sqrt(2.0) - 1.0)
+                - Math.sqrt(2.0) * k * r * (1.0 - Math.pow(2.0, -1.0 / n));
+        return (float) Math.max(0.0, reach);
     }
 
     /**
@@ -1907,7 +1912,7 @@ final class LiquidGlass {
                     this.paint.setShader(this.shader);
                     canvas.save();
                     canvas.translate(rectF.left, rectF.top);
-                    float out = f5 + (this.iosLook && this.iosPill ? LiquidGlass.superReach(min2, this.look[19]) : 0f);
+                    float out = f5 + LiquidGlass.superReach(min2, this.look[19], this.look[20]);
                     canvas.drawRoundRect(-out, -out, width + out, height + out, min2 + out, min2 + out, this.paint);
                     canvas.restore();
                 }
@@ -2490,9 +2495,9 @@ final class LiquidGlass {
                     rc.save();
                     rc.scale(1f / sx, 1f / sy);
                 }
-                // A pill's superellipse ends reach past the circle's at the diagonals: drawn
-                // that much wider (the shader itself shapes the glass).
-                float out = hz + (iosPill ? superReach(corner, v[19]) : 0f);
+                // Superellipse corners (a pill's ends, the large dock's platter) reach past the
+                // circle's at the diagonals: drawn that much wider (the shader shapes the glass).
+                float out = hz + superReach(corner, v[19], v[20]);
                 rc.drawRoundRect(-out, -out, gw + out, gh + out, corner + out, corner + out,
                         lensPaintObj);
                 if (morph) rc.restore();
