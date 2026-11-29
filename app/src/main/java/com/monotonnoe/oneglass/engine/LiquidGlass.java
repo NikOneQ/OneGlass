@@ -81,6 +81,11 @@ final class LiquidGlass {
     static final float IOS_LENS_HEIGHT = 0.16f;
     static final float IOS_LENS_K = 1.73f;
     static final float IOS_LIT_POW = 4.6f;
+    /**
+     * The exponent of the search pill's ends, |x|^n + |y|^n = r^n: fitted to iOS's pill (2.1
+     * to 2.2 fit it best; a circle, 2, and the icons' 2.61 both fit worse).
+     */
+    static final float IOS_PILL_CORNER_N = 2.2f;
     static final float IOS_PILL_FACE = 0.71f;
     static final float IOS_PILL_GAIN = 0.93f;
     static final float IOS_PILL_HAIRLINE = 0.15f;
@@ -1738,37 +1743,45 @@ final class LiquidGlass {
         return iosPillLook(fArr, f, 0.0f);
     }
 
+    /** How far superellipse corners of radius r and exponent n reach past circular ones. */
+    static float superReach(float r, float n) {
+        if (n <= 2.01f || r <= 0f) return 0f;
+        return r * (float) (Math.sqrt(2.0) * Math.pow(2.0, -1.0 / n) - 1.0);
+    }
+
     /**
-     * The search pill's rim and glow, fitted to iOS's own pill: a dark-mode iPhone home screen
-     * scaled to 547 px wide (one of its pixels is 1.974 of a 1080 px screen's; its dock matches
-     * CellGlass's large-dock proportions exactly). The shader on that black backdrop, scaled the
-     * same way, matches the screenshot's pill to its JPEG noise (rms 2.3 levels of 255; the
-     * previous look, 5.0). On black: fill 13, the rim 66-72 at the top and bottom, 2-3 px in
-     * from the edge, gone at the round ends, and a short glow inside it.
+     * The search pill's shape, rim and glow, fitted to iOS's own pill: a dark-mode iPhone home
+     * screen scaled to 547 px wide (one of its pixels is 1.974 of a 1080 px screen's; its dock
+     * matches CellGlass's large-dock proportions exactly). The shader on that black backdrop,
+     * scaled the same way, matches the screenshot's pill to its JPEG noise (rms 2.1 levels of
+     * 255; the 8.71 look, 5.0). On black: fill 13, the rim 66-72 at the top and bottom, 2-3 px
+     * in from the edge, faint at the ends, and a short glow inside it. The ends are half
+     * superellipses ({@link #IOS_PILL_CORNER_N}), not half circles.
      */
     static float iosPillLook(float[] v, float px, float lensK) {
         v[0] = 0f;
-        // The rim: brightest 2.53 px inside the edge, fading over 2.66 px either side.
-        v[1] = 2.53f * px;
-        v[2] = Math.max(1f, 2.66f * px);
+        // The rim: brightest 2.85 px inside the edge, fading over 2.33 px either side.
+        v[1] = 2.85f * px;
+        v[2] = Math.max(1f, 2.33f * px);
         // The dark hairline just outside the edge (on black it shows nowhere).
         v[3] = 0.49f * px;
         v[4] = Math.max(1f, 1.3f * px);
-        // No rim where the light does not fall; where it does, c * 1.23 + 0.062.
-        v[5] = 0f;
+        // An eighth of the rim where the light does not fall (the ends); c * 1.23 + 0.062.
+        v[5] = 0.121f;
         v[6] = 1.23f;
         v[7] = 0.062f;
         v[8] = Math.min(1f, Config.glassRim);
-        // The glow inside the rim: 0.213 at the edge, falling off over 4.28 px.
-        v[9] = 0.213f;
-        v[10] = 4.28f * px;
+        // The glow inside the rim: 0.211 at the edge, falling off over 4.8 px.
+        v[9] = 0.211f;
+        v[10] = 4.8f * px;
         v[11] = IOS_PILL_HAIRLINE * Math.min(1f, Config.glassHairline);
         v[12] = 40f * px + 1f;
         v[16] = lensK;
         v[17] = 0f;
-        // The light on the top and the bottom only: |n.light| to the 4.93.
-        v[18] = 4.93f;
-        v[19] = 0f;
+        // The light on the top and the bottom: |n.light| to the 4.48.
+        v[18] = 4.48f;
+        // Superellipse ends (the corner as big as it gets: half the height).
+        v[19] = IOS_PILL_CORNER_N;
         v[20] = 1f;
         v[21] = 2.8f;
         return v[11] > 0f ? v[3] + v[4] + 0.5f : 0f;
@@ -1840,8 +1853,14 @@ final class LiquidGlass {
                 } else {
                     f5 = lookOf;
                 }
-                this.look[19] = (!this.iosLook || this.iosPill) ? 0.0f : this.cornerN;
-                this.look[20] = (!this.iosLook || this.iosPill) ? LiquidGlass.DEPTH : this.cornerK;
+                if (!this.iosLook) {
+                    this.look[19] = 0.0f;
+                    this.look[20] = 1.0f;
+                } else if (!this.iosPill) {
+                    this.look[19] = this.cornerN;
+                    this.look[20] = this.cornerK;
+                }
+                // (a pill keeps the superellipse ends iosPillLook gave it)
                 if (this.shader == null) {
                     this.shader = new RuntimeShader(LiquidGlass.LENS_SHADER);
                     Arrays.fill(this.shaderLook, Float.NaN);
@@ -1885,7 +1904,8 @@ final class LiquidGlass {
                     this.paint.setShader(this.shader);
                     canvas.save();
                     canvas.translate(rectF.left, rectF.top);
-                    canvas.drawRoundRect(-f5, -f5, width + f5, height + f5, min2 + f5, min2 + f5, this.paint);
+                    float out = f5 + (this.iosLook && this.iosPill ? LiquidGlass.superReach(min2, this.look[19]) : 0f);
+                    canvas.drawRoundRect(-out, -out, width + out, height + out, min2 + out, min2 + out, this.paint);
                     canvas.restore();
                 }
             }
@@ -2461,7 +2481,10 @@ final class LiquidGlass {
                     rc.save();
                     rc.scale(1f / sx, 1f / sy);
                 }
-                rc.drawRoundRect(-hz, -hz, gw + hz, gh + hz, corner + hz, corner + hz,
+                // A pill's superellipse ends reach past the circle's at the diagonals: drawn
+                // that much wider (the shader itself shapes the glass).
+                float out = hz + (iosPill ? superReach(corner, v[19]) : 0f);
+                rc.drawRoundRect(-out, -out, gw + out, gh + out, corner + out, corner + out,
                         lensPaintObj);
                 if (morph) rc.restore();
             }
