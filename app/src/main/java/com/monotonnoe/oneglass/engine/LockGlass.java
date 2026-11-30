@@ -82,21 +82,26 @@ final class LockGlass {
     }
 
     /**
-     * iOS 26's lock screen clock, fitted on an iPhone's screenshot (10:46 over a black
-     * wallpaper with glowing lines, the wallpaper itself registered under it): thick frosted
-     * glass. Its inside is the wallpaper blurred by 16 pt (sigma) at 0.89 plus a grey of 0.24,
-     * so no line of the wallpaper shows through (1.4 levels rms over 71 000 pixels). Its edge
-     * is a bevel: a bright rim 0.65 pt in from the outline (0.25 pt wide, +0.56 at its
-     * brightest), a thin dark line 1.8 pt in and a faint light one round it, and a soft glow
-     * 1.4 pt out. The rim and the glow light only the edges facing up and right of up (60
-     * degrees from the right) and, as brightly, the ones facing the other way; edges facing
-     * sideways stay plain. On those lit sides the bevel stops letting the wallpaper through
-     * between 2.2 and 0.73 pt from the outline: over a bright wallpaper it shows as a dark band
-     * inside the rim, the depth of the glass (127, 89, 152 down the foot of the 1). Profiles
-     * across 8 500 edge points, rms 1.0 after the screenshot's own downscale.
+     * iOS 26's lock screen clock: thick frosted glass with a bright rim. Fitted on an iPhone's
+     * screenshot (10:46 over a black wallpaper with glowing lines, the wallpaper registered
+     * under it) and an iPad's (15:13 over the user's purple wallpaper). Its inside is the
+     * wallpaper blurred by 16 pt (sigma) at 0.89 plus the glass's own light ({@link #veil}), so
+     * no line of the wallpaper shows through (1.4 levels rms over 71 000 pixels).
      *
-     * <p>Lengths are in points, an iPhone's, taken as dp here; the glyph's distance field
-     * ({@link GlyphSdf}) gives each pixel's depth and the outline's normal.
+     * <p>Its edge: a bright rim right at the outline (0.5 pt in, 0.45 pt wide, +0.33), the
+     * bevel's soft light inside it (2.2 pt in, 1.2 pt wide, +0.06) and a faint glow just out.
+     * iOS lights the rim from the device's tilt, so it moves: the iPhone's lit only the edges
+     * facing 60 degrees up from the right and the opposite ones, the iPad's the sides most
+     * (+60 over the fill on the left, +49 right, +31 to +35 on those diagonals, +9 on top,
+     * none at the bottom, 1 300 edge points). Here the rim runs all round, as on the iPad,
+     * brightest on the edges facing 35 degrees up from the right and the opposite ones
+     * (0.35 + 0.65 cos^2 of the angle); without it the One UI digits had no rim on their
+     * sides. The depth stays at the bottom: there the bevel stops letting the wallpaper through
+     * between 2.2 and 0.73 pt from the outline, so over a bright wallpaper a dark band runs
+     * inside the rim (127, 89, 152 down the foot of the iPhone's 1).
+     *
+     * <p>Lengths are in points, taken as dp here; the glyph's distance field ({@link GlyphSdf})
+     * gives each pixel's depth and the outline's normal.
      */
     private static final String IOS26_SHADER = ""
             + "uniform shader content;\n"
@@ -125,18 +130,16 @@ final class LockGlass {
             + "    n = length(n) > 0.05 ? normalize(n) : float2(0.0, -1.0);\n"
             + "    float c = abs(dot(n, light));\n"
             + "    float fw = abs(n.x) + abs(n.y);\n"
-            + "    float lobe = clamp((c - 0.65) / 0.35, 0.0, 1.0);\n"
-            + "    float drop = smoothstep(0.35, 0.75, c);\n"
+            + "    float k = 0.35 + 0.65 * c * c;\n"
+            + "    float drop = smoothstep(0.3, 0.8, n.y);\n"
             + "    float d = -s;\n"
             + "    half a = mask.eval(p).a;\n"
             + "    half3 b = content.eval(p).rgb;\n"
-            + "    float v = -0.123 * (0.25 + 0.75 * lobe) * line(d, 1.77, 0.1, fw)\n"
-            + "        + 0.031 * lobe * line(d, 1.82, 0.36, fw)\n"
-            + "        + 0.557 * lobe * line(d, 0.65, 0.25, fw);\n"
+            + "    float v = k * (0.33 * line(d, 0.5, 0.45, fw) + 0.06 * line(d, 2.2, 1.2, fw));\n"
             + "    float t = 0.89 * mix(1.0, smoothstep(0.73 * unit, 2.2 * unit, d), drop);\n"
             + "    half3 glass = clamp(half3(veil + v) + half(t) * b, half3(0.0), half3(1.0));\n"
-            + "    float glow = s > 0.0 ? 0.0575 * lobe\n"
-            + "        * (1.0 - smoothstep(1.38 * unit - 0.5, 1.38 * unit + 0.5, s)) : 0.0;\n"
+            + "    float glow = s > 0.0 ? 0.03 * k\n"
+            + "        * (1.0 - smoothstep(1.2 * unit - 0.5, 1.2 * unit + 0.5, s)) : 0.0;\n"
             + "    return half4(glass * a + half3(glow) * (1.0 - a), a);\n"
             + "}\n";
 
@@ -162,14 +165,14 @@ final class LockGlass {
                 0.24f + (0.149f + 0.2375f * b - 0.24f) * w};
     }
 
-    /** iOS 26's light: from up and to the right, 60 degrees from the horizontal. */
-    private static final float LIGHT_X = 0.5f;
-    private static final float LIGHT_Y = -0.8660254f;
+    /** The rim's light: from up and to the right, 35 degrees from the horizontal. */
+    private static final float LIGHT_X = 0.81915f;
+    private static final float LIGHT_Y = -0.57358f;
     /** The frosting's blur (sigma) on screen, and the depth the distance field keeps, in dp. */
     private static final float IOS26_BLUR_DP = 16.3f;
-    private static final float IOS26_RANGE_DP = 4f;
-    /** The blur the distance field reads the outline through, near it (dp): good to 2.6 dp. */
-    private static final float IOS26_SDF_BLUR_DP = 1f;
+    private static final float IOS26_RANGE_DP = 5f;
+    /** The blur the distance field reads the outline through (dp): good to about 3.9 dp. */
+    private static final float IOS26_SDF_BLUR_DP = 1.5f;
 
     /**
      * Thick milky glass in the shape of a glyph, like iOS 26 clocks. {@code mask} is the digit as
