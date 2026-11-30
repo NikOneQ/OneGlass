@@ -9,21 +9,24 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 
 /**
- * The tick of the page column on the right, as iOS's: each time the finger (or a tap) brings
- * another page up.
+ * The feel of the page column on the right: each time the finger (or a tap) brings another page
+ * up, a light page turn.
  *
- * <p>2.41 asked View.performHapticFeedback(CLOCK_TICK), which Android plays as
- * EFFECT_TEXTURE_TICK, a texture meant to be barely felt. 2.42 asked the vibrator for its own
- * EFFECT_TICK where it said it had one: on a Galaxy that is as faint, nothing was felt. 2.43
- * plays a short, strong pulse instead (20 ms at 220 of 255 where the amplitude can be set), as
- * the emulation of a physical detent (USAGE_PHYSICAL_EMULATION), the way a dial clicks under
- * the finger: One UI's vibration intensity still scales it.
+ * <p>2.41 asked View.performHapticFeedback(CLOCK_TICK), played as EFFECT_TEXTURE_TICK, and
+ * 2.42 the vibrator's own EFFECT_TICK: on a Galaxy neither is felt. 2.43 played a 20 ms pulse at
+ * 220 of 255, felt but far too strong. 2.44 turns a page: a soft swell of 38 ms that rises to 100
+ * of 255 and fades (the page lifts, goes over and settles), about a sixth of 2.43's energy. It is
+ * the emulation of something physical (USAGE_PHYSICAL_EMULATION): One UI's vibration intensity
+ * still scales it. Without amplitude control, a single 8 ms tap.
  */
 final class PageTick {
-    static final long PULSE_MS = 20L;
-    static final int PULSE_AMPLITUDE = 220;
+    /** The page turn: how long each step lasts (ms) and how strong it is (of 255). */
+    static final long[] TURN_MS = {6L, 6L, 8L, 8L, 10L};
+    static final int[] TURN_AMPLITUDE = {40, 75, 100, 60, 25};
+    /** Where the strength cannot be set: one short tap. */
+    static final long TAP_MS = 8L;
 
-    private static final VibrationAttributes DETENT =
+    private static final VibrationAttributes PHYSICAL =
             VibrationAttributes.createForUsage(VibrationAttributes.USAGE_PHYSICAL_EMULATION);
     private static Vibrator vibrator;
     private static VibrationEffect effect;
@@ -46,7 +49,7 @@ final class PageTick {
         VibrationEffect e = effect;
         if (v != null && e != null) {
             try {
-                v.vibrate(e, DETENT);
+                v.vibrate(e, PHYSICAL);
                 return;
             } catch (Throwable t) {
                 if (!failed) {
@@ -56,7 +59,7 @@ final class PageTick {
             }
         }
         try {
-            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         } catch (Throwable ignored) {
             // No haptic then.
         }
@@ -71,11 +74,15 @@ final class PageTick {
             XLog.i("page tick: no vibrator, the view's haptic instead");
             return;
         }
-        boolean amplitude = v.hasAmplitudeControl();
-        effect = VibrationEffect.createOneShot(PULSE_MS,
-                amplitude ? PULSE_AMPLITUDE : VibrationEffect.DEFAULT_AMPLITUDE);
+        String what;
+        if (v.hasAmplitudeControl()) {
+            effect = VibrationEffect.createWaveform(TURN_MS, TURN_AMPLITUDE, -1);
+            what = "page turn, 38 ms rising to 100";
+        } else {
+            effect = VibrationEffect.createOneShot(TAP_MS, VibrationEffect.DEFAULT_AMPLITUDE);
+            what = TAP_MS + " ms tap (no amplitude control)";
+        }
         vibrator = v;
-        XLog.i("page tick: " + PULSE_MS + " ms" + (amplitude ? " at " + PULSE_AMPLITUDE : "")
-                + ", physical emulation");
+        XLog.i("page tick: " + what + ", physical emulation");
     }
 }
