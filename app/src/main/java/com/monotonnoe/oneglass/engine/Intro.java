@@ -132,29 +132,14 @@ final class Intro extends FrameLayout {
     private Insets insets = Insets.NONE;
 
     /**
-     * The phones' wallpaper until a photo is chosen: a gradient made from a photo of a zebra
-     * pattern the user chose (navy, a slate middle, a cream light on the right below the middle),
-     * blurred until only its colours are left and sampled 6 by 12; drawn stretched with bilinear
-     * filtering, which smooths it.
+     * The pictures' Lock screen, cut from iOS 26's Appearance page with its wallpaper, liquid
+     * glass clock, notifications and buttons (236 by 492 px inside its outline, drawn twice as
+     * large); and the Home screen's wallpaper until a photo is chosen: the same iOS 26 wallpaper,
+     * light, framed as in that picture. Read when first drawn.
      */
-    private static final int MESH_W = 6;
-    private static final int MESH_H = 12;
-    private static final int[] MESH = {
-            0xFF111232, 0xFF0E0E2F, 0xFF111231, 0xFF171836, 0xFF1E1E3A, 0xFF25263D,
-            0xFF191938, 0xFF111232, 0xFF171835, 0xFF21223C, 0xFF2C2C43, 0xFF3B3A4B,
-            0xFF181837, 0xFF131433, 0xFF1A1B37, 0xFF272740, 0xFF333347, 0xFF454450,
-            0xFF151635, 0xFF161735, 0xFF21213C, 0xFF303045, 0xFF3C3B4C, 0xFF4A4953,
-            0xFF191937, 0xFF1D1E3A, 0xFF2B2B43, 0xFF3C3B4D, 0xFF4F4E58, 0xFF686566,
-            0xFF171835, 0xFF1E203B, 0xFF2C2E45, 0xFF424150, 0xFF6D6A6B, 0xFF9C9888,
-            0xFF141635, 0xFF1C1E3A, 0xFF2F3146, 0xFF504F59, 0xFF828079, 0xFFB9B59C,
-            0xFF141736, 0xFF20233E, 0xFF404151, 0xFF696769, 0xFF8B887F, 0xFFB2AF97,
-            0xFF1A1C39, 0xFF2F3046, 0xFF57565E, 0xFF787572, 0xFF8B877E, 0xFF9E9989,
-            0xFF22243F, 0xFF36384C, 0xFF52525C, 0xFF676568, 0xFF777472, 0xFF827F77,
-            0xFF20233E, 0xFF2B2D45, 0xFF393C4E, 0xFF434553, 0xFF50515B, 0xFF585A5F,
-            0xFF1A1D38, 0xFF222640, 0xFF282D45, 0xFF2D3147, 0xFF34394B, 0xFF3A404E,
-    };
-    private final Bitmap mesh = Bitmap.createBitmap(MESH, MESH_W, MESH_H,
-            Bitmap.Config.ARGB_8888);
+    private Bitmap lockScreen;
+    private Bitmap homeWallpaper;
+    private boolean picturesRead;
     private Bitmap wallpaper;
     /** A photo was set as the wallpaper here: the pictures show it, not the colours read back. */
     private boolean photoSet;
@@ -264,6 +249,28 @@ final class Intro extends FrameLayout {
 
     private void invalidatePictures() {
         if (pairPicture != null) pairPicture.invalidate();
+    }
+
+    private void readPictures() {
+        if (picturesRead) return;
+        picturesRead = true;
+        lockScreen = decode(R.drawable.intro_lock_screen);
+        homeWallpaper = decode(R.drawable.intro_wallpaper);
+    }
+
+    private Bitmap decode(int res) {
+        try {
+            return BitmapFactory.decodeResource(getResources(), res);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** The Lock screen picture's proportions, its height over its width. */
+    private float lockAspect() {
+        readPictures();
+        return lockScreen != null
+                ? lockScreen.getHeight() / (float) lockScreen.getWidth() : 2.08f;
     }
 
     // ---------------------------------------------------------------- the pages
@@ -860,6 +867,7 @@ final class Intro extends FrameLayout {
      */
     private abstract class PhoneView extends View {
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint bitmap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final Path path = new Path();
         final RectF r = new RectF();
         final RectF screen = new RectF();
@@ -871,6 +879,16 @@ final class Intro extends FrameLayout {
 
         /** What the screen shows, clipped to it. */
         abstract void drawScreen(Canvas c, RectF s, boolean home);
+
+        /** The Lock screen picture from iOS's Appearance page, over the whole screen. */
+        void lockScreen(Canvas c, RectF s) {
+            readPictures();
+            if (lockScreen != null) {
+                c.drawBitmap(lockScreen, null, s, bitmap);
+            } else {
+                c.drawColor(0xFF1C1C1E);
+            }
+        }
 
         /**
          * The width of a phone {@code h} high whose screen is {@code aspect} times as high as
@@ -917,17 +935,13 @@ final class Intro extends FrameLayout {
     }
 
     /**
-     * The wallpaper page's picture, as iOS's Quick Start's: the Lock screen and, in front of it,
-     * the Home screen with clear glass icons, both on the wallpaper.
+     * The wallpaper page's picture, as iOS's Quick Start's: the Lock screen from iOS's
+     * Appearance page and, in front of it, the Home screen with clear glass icons on iOS 26's
+     * wallpaper, or on the photo once one is chosen. Both phones have that picture's
+     * proportions, so it fills its screen whole.
      */
     private final class Phones extends PhoneView {
-        private final Paint bitmap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint type = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix m = new Matrix();
-
-        Phones() {
-            type.setTextAlign(Paint.Align.CENTER);
-        }
 
         @Override
         protected void onMeasure(int wSpec, int hSpec) {
@@ -939,7 +953,7 @@ final class Intro extends FrameLayout {
             float h = getHeight();
             float cx = getWidth() / 2f;
             float ph = h * 0.93f;
-            float pw = ph / 2.08f;
+            float pw = widthFor(ph, lockAspect());
             float shift = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -1f : 1f;
             // The Lock screen behind and up, the Home screen in front and down.
             float lx = cx - shift * pw * 0.38f;
@@ -950,19 +964,20 @@ final class Intro extends FrameLayout {
 
         @Override
         void drawScreen(Canvas c, RectF s, boolean home) {
-            drawWallpaper(c, s);
             if (home) {
+                drawWallpaper(c, s);
                 home(c, s);
             } else {
-                lock(c, s);
+                lockScreen(c, s);
             }
         }
 
+        /** The photo chosen here, or iOS 26's wallpaper, filling the screen. */
         private void drawWallpaper(Canvas c, RectF s) {
-            Bitmap b = photoSet ? wallpaper : null;
+            readPictures();
+            Bitmap b = photoSet ? wallpaper : homeWallpaper;
             if (b == null || b.isRecycled()) {
-                // No photo chosen: the gradient.
-                c.drawBitmap(mesh, null, s, bitmap);
+                c.drawColor(0xFF1C1C1E);
                 return;
             }
             float k = Math.max(s.width() / b.getWidth(), s.height() / b.getHeight());
@@ -1014,46 +1029,6 @@ final class Intro extends FrameLayout {
                 glass(c, d, icon * 0.225f, 0.2f);
             }
         }
-
-        /** The Lock screen behind: the time, two notifications and the shortcuts. */
-        private void lock(Canvas c, RectF s) {
-            float w = s.width();
-            // The time alone, where iOS's sits: its top a third of the width down.
-            type.setTypeface(Typeface.create(Typeface.SANS_SERIF, 800, false));
-            type.setTextSize(w * 0.36f);
-            type.setColor(0xF2FFFFFF);
-            c.drawText("9:41", s.centerX(), s.top + w * 0.62f, type);
-            // Two notifications at the bottom, over the shortcuts.
-            float nh = w * 0.19f;
-            float side = w * 0.05f;
-            float bottom = s.bottom - w * 0.3f;
-            for (int i = 0; i < 2; i++) {
-                float b = bottom - i * (nh + w * 0.03f);
-                r.set(s.left + side, b - nh, s.right - side, b);
-                fill.setColor(0xD9F2F2F7);
-                c.drawRoundRect(r, nh * 0.3f, nh * 0.3f, fill);
-                // The app's icon and two lines of text.
-                fill.setColor(0xFF8E8E93);
-                float ic = nh * 0.5f;
-                float ix = r.left + nh * 0.25f;
-                c.drawRoundRect(ix, r.centerY() - ic / 2f, ix + ic, r.centerY() + ic / 2f,
-                        ic * 0.25f, ic * 0.25f, fill);
-                float tx = ix + ic + nh * 0.2f;
-                fill.setColor(0x993C3C43);
-                c.drawRoundRect(tx, r.centerY() - nh * 0.17f, tx + r.width() * 0.42f,
-                        r.centerY() - nh * 0.08f, nh * 0.05f, nh * 0.05f, fill);
-                fill.setColor(0x663C3C43);
-                c.drawRoundRect(tx, r.centerY() + nh * 0.06f, tx + r.width() * 0.58f,
-                        r.centerY() + nh * 0.15f, nh * 0.05f, nh * 0.05f, fill);
-            }
-            // The flashlight and camera buttons.
-            float bs = w * 0.13f;
-            float by = s.bottom - w * 0.1f - bs / 2f;
-            r.set(s.left + w * 0.1f, by - bs / 2f, s.left + w * 0.1f + bs, by + bs / 2f);
-            glass(c, r, bs / 2f, 0.12f);
-            r.set(s.right - w * 0.1f - bs, by - bs / 2f, s.right - w * 0.1f, by + bs / 2f);
-            glass(c, r, bs / 2f, 0.12f);
-        }
     }
 
     /**
@@ -1064,18 +1039,6 @@ final class Intro extends FrameLayout {
      */
     private final class Miniature extends PhoneView {
         int height = ui.px(LOCK_PHONE_MIN);
-        private final Paint bitmap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Bitmap picture;
-
-        Miniature() {
-            Bitmap b;
-            try {
-                b = BitmapFactory.decodeResource(getResources(), R.drawable.intro_lock_screen);
-            } catch (Throwable t) {
-                b = null;
-            }
-            picture = b;
-        }
 
         @Override
         protected void onMeasure(int wSpec, int hSpec) {
@@ -1085,15 +1048,13 @@ final class Intro extends FrameLayout {
         @Override
         protected void onDraw(Canvas c) {
             float h = getHeight();
-            float aspect = picture != null
-                    ? picture.getHeight() / (float) picture.getWidth() : 2.08f;
-            float w = widthFor(h, aspect);
+            float w = widthFor(h, lockAspect());
             phone(c, (getWidth() - w) / 2f, 0f, w, h, false);
         }
 
         @Override
         void drawScreen(Canvas c, RectF s, boolean home) {
-            c.drawBitmap(picture != null ? picture : mesh, null, s, bitmap);
+            lockScreen(c, s);
         }
     }
 
