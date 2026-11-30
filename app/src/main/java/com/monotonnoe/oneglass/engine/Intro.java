@@ -482,7 +482,7 @@ final class Intro extends FrameLayout {
             if (withBack) {
                 back = new GlassButton(ui, null, GlassButton.GLYPH_BACK, true);
                 back.setContentDescription(ui.context.getString(R.string.back));
-                back.setBackdrop(c -> c.drawColor(background));
+                back.setPlain(true);
                 back.setOnClickListener(v -> back());
                 addView(back, new LayoutParams(LayoutParams.WRAP_CONTENT,
                         LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));

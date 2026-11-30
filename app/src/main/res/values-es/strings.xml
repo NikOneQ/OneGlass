@@ -215,7 +215,7 @@
     <string name="intro_lock_off_sub">La pantalla de bloqueo de One UI se queda como está</string>
     <string name="intro_restart_title">Reiniciar</string>
     <string name="intro_restart_text">Para que todo funcione, reinicia One UI Home y System UI con estos comandos en Termux (se necesita root):</string>
-    <string name="intro_restart_hint">Toca un comando para copiarlo. En LSPosed, OneGlass debe estar activado para ambos. Sin root, reinicia el teléfono.</string>
+    <string name="intro_restart_hint">Toca un comando para copiarlo. En LSPosed, OneGlass debe estar activado para ambos.</string>
     <string name="intro_copied">Copiado</string>
     <string name="intro_open_termux">Abrir Termux</string>
     <string name="intro_done">Listo</string>

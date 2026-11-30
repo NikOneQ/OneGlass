@@ -215,7 +215,7 @@
     <string name="intro_lock_off_sub">One UI’s Lock Screen stays as it is</string>
     <string name="intro_restart_title">Restart</string>
     <string name="intro_restart_text">For everything to work, restart One UI Home and System UI with these commands in Termux (root is needed):</string>
-    <string name="intro_restart_hint">Tap a command to copy it. In LSPosed, OneGlass must be on for both. Without root, restart the phone instead.</string>
+    <string name="intro_restart_hint">Tap a command to copy it. In LSPosed, OneGlass must be on for both.</string>
     <string name="intro_copied">Copied</string>
     <string name="intro_open_termux">Open Termux</string>
     <string name="intro_done">Done</string>

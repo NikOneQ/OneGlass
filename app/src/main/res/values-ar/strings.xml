@@ -215,7 +215,7 @@
     <string name="intro_lock_off_sub">تبقى شاشة القفل في One UI كما هي</string>
     <string name="intro_restart_title">إعادة التشغيل</string>
     <string name="intro_restart_text">لكي يعمل كل شيء، أعد تشغيل One UI Home و System UI بهذه الأوامر في Termux (يلزم root):</string>
-    <string name="intro_restart_hint">اضغط على أمر لنسخه. في LSPosed يجب تفعيل OneGlass لكليهما. من دون root أعد تشغيل الهاتف.</string>
+    <string name="intro_restart_hint">اضغط على أمر لنسخه. في LSPosed يجب تفعيل OneGlass لكليهما.</string>
     <string name="intro_copied">تم النسخ</string>
     <string name="intro_open_termux">فتح Termux</string>
     <string name="intro_done">تم</string>

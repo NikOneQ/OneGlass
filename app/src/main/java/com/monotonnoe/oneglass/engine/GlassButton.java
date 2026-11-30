@@ -44,6 +44,9 @@ final class GlassButton extends View {
     private float fingerX;
     private float fingerY;
     private boolean down;
+    /** A flat circle without the glass: no lens, rim or shadow. */
+    private boolean plain;
+    private final Paint flat = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     GlassButton(Ui ui, String label, int glyph, boolean circle) {
         super(ui.context);
@@ -71,6 +74,12 @@ final class GlassButton extends View {
     void setColors(int surface, int textColor) {
         this.surface = surface;
         this.textColor = textColor;
+        invalidate();
+    }
+
+    /** Drawn flat: a filled shape without the glass's lens, rim and shadow. */
+    void setPlain(boolean plain) {
+        this.plain = plain;
         invalidate();
     }
 
@@ -156,6 +165,15 @@ final class GlassButton extends View {
         float cy = getHeight() / 2f + oy;
         shape.set(cx - w / 2f * scale, cy - h / 2f * scale, cx + w / 2f * scale,
                 cy + h / 2f * scale);
+        if (plain) {
+            flat.setColor(ui.night ? 0xFF1C1C1E : 0xFFF2F2F7);
+            float r = shape.height() / 2f;
+            c.drawRoundRect(shape, r, r, flat);
+            drawContent(c, cx, cy);
+            if (moving) postInvalidateOnAnimation();
+            else clock.reset();
+            return;
+        }
         glass.surface = surface;
         glass.blur = ui.dp(2f);
         glass.saturation = 1.5f;
