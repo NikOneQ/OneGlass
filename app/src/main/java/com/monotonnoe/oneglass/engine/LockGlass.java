@@ -51,6 +51,9 @@ final class LockGlass {
     static final String ACTION_REQUEST = "com.monotonnoe.oneglass.engine.LOCK_REQUEST";
     static final String EXTRA_JPEG = "jpeg";
     static final String EXTRA_SETTINGS = "settings";
+    /** The Home screen's glass values, and its opacity, style and tint (8.98). */
+    static final String EXTRA_HOME_GLASS = "home_glass";
+    static final String EXTRA_HOME_LOOK = "home_look";
     /** Settings sent by the launcher: on, refraction %, blur %, saturation %, tint %. */
     static final int ON = 0;
     static final int REFRACTION = 1;
@@ -499,7 +502,21 @@ final class LockGlass {
         LockScreenDiag.report();
     }
 
+    /** The picture's place on the screen, into {@code out}. */
+    static void pictureToScreen(Matrix out) {
+        synchronized (PICTURE_TO_SCREEN) {
+            out.set(PICTURE_TO_SCREEN);
+        }
+    }
+
     private static void receive(Intent intent) {
+        int[] home = intent.getIntArrayExtra(EXTRA_HOME_GLASS);
+        int[] look = intent.getIntArrayExtra(EXTRA_HOME_LOOK);
+        if (home != null && look != null && look.length >= 3) {
+            // This process's Config as the launcher's: the cards in the widgets' glass.
+            Settings.preview(home, look[0], look[1], look[2]);
+            LockWidgetGlass.onSettings();
+        }
         int[] s = intent.getIntArrayExtra(EXTRA_SETTINGS);
         if (s != null && s.length >= 12) {
             // An older launcher side sends only the clock's: the rest keep their values.

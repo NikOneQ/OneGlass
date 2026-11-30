@@ -105,6 +105,7 @@
     <string name="lock_notif_style">Card style</string>
     <string name="lock_notif_style_ios">iOS</string>
     <string name="lock_notif_style_rim">Glass Rim</string>
+    <string name="lock_notif_style_widgets">Widgets</string>
     <string name="lock_notif_radius">Corners</string>
     <string name="lock_notif_shade">Milkiness</string>
     <string name="lock_notif_blur">Blur</string>

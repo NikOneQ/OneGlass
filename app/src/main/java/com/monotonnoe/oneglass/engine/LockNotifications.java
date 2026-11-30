@@ -36,7 +36,7 @@ final class LockNotifications {
     static final int SHADE = 14;
     static final int BLUR = 15;
     static final int RIM = 16;
-    /** 17 (the dark hairline), 20 (the lighter top) and 21 (the iOS style) are unused. */
+    /** 17 (the dark hairline) and 20 (the lighter top) are unused. */
     static final int GLOW = 18;
     static final int REFRACTION = 19;
     /** react-glass-rim's card: border-radius 24px. */
@@ -55,6 +55,10 @@ final class LockNotifications {
     static final int BORDER_COLOR = 27;
     private static final int[] RIM_RGB = {0xFFFFFF, 0xB4D2FF, 0xFFE0B8, 0xB69BFF, 0xFFB4D8, 0xB8F5DC};
     private static final Map<View, LockCard> CARDS = new WeakHashMap<>();
+    /** The card style: 2 draws the cards in the Home screen widgets' glass (8.98). */
+    static final int STYLE = 21;
+    /** The cards in the widgets' glass. */
+    private static final Map<View, LockWidgetGlass> WIDGET_CARDS = new WeakHashMap<>();
     /** The squircle's corners past the compositor's round rect (see draw). */
     private static final Map<View, LockCard> CORNERS = new WeakHashMap<>();
 
@@ -1626,6 +1630,29 @@ final class LockNotifications {
         float density = v.getResources().getDisplayMetrics().density;
         float r = squircleRadius(cardRadiusDp() * density, width, bottom - top);
         int[] st = LockGlass.settings;
+        if (st.length > STYLE && st[STYLE] == Settings.LOCK_NOTIF_STYLE_WIDGETS
+                && android.os.Build.VERSION.SDK_INT >= 33) {
+            // The Home screen widgets' glass: their shader and look, from the picture.
+            LockWidgetGlass glass = WIDGET_CARDS.get(v);
+            if (glass == null) {
+                glass = new LockWidgetGlass();
+                WIDGET_CARDS.put(v, glass);
+            }
+            if (LockGlass.picture() == null) LockGlass.requestPicture();
+            if (glass.draw(canvas, v, left, top, width, bottom - top, r)) {
+                release(v);
+                LockCard card = CARDS.remove(v);
+                if (card != null) card.release();
+                watch(v);
+                drawCount(canvas, v);
+                p.setResult(null);
+                return;
+            }
+            // Its copy of the picture is still being made: the other glass meanwhile.
+        } else {
+            LockWidgetGlass glass = WIDGET_CARDS.remove(v);
+            if (glass != null) glass.release();
+        }
         // The edge bends what lies behind it through the blur, as iOS's cards do: the module
         // draws the whole card from the picture then (the compositor can only blur).
         int refraction = st.length > REFRACTION ? st[REFRACTION] : 60;
@@ -2180,6 +2207,20 @@ final class LockNotifications {
                 if (!on() || !locked(v.getContext())) {
                     e.getValue().release();
                     CORNERS.remove(v);
+                    continue;
+                }
+                e.getValue().follow(v);
+            }
+        }
+        if (!WIDGET_CARDS.isEmpty()) {
+            for (java.util.Map.Entry<View, LockWidgetGlass> e
+                    : new ArrayList<>(WIDGET_CARDS.entrySet())) {
+                View v = e.getKey();
+                if (v == null || !v.isAttachedToWindow()) continue;
+                if (!on() || !locked(v.getContext())) {
+                    e.getValue().release();
+                    WIDGET_CARDS.remove(v);
+                    v.invalidate();
                     continue;
                 }
                 e.getValue().follow(v);

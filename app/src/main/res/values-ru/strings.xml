@@ -104,7 +104,8 @@
     <string name="group_card_look">Вид карточек</string>
     <string name="lock_notif_style">Стиль карточек</string>
     <string name="lock_notif_style_ios">iOS</string>
-    <string name="lock_notif_style_rim">Стеклянный ободок</string>
+    <string name="lock_notif_style_rim">Ободок</string>
+    <string name="lock_notif_style_widgets">Как виджеты</string>
     <string name="lock_notif_radius">Углы</string>
     <string name="lock_notif_shade">Молочность</string>
     <string name="lock_notif_blur">Размытие</string>

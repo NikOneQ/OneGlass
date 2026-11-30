@@ -105,6 +105,7 @@
     <string name="lock_notif_style">Estilo de tarjeta</string>
     <string name="lock_notif_style_ios">iOS</string>
     <string name="lock_notif_style_rim">Borde de cristal</string>
+    <string name="lock_notif_style_widgets">Widgets</string>
     <string name="lock_notif_radius">Esquinas</string>
     <string name="lock_notif_shade">Efecto lechoso</string>
     <string name="lock_notif_blur">Desenfoque</string>

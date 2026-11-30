@@ -51,12 +51,17 @@ final class LockLink {
                 Config.lockNotifBottom ? 1 : 0, Config.lockNotifPile ? 1 : 0,
                 Config.clockIos26 ? 1 : 0, Config.clockFont ? 1 : 0,
                 Config.lockLeftSymbol, Config.lockRightSymbol};
+        int[] home = Settings.glassValues();
+        int[] look = {Settings.backgroundAlpha, Settings.style, Settings.tintColor};
         Bitmap picture = withPicture ? LiquidGlass.picture() : null;
         SEND.execute(() -> {
             try {
                 Intent intent = new Intent(LockGlass.ACTION_PICTURE)
                         .setPackage(LockScreenDiag.SYSTEMUI)
-                        .putExtra(LockGlass.EXTRA_SETTINGS, settings);
+                        .putExtra(LockGlass.EXTRA_SETTINGS, settings)
+                        // The Home screen's glass, for the cards in the widgets' glass.
+                        .putExtra(LockGlass.EXTRA_HOME_GLASS, home)
+                        .putExtra(LockGlass.EXTRA_HOME_LOOK, look);
                 if (picture != null) {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     picture.compress(Bitmap.CompressFormat.JPEG, 85, out);

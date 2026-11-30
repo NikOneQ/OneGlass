@@ -1682,6 +1682,11 @@ final class LiquidGlass {
         return prepare(src, radius, saturation).bitmap;
     }
 
+    /** The copy a glass with iOS's clear look reads: blurred by a gaussian of {@code sigma}. */
+    static Bitmap gaussCopy(Bitmap src, float sigma, float saturation) {
+        return prepare(src, 0f, saturation, sigma).bitmap;
+    }
+
     static final class Sample {
         private Bitmap content;
         float cornerN;
@@ -1694,6 +1699,13 @@ final class LiquidGlass {
         float gain = LiquidGlass.DEPTH;
         float lensK = LiquidGlass.IOS_LENS_K;
         float cornerK = LiquidGlass.DEPTH;
+        /**
+         * The pixel of iOS's proportions: 0 takes it from the density, as the settings' preview
+         * does; the lock screen's cards give the screen's, as the Home screen's glass has it.
+         */
+        float px;
+        /** Brightness adapted to what is under it, unless the glass keeps iOS's clear look. */
+        boolean adaptive = true;
         private final Paint paint = new Paint(1);
         private final Matrix toGlass = new Matrix();
         private final Matrix toCopy = new Matrix();
@@ -1709,7 +1721,8 @@ final class LiquidGlass {
             if (width > 0.0f && height > 0.0f) {
                 float lookOf = LiquidGlass.lookOf(this.look, true, Config.glassRim, Config.glassHairline, f4, z, LiquidGlass.DEPTH, this.gain, this.lift);
                 if (this.iosLook) {
-                    f5 = this.iosPill ? LiquidGlass.iosPillLook(this.look, LiquidGlass.iosPx(0, 0, f4), this.lensK) : LiquidGlass.iosLook(this.look, LiquidGlass.iosPx(0, 0, f4), width, height, this.lensK);
+                    float unit = this.px > 0f ? this.px : LiquidGlass.iosPx(0, 0, f4);
+                    f5 = this.iosPill ? LiquidGlass.iosPillLook(this.look, unit, this.lensK) : LiquidGlass.iosLook(this.look, unit, width, height, this.lensK);
                 } else {
                     f5 = lookOf;
                 }
@@ -1758,7 +1771,7 @@ final class LiquidGlass {
                     this.shader.setFloatUniform("refractionAmount", (-min) * f3);
                     this.shader.setFloatUniform("toContent", this.m[0], this.m[1], this.m[3], this.m[4]);
                     this.shader.setFloatUniform("toContentT", this.m[2], this.m[5]);
-                    float[] adaptFor = LiquidGlass.adaptFor(Config.glassLuminance > 0.0f ? LiquidGlass.lumUnder(bitmap, this.m, width, height) : Float.NaN, Config.glassLuminance);
+                    float[] adaptFor = LiquidGlass.adaptFor(this.adaptive && Config.glassLuminance > 0.0f ? LiquidGlass.lumUnder(bitmap, this.m, width, height) : Float.NaN, Config.glassLuminance);
                     this.shader.setFloatUniform("adapt", adaptFor[0], adaptFor[1]);
                     this.shader.setFloatUniform("milk", Config.glassMilk);
                     this.shader.setColorUniform("tint", i);

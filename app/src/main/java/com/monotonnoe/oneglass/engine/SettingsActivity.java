@@ -757,7 +757,8 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         toggle(section.card, R.string.lock_notif_bottom, PERCENT, 61);
         toggle(section.card, R.string.lock_notif_pile, PERCENT, 63);
         Rows.Section section2 = this.rows.section(linearLayout, getString(R.string.group_card_look), getString(R.string.lock_notif_refraction_hint));
-        GlassSegmented glassSegmented = new GlassSegmented(this.ui, new String[]{getString(R.string.lock_notif_style_ios), getString(R.string.lock_notif_style_rim)}, this.glass[54] != 0 ? 1 : PERCENT);
+        // 8.98: a third style, the Home screen widgets' glass.
+        GlassSegmented glassSegmented = new GlassSegmented(this.ui, new String[]{getString(R.string.lock_notif_style_ios), getString(R.string.lock_notif_style_rim), getString(R.string.lock_notif_style_widgets)}, Math.max(0, Math.min(2, this.glass[54])));
         glassSegmented.setContentDescription(getString(R.string.lock_notif_style));
         glassSegmented.setListener(SettingsActivity$$Lambda$19.lambdaFactory$(this));
         this.rows.cell(section2.card, glassSegmented);

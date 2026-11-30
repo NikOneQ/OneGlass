@@ -105,6 +105,7 @@
     <string name="lock_notif_style">نمط البطاقة</string>
     <string name="lock_notif_style_ios">iOS</string>
     <string name="lock_notif_style_rim">حافة زجاجية</string>
+    <string name="lock_notif_style_widgets">الأدوات</string>
     <string name="lock_notif_radius">الزوايا</string>
     <string name="lock_notif_shade">العتامة</string>
     <string name="lock_notif_blur">التمويه</string>

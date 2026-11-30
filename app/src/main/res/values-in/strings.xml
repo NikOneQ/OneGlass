@@ -105,6 +105,7 @@
     <string name="lock_notif_style">Gaya kartu</string>
     <string name="lock_notif_style_ios">iOS</string>
     <string name="lock_notif_style_rim">Tepi Kaca</string>
+    <string name="lock_notif_style_widgets">Widget</string>
     <string name="lock_notif_radius">Sudut</string>
     <string name="lock_notif_shade">Kekeruhan</string>
     <string name="lock_notif_blur">Buram</string>
