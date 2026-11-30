@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Insets;
@@ -48,7 +49,9 @@ import android.widget.TextView;
  * on 28 sp lines, 70 dp cards 18 dp apart with 25 dp corners.
  *
  * <p>Three steps: a photo for the Home screen wallpaper, the liquid glass Lock screen on or off,
- * and the restart of One UI Home and System UI with commands for Termux (root).
+ * and the restart of One UI Home and System UI with commands for Termux (root). The Lock screen
+ * step is laid out as iOS 26's Appearance page: the title and its text at the top, a phone with
+ * that page's own Lock screen picture, a row of two radio choices and Continue at the bottom.
  *
  * <p>Shown once: on the first start after a fresh install. Never after an update (an older
  * OneGlass was installed before), and not again once seen; "Initial Setup" on the main page
@@ -81,10 +84,23 @@ final class Intro extends FrameLayout {
     private static final float CARD_CORNER = 25f;
     private static final float CARD_TEXT_START = 56f;
 
+    /**
+     * The Lock screen step, from iOS's Appearance page (402 pt wide): the radio circles 20 dp
+     * across, their names 7 dp under them; the phone 0.39 of the page high, as that page's
+     * picture, but never taller than the page has room for.
+     */
+    private static final float RADIO = 20f;
+    private static final float RADIO_NAME_GAP = 7f;
+    private static final float LOCK_PHONE_SHARE = 0.39f;
+    private static final float LOCK_PHONE_MIN = 214f;
+    private static final float LOCK_PHONE_MAX = 340f;
+
+    /** A phone's frame and the black border round its screen, of its width. */
+    private static final float PHONE_FRAME = 0.018f;
+    private static final float PHONE_BORDER = 0.03f;
+
     private static final int G_PHOTO = 1;
     private static final int G_PALETTE = 2;
-    private static final int G_LOCK_GLASS = 3;
-    private static final int G_LOCK = 4;
     private static final int G_CHEVRON = 6;
     private static final int G_CHECK = 7;
     private static final int G_COPY = 8;
@@ -143,10 +159,9 @@ final class Intro extends FrameLayout {
     /** A photo was set as the wallpaper here: the pictures show it, not the colours read back. */
     private boolean photoSet;
     private Phones pairPicture;
-    private Phones lockPicture;
     private Card photoCard;
-    private Card lockOnCard;
-    private Card lockOffCard;
+    private Choice lockOn;
+    private Choice lockOff;
 
     /**
      * True on the first start after a fresh install, when the introduction has not been shown.
@@ -249,14 +264,13 @@ final class Intro extends FrameLayout {
 
     private void invalidatePictures() {
         if (pairPicture != null) pairPicture.invalidate();
-        if (lockPicture != null) lockPicture.invalidate();
     }
 
     // ---------------------------------------------------------------- the pages
 
     private Step buildWallpaper() {
         Step s = new Step(false);
-        pairPicture = new Phones(true);
+        pairPicture = new Phones();
         s.picture(pairPicture);
         s.title(R.string.intro_wallpaper_title);
         s.text(R.string.intro_wallpaper_text);
@@ -270,32 +284,41 @@ final class Intro extends FrameLayout {
         return s;
     }
 
+    /**
+     * As iOS 26's Appearance page: the title and its text first, the phone with that page's
+     * Lock screen picture, the two choices side by side under it and Continue at the bottom.
+     */
     private Step buildLock() {
         Step s = new Step(true);
-        lockPicture = new Phones(false);
-        s.picture(lockPicture);
         s.title(R.string.intro_lock_title);
         s.text(R.string.intro_lock_text);
-        lockOnCard = s.card(G_LOCK_GLASS, ui.context.getString(R.string.intro_lock_on),
-                ui.context.getString(R.string.intro_lock_on_sub), G_CHEVRON, false,
-                () -> chooseLock(true));
-        lockOffCard = s.card(G_LOCK, ui.context.getString(R.string.intro_lock_off),
-                ui.context.getString(R.string.intro_lock_off_sub), G_CHEVRON, false,
-                () -> chooseLock(false));
-        // What it is now is ticked (on, by default).
+        s.flexiblePicture(new Miniature());
+        LinearLayout row = new LinearLayout(ui.context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setBaselineAligned(false);
+        lockOn = new Choice(ui.context.getString(R.string.intro_lock_on),
+                ui.context.getString(R.string.intro_lock_on_sub), () -> chooseLock(true));
+        lockOff = new Choice(ui.context.getString(R.string.intro_lock_off),
+                ui.context.getString(R.string.intro_lock_off_sub), () -> chooseLock(false));
+        row.addView(lockOn, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(lockOff, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        s.row(row);
+        // What it is now is chosen (on, by default).
         boolean on = host.introLockOn();
-        lockOnCard.setAccessory(on ? G_CHECK : G_CHEVRON);
-        lockOffCard.setAccessory(on ? G_CHEVRON : G_CHECK);
+        lockOn.setChosen(on);
+        lockOff.setChosen(!on);
+        s.button(R.string.intro_continue, () -> go(STEP_RESTART));
         return s;
     }
 
+    /** As iOS's radio choices: the one tapped is chosen at once; Continue goes on. */
     private void chooseLock(boolean on) {
         if (moving) return;
         host.introSetLock(on);
-        // As iOS's lists: the choice is ticked, the page goes on.
-        lockOnCard.setAccessory(on ? G_CHECK : G_CHEVRON);
-        lockOffCard.setAccessory(on ? G_CHEVRON : G_CHECK);
-        go(STEP_RESTART);
+        lockOn.setChosen(on);
+        lockOff.setChosen(!on);
     }
 
     private Step buildRestart() {
@@ -421,6 +444,8 @@ final class Intro extends FrameLayout {
         final GlassButton back;
         TextView titleView;
         private boolean firstCard = true;
+        /** A picture that gives up height when the page is too short for all of it. */
+        private Miniature flexible;
 
         Step(boolean withBack) {
             super(ui.context);
@@ -470,7 +495,21 @@ final class Intro extends FrameLayout {
                 content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
                         content.getPaddingRight(), room);
             }
+            int page = MeasureSpec.getSize(hSpec);
+            if (flexible == null || MeasureSpec.getMode(hSpec) == MeasureSpec.UNSPECIFIED) {
+                super.onMeasure(wSpec, hSpec);
+                return;
+            }
+            // The phone as tall as on iOS's page; shorter where the page would scroll.
+            int want = Math.round(Math.max(ui.dp(LOCK_PHONE_MIN),
+                    Math.min(ui.dp(LOCK_PHONE_MAX), page * LOCK_PHONE_SHARE)));
+            flexible.height = want;
             super.onMeasure(wSpec, hSpec);
+            int over = content.getMeasuredHeight() - page;
+            if (over > 0 && want > ui.px(LOCK_PHONE_MIN)) {
+                flexible.height = Math.max(ui.px(LOCK_PHONE_MIN), want - over);
+                super.onMeasure(wSpec, hSpec);
+            }
         }
 
         void applyInsets(Insets in) {
@@ -504,11 +543,26 @@ final class Intro extends FrameLayout {
             content.addView(v, lp);
         }
 
+        /** The phone under the text, with iOS's room round it (36 dp here, 80 pt there). */
+        void flexiblePicture(Miniature v) {
+            flexible = v;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = ui.px(36);
+            content.addView(v, lp);
+        }
+
+        /** A row of choices under the picture, across the text's width. */
+        void row(View v) {
+            content.addView(v, margins(ui.px(32)));
+        }
+
         void title(int res) {
             titleView = Intro.this.text(ui.context.getString(res), TITLE_SIZE, ui.bold,
                     ui.label);
             titleView.setAccessibilityHeading(true);
-            content.addView(titleView, margins(ui.px(28)));
+            // First on the page (iOS's Appearance page): just under the back button.
+            content.addView(titleView, margins(ui.px(content.getChildCount() == 0 ? 20 : 28)));
         }
 
         void text(int res) {
@@ -743,29 +797,6 @@ final class Intro extends FrameLayout {
                     path.setFillType(Path.FillType.WINDING);
                     break;
                 }
-                case G_LOCK_GLASS:
-                case G_LOCK: {
-                    float bodyTop = cy - s * 0.04f;
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(ui.dp(2.2f));
-                    r.set(cx - s * 0.19f, cy - s * 0.42f, cx + s * 0.19f, bodyTop);
-                    c.drawArc(r, 180f, 180f, false, p);
-                    // The shackle's legs stop on the body's top edge, not inside it.
-                    p.setStrokeCap(Paint.Cap.BUTT);
-                    c.drawLine(r.left, cy - s * 0.23f, r.left, bodyTop, p);
-                    c.drawLine(r.right, cy - s * 0.23f, r.right, bodyTop, p);
-                    p.setStrokeCap(Paint.Cap.ROUND);
-                    r.set(cx - s * 0.3f, bodyTop, cx + s * 0.3f, cy + s * 0.42f);
-                    if (kind == G_LOCK_GLASS) {
-                        p.setStyle(Paint.Style.FILL);
-                        c.drawRoundRect(r, s * 0.09f, s * 0.09f, p);
-                        star(c, cx + s * 0.36f, cy - s * 0.32f, s * 0.13f);
-                    } else {
-                        p.setStrokeWidth(ui.dp(1.9f));
-                        c.drawRoundRect(r, s * 0.09f, s * 0.09f, p);
-                    }
-                    break;
-                }
                 case G_CHEVRON: {
                     p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(ui.dp(2f));
@@ -821,72 +852,36 @@ final class Intro extends FrameLayout {
         }
     }
 
-    /** A four-pointed sparkle, as SF Symbols' sparkle. */
-    private void star(Canvas c, float x, float y, float rad) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(ui.accent);
-        Path s = new Path();
-        float k = rad * 0.28f;
-        s.moveTo(x, y - rad);
-        s.quadTo(x + k * 0.35f, y - k * 0.35f, x + rad, y);
-        s.quadTo(x + k * 0.35f, y + k * 0.35f, x, y + rad);
-        s.quadTo(x - k * 0.35f, y + k * 0.35f, x - rad, y);
-        s.quadTo(x - k * 0.35f, y - k * 0.35f, x, y - rad);
-        s.close();
-        c.drawPath(s, p);
-    }
-
     // ---------------------------------------------------------------- the pictures
 
     /**
-     * Phones with the wallpaper, as the pictures of iOS's Quick Start: the Lock screen and, in
-     * front of it, the Home screen with clear glass icons (the wallpaper page); or one Lock
-     * screen with a liquid glass clock and notifications (the Lock screen page).
+     * A phone as iOS's setup pictures draw one: a dark frame 0.018 of its width, a black border
+     * 0.03 of it round the screen, corners 0.2 of it, a soft shadow and the Dynamic Island.
      */
-    private final class Phones extends View {
-        private final boolean pair;
-        private final Paint bitmap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint type = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private final RectF r = new RectF();
-        private final RectF screen = new RectF();
-        private final Matrix m = new Matrix();
+    private abstract class PhoneView extends View {
+        final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path path = new Path();
+        final RectF r = new RectF();
+        final RectF screen = new RectF();
 
-        Phones(boolean pair) {
+        PhoneView() {
             super(ui.context);
-            this.pair = pair;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            type.setTextAlign(Paint.Align.CENTER);
         }
 
-        @Override
-        protected void onMeasure(int wSpec, int hSpec) {
-            setMeasuredDimension(MeasureSpec.getSize(wSpec), ui.px(pair ? 200 : 214));
+        /** What the screen shows, clipped to it. */
+        abstract void drawScreen(Canvas c, RectF s, boolean home);
+
+        /**
+         * The width of a phone {@code h} high whose screen is {@code aspect} times as high as
+         * it is wide.
+         */
+        float widthFor(float h, float aspect) {
+            float edge = 2f * (PHONE_FRAME + PHONE_BORDER);
+            return h / ((1f - edge) * aspect + edge);
         }
 
-        @Override
-        protected void onDraw(Canvas c) {
-            float h = getHeight();
-            float cx = getWidth() / 2f;
-            if (pair) {
-                float ph = h * 0.93f;
-                float pw = ph / 2.08f;
-                float shift = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -1f : 1f;
-                // The Lock screen behind and up, the Home screen in front and down.
-                float lx = cx - shift * pw * 0.38f;
-                float hx = cx + shift * pw * 0.38f;
-                phone(c, lx - pw / 2f, 0f, pw, ph, false, false);
-                phone(c, hx - pw / 2f, h - ph, pw, ph, true, false);
-            } else {
-                float ph = h;
-                float pw = ph / 2.08f;
-                phone(c, cx - pw / 2f, 0f, pw, ph, false, true);
-            }
-        }
-
-        private void phone(Canvas c, float x, float y, float w, float h, boolean home,
-                           boolean glass) {
+        void phone(Canvas c, float x, float y, float w, float h, boolean home) {
             r.set(x, y, x + w, y + h);
             float corner = w * 0.2f;
             // A soft shadow under the phone.
@@ -897,11 +892,11 @@ final class Intro extends FrameLayout {
             // The frame and the black border round the screen.
             fill.setColor(ui.night ? 0xFF48484A : 0xFF2C2C2E);
             c.drawRoundRect(r, corner, corner, fill);
-            float frame = w * 0.018f;
+            float frame = w * PHONE_FRAME;
             r.inset(frame, frame);
             fill.setColor(0xFF000000);
             c.drawRoundRect(r, corner - frame, corner - frame, fill);
-            float border = w * 0.03f;
+            float border = w * PHONE_BORDER;
             screen.set(r);
             screen.inset(border, border);
             float sc = corner - frame - border;
@@ -909,12 +904,7 @@ final class Intro extends FrameLayout {
             path.reset();
             path.addRoundRect(screen, sc, sc, Path.Direction.CW);
             c.clipPath(path);
-            drawWallpaper(c, screen);
-            if (home) {
-                home(c, screen);
-            } else {
-                lock(c, screen, glass);
-            }
+            drawScreen(c, screen, home);
             c.restore();
             // The Dynamic Island.
             fill.setColor(0xFF000000);
@@ -923,6 +913,49 @@ final class Intro extends FrameLayout {
             float it = screen.top + screen.width() * 0.04f;
             c.drawRoundRect(screen.centerX() - iw / 2f, it, screen.centerX() + iw / 2f, it + ih,
                     ih / 2f, ih / 2f, fill);
+        }
+    }
+
+    /**
+     * The wallpaper page's picture, as iOS's Quick Start's: the Lock screen and, in front of it,
+     * the Home screen with clear glass icons, both on the wallpaper.
+     */
+    private final class Phones extends PhoneView {
+        private final Paint bitmap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint type = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix m = new Matrix();
+
+        Phones() {
+            type.setTextAlign(Paint.Align.CENTER);
+        }
+
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            setMeasuredDimension(MeasureSpec.getSize(wSpec), ui.px(200));
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float h = getHeight();
+            float cx = getWidth() / 2f;
+            float ph = h * 0.93f;
+            float pw = ph / 2.08f;
+            float shift = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -1f : 1f;
+            // The Lock screen behind and up, the Home screen in front and down.
+            float lx = cx - shift * pw * 0.38f;
+            float hx = cx + shift * pw * 0.38f;
+            phone(c, lx - pw / 2f, 0f, pw, ph, false);
+            phone(c, hx - pw / 2f, h - ph, pw, ph, true);
+        }
+
+        @Override
+        void drawScreen(Canvas c, RectF s, boolean home) {
+            drawWallpaper(c, s);
+            if (home) {
+                home(c, s);
+            } else {
+                lock(c, s);
+            }
         }
 
         private void drawWallpaper(Canvas c, RectF s) {
@@ -982,26 +1015,14 @@ final class Intro extends FrameLayout {
             }
         }
 
-        private void lock(Canvas c, RectF s, boolean glass) {
+        /** The Lock screen behind: the time, two notifications and the shortcuts. */
+        private void lock(Canvas c, RectF s) {
             float w = s.width();
             // The time alone, where iOS's sits: its top a third of the width down.
             type.setTypeface(Typeface.create(Typeface.SANS_SERIF, 800, false));
             type.setTextSize(w * 0.36f);
-            float base = s.top + w * 0.62f;
-            if (glass) {
-                // The liquid glass clock: a clear fill, a lit edge.
-                type.setStyle(Paint.Style.FILL);
-                type.setColor(0x59FFFFFF);
-                c.drawText("9:41", s.centerX(), base, type);
-                type.setStyle(Paint.Style.STROKE);
-                type.setStrokeWidth(Math.max(1f, w * 0.01f));
-                type.setColor(0xE6FFFFFF);
-                c.drawText("9:41", s.centerX(), base, type);
-                type.setStyle(Paint.Style.FILL);
-            } else {
-                type.setColor(0xF2FFFFFF);
-                c.drawText("9:41", s.centerX(), base, type);
-            }
+            type.setColor(0xF2FFFFFF);
+            c.drawText("9:41", s.centerX(), s.top + w * 0.62f, type);
             // Two notifications at the bottom, over the shortcuts.
             float nh = w * 0.19f;
             float side = w * 0.05f;
@@ -1009,24 +1030,19 @@ final class Intro extends FrameLayout {
             for (int i = 0; i < 2; i++) {
                 float b = bottom - i * (nh + w * 0.03f);
                 r.set(s.left + side, b - nh, s.right - side, b);
-                if (glass) {
-                    glass(c, r, nh * 0.3f, 0.16f);
-                } else {
-                    fill.setColor(0xD9F2F2F7);
-                    c.drawRoundRect(r, nh * 0.3f, nh * 0.3f, fill);
-                }
+                fill.setColor(0xD9F2F2F7);
+                c.drawRoundRect(r, nh * 0.3f, nh * 0.3f, fill);
                 // The app's icon and two lines of text.
-                fill.setShader(null);
-                fill.setColor(glass ? 0xCCFFFFFF : 0xFF8E8E93);
+                fill.setColor(0xFF8E8E93);
                 float ic = nh * 0.5f;
                 float ix = r.left + nh * 0.25f;
                 c.drawRoundRect(ix, r.centerY() - ic / 2f, ix + ic, r.centerY() + ic / 2f,
                         ic * 0.25f, ic * 0.25f, fill);
                 float tx = ix + ic + nh * 0.2f;
-                fill.setColor(glass ? 0xB3FFFFFF : 0x993C3C43);
+                fill.setColor(0x993C3C43);
                 c.drawRoundRect(tx, r.centerY() - nh * 0.17f, tx + r.width() * 0.42f,
                         r.centerY() - nh * 0.08f, nh * 0.05f, nh * 0.05f, fill);
-                fill.setColor(glass ? 0x80FFFFFF : 0x663C3C43);
+                fill.setColor(0x663C3C43);
                 c.drawRoundRect(tx, r.centerY() + nh * 0.06f, tx + r.width() * 0.58f,
                         r.centerY() + nh * 0.15f, nh * 0.05f, nh * 0.05f, fill);
             }
@@ -1037,6 +1053,144 @@ final class Intro extends FrameLayout {
             glass(c, r, bs / 2f, 0.12f);
             r.set(s.right - w * 0.1f - bs, by - bs / 2f, s.right - w * 0.1f, by + bs / 2f);
             glass(c, r, bs / 2f, 0.12f);
+        }
+    }
+
+    /**
+     * The Lock screen page's picture: a phone with the Lock screen from iOS 26's Appearance page
+     * in it, its wallpaper, liquid glass clock, notifications and buttons as that page shows
+     * them. Cut from its screenshot inside the thin outline (236 by 492 px), drawn on a screen
+     * of the same proportions; the phone is as tall as the page gives it ({@link #height}).
+     */
+    private final class Miniature extends PhoneView {
+        int height = ui.px(LOCK_PHONE_MIN);
+        private final Paint bitmap = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Bitmap picture;
+
+        Miniature() {
+            Bitmap b;
+            try {
+                b = BitmapFactory.decodeResource(getResources(), R.drawable.intro_lock_screen);
+            } catch (Throwable t) {
+                b = null;
+            }
+            picture = b;
+        }
+
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            setMeasuredDimension(MeasureSpec.getSize(wSpec), height);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float h = getHeight();
+            float aspect = picture != null
+                    ? picture.getHeight() / (float) picture.getWidth() : 2.08f;
+            float w = widthFor(h, aspect);
+            phone(c, (getWidth() - w) / 2f, 0f, w, h, false);
+        }
+
+        @Override
+        void drawScreen(Canvas c, RectF s, boolean home) {
+            c.drawBitmap(picture != null ? picture : mesh, null, s, bitmap);
+        }
+    }
+
+    // ---------------------------------------------------------------- the Lock screen's choices
+
+    /**
+     * One of the Lock screen page's two choices, as iOS's Appearance page draws its own: a radio
+     * circle over its name in 17 sp, centred in its half of the row. The whole column takes the
+     * tap and dims while pressed.
+     */
+    private final class Choice extends LinearLayout {
+        private final Radio radio;
+
+        Choice(String name, String detail, Runnable onClick) {
+            super(ui.context);
+            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER_HORIZONTAL);
+            setClickable(true);
+            setFocusable(true);
+            radio = new Radio();
+            addView(radio, new LayoutParams(ui.px(RADIO), ui.px(RADIO)));
+            TextView t = text(name, Ui.BODY, ui.regular, ui.label);
+            t.setGravity(Gravity.CENTER_HORIZONTAL);
+            t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            t.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = ui.px(RADIO_NAME_GAP);
+            addView(t, lp);
+            setContentDescription(name + ", " + detail);
+            setOnClickListener(v -> {
+                if (!moving) onClick.run();
+            });
+        }
+
+        void setChosen(boolean chosen) {
+            if (radio.chosen == chosen) return;
+            radio.chosen = chosen;
+            radio.invalidate();
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            setAlpha(isPressed() ? 0.5f : 1f);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setClassName("android.widget.RadioButton");
+            info.setCheckable(true);
+            info.setChecked(radio.chosen);
+        }
+    }
+
+    /**
+     * iOS's radio circle, from the Appearance page: a 1.5 dp ring in the tertiary label's grey,
+     * or filled with the blue and a white tick.
+     */
+    private final class Radio extends View {
+        boolean chosen;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path tick = new Path();
+
+        Radio() {
+            super(ui.context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float r = Math.min(cx, cy);
+            if (chosen) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(ui.accent);
+                c.drawCircle(cx, cy, r, p);
+                // The tick as the screenshot's: in from the left, down, and up to the right.
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(ui.dp(1.6f));
+                p.setColor(0xFFFFFFFF);
+                tick.reset();
+                tick.moveTo(cx - r * 0.37f, cy + r * 0.03f);
+                tick.lineTo(cx - r * 0.12f, cy + r * 0.29f);
+                tick.lineTo(cx + r * 0.37f, cy - r * 0.4f);
+                c.drawPath(tick, p);
+            } else {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(ui.dp(1.5f));
+                p.setColor(ui.tertiaryLabel);
+                c.drawCircle(cx, cy, r - ui.dp(0.75f), p);
+            }
         }
     }
 
