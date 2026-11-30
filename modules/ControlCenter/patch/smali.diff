@@ -1,18 +1,18 @@
 diff -ruN a/dev/flexy/controlcenter/BuildInfo.smali b/dev/flexy/controlcenter/BuildInfo.smali
---- a/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:28:02.647262337 +0000
-+++ b/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:28:04.060241414 +0000
+--- a/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:33:56.894887456 +0000
++++ b/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:33:57.004517716 +0000
 @@ -4,7 +4,7 @@
  
  
  # static fields
 -.field static final VERSION:Ljava/lang/String; = "2.41"
-+.field static final VERSION:Ljava/lang/String; = "2.44"
++.field static final VERSION:Ljava/lang/String; = "2.45"
  
  
  # direct methods
 diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCView.smali
---- a/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:28:02.650445671 +0000
-+++ b/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:28:04.357429768 +0000
+--- a/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:33:56.898885034 +0000
++++ b/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:33:57.006235658 +0000
 @@ -3832,7 +3832,7 @@
      :goto_15
      if-eqz v0, :cond_1a
@@ -31,7 +31,25 @@ diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCVie
  
      .line 6751
      :cond_78
-@@ -30092,7 +30092,7 @@
+@@ -4485,6 +4485,8 @@
+     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
+ 
+     .line 6141
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
++
+     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
+ 
+     .line 6142
+@@ -4703,6 +4705,8 @@
+     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
+ 
+     .line 6188
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
++
+     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
+ 
+     .line 6189
+@@ -30092,7 +30096,7 @@
  
      const/4 v1, 0x4
  
@@ -41,21 +59,21 @@ diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCVie
      .line 2426
      :cond_19
 diff -ruN a/dev/flexy/controlcenter/Entry.smali b/dev/flexy/controlcenter/Entry.smali
---- a/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:28:02.855094971 +0000
-+++ b/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:28:03.879679920 +0000
+--- a/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:33:56.932690024 +0000
++++ b/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:33:56.993311658 +0000
 @@ -736,7 +736,7 @@
      iget-object v2, p1, Lde/robv/android/xposed/callbacks/XC_LoadPackage$LoadPackageParam;->classLoader:Ljava/lang/ClassLoader;
  
      .line 29
 -    const-string v0, "Control Center 2.41 in System UI"
-+    const-string v0, "Control Center 2.44 in System UI"
++    const-string v0, "Control Center 2.45 in System UI"
  
      invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
  
 diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/PageTick.smali
 --- a/dev/flexy/controlcenter/PageTick.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/PageTick.smali	2026-11-30 06:28:04.437494820 +0000
-@@ -0,0 +1,321 @@
++++ b/dev/flexy/controlcenter/PageTick.smali	2026-11-30 06:33:57.014016202 +0000
+@@ -0,0 +1,351 @@
 +.class final Ldev/flexy/controlcenter/PageTick;
 +.super Ljava/lang/Object;
 +.source "PageTick.java"
@@ -63,6 +81,8 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +# static fields
 +.field private static final PHYSICAL:Landroid/os/VibrationAttributes;
++
++.field static final SAME_TOUCH_MS:J = 0x1eL
 +
 +.field static final TAP_MS:J = 0x8L
 +
@@ -74,6 +94,8 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +.field private static failed:Z
 +
++.field private static lastTurn:J
++
 +.field private static prepared:Z
 +
 +.field private static vibrator:Landroid/os/Vibrator;
@@ -83,16 +105,16 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +.method static constructor <clinit>()V
 +    .registers 5
 +
-+    .line 24
++    .line 29
 +    const/4 v0, 0x5
 +
 +    new-array v0, v0, [J
 +
-+    fill-array-data v0, :array_22
++    fill-array-data v0, :array_26
 +
 +    sput-object v0, Ldev/flexy/controlcenter/PageTick;->TURN_MS:[J
 +
-+    .line 25
++    .line 30
 +    const/16 v0, 0x3c
 +
 +    const/16 v1, 0x19
@@ -109,10 +131,10 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    sput-object v0, Ldev/flexy/controlcenter/PageTick;->TURN_AMPLITUDE:[I
 +
-+    .line 29
++    .line 36
 +    nop
 +
-+    .line 30
++    .line 37
 +    const/16 v0, 0x22
 +
 +    invoke-static {v0}, Landroid/os/VibrationAttributes;->createForUsage(I)Landroid/os/VibrationAttributes;
@@ -121,10 +143,14 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    sput-object v0, Ldev/flexy/controlcenter/PageTick;->PHYSICAL:Landroid/os/VibrationAttributes;
 +
-+    .line 29
++    .line 42
++    const-wide/16 v0, -0x1e
++
++    sput-wide v0, Ldev/flexy/controlcenter/PageTick;->lastTurn:J
++
 +    return-void
 +
-+    :array_22
++    :array_26
 +    .array-data 8
 +        0x6
 +        0x6
@@ -137,20 +163,20 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +.method private constructor <init>()V
 +    .registers 1
 +
-+    .line 36
++    .line 44
 +    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 +
-+    .line 37
++    .line 45
 +    return-void
 +.end method
 +
 +.method private static prepare(Landroid/content/Context;)V
 +    .registers 5
 +
-+    .line 69
++    .line 80
 +    nop
 +
-+    .line 70
++    .line 81
 +    const-class v0, Landroid/os/VibratorManager;
 +
 +    invoke-virtual {p0, v0}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
@@ -159,7 +185,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    check-cast v0, Landroid/os/VibratorManager;
 +
-+    .line 71
++    .line 82
 +    if-eqz v0, :cond_10
 +
 +    invoke-virtual {v0}, Landroid/os/VibratorManager;->getDefaultVibrator()Landroid/os/Vibrator;
@@ -171,7 +197,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +    :cond_10
 +    const/4 v0, 0x0
 +
-+    .line 72
++    .line 83
 +    :goto_11
 +    if-nez v0, :cond_1c
 +
@@ -185,7 +211,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    check-cast v0, Landroid/os/Vibrator;
 +
-+    .line 73
++    .line 84
 +    :cond_1c
 +    if-eqz v0, :cond_62
 +
@@ -197,7 +223,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    goto :goto_62
 +
-+    .line 78
++    .line 89
 +    :cond_25
 +    invoke-virtual {v0}, Landroid/os/Vibrator;->hasAmplitudeControl()Z
 +
@@ -207,7 +233,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    if-eqz p0, :cond_39
 +
-+    .line 79
++    .line 90
 +    sget-object p0, Ldev/flexy/controlcenter/PageTick;->TURN_MS:[J
 +
 +    sget-object v2, Ldev/flexy/controlcenter/PageTick;->TURN_AMPLITUDE:[I
@@ -218,12 +244,12 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    sput-object p0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
 +
-+    .line 80
++    .line 91
 +    const-string p0, "page turn, 38 ms rising to 100"
 +
 +    goto :goto_43
 +
-+    .line 82
++    .line 93
 +    :cond_39
 +    const-wide/16 v2, 0x8
 +
@@ -233,14 +259,14 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    sput-object p0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
 +
-+    .line 83
++    .line 94
 +    const-string p0, "8 ms tap (no amplitude control)"
 +
-+    .line 85
++    .line 96
 +    :goto_43
 +    sput-object v0, Ldev/flexy/controlcenter/PageTick;->vibrator:Landroid/os/Vibrator;
 +
-+    .line 86
++    .line 97
 +    new-instance v0, Ljava/lang/StringBuilder;
 +
 +    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
@@ -267,113 +293,135 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    invoke-static {p0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
 +
-+    .line 87
++    .line 98
 +    return-void
 +
-+    .line 74
++    .line 85
 +    :cond_62
 +    :goto_62
 +    const-string p0, "page tick: no vibrator, the view\'s haptic instead"
 +
 +    invoke-static {p0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
 +
-+    .line 75
++    .line 86
 +    return-void
 +.end method
 +
 +.method static tick(Landroid/view/View;)V
-+    .registers 5
++    .registers 7
 +
-+    .line 40
++    .line 48
++    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
++
++    move-result-wide v0
++
++    .line 49
++    sget-wide v2, Ldev/flexy/controlcenter/PageTick;->lastTurn:J
++
++    sub-long v2, v0, v2
++
++    const-wide/16 v4, 0x1e
++
++    cmp-long v2, v2, v4
++
++    if-gez v2, :cond_f
++
++    return-void
++
++    .line 50
++    :cond_f
++    sput-wide v0, Ldev/flexy/controlcenter/PageTick;->lastTurn:J
++
++    .line 51
 +    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->prepared:Z
 +
 +    const/4 v1, 0x1
 +
-+    if-nez v0, :cond_15
++    if-nez v0, :cond_26
 +
-+    .line 41
++    .line 52
 +    sput-boolean v1, Ldev/flexy/controlcenter/PageTick;->prepared:Z
 +
-+    .line 43
-+    :try_start_7
++    .line 54
++    :try_start_18
 +    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
 +
 +    move-result-object v0
 +
 +    invoke-static {v0}, Ldev/flexy/controlcenter/PageTick;->prepare(Landroid/content/Context;)V
-+    :try_end_e
-+    .catchall {:try_start_7 .. :try_end_e} :catchall_f
++    :try_end_1f
++    .catchall {:try_start_18 .. :try_end_1f} :catchall_20
 +
-+    .line 46
-+    goto :goto_15
++    .line 57
++    goto :goto_26
 +
-+    .line 44
-+    :catchall_f
++    .line 55
++    :catchall_20
 +    move-exception v0
 +
-+    .line 45
++    .line 56
 +    const-string v2, "page tick: no vibrator"
 +
 +    invoke-static {v2, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 +
-+    .line 48
-+    :cond_15
-+    :goto_15
++    .line 59
++    :cond_26
++    :goto_26
 +    sget-object v0, Ldev/flexy/controlcenter/PageTick;->vibrator:Landroid/os/Vibrator;
 +
-+    .line 49
++    .line 60
 +    sget-object v2, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
 +
-+    .line 50
-+    if-eqz v0, :cond_2f
++    .line 61
++    if-eqz v0, :cond_40
 +
-+    if-eqz v2, :cond_2f
++    if-eqz v2, :cond_40
 +
-+    .line 52
-+    :try_start_1d
++    .line 63
++    :try_start_2e
 +    sget-object v3, Ldev/flexy/controlcenter/PageTick;->PHYSICAL:Landroid/os/VibrationAttributes;
 +
 +    invoke-virtual {v0, v2, v3}, Landroid/os/Vibrator;->vibrate(Landroid/os/VibrationEffect;Landroid/os/VibrationAttributes;)V
-+    :try_end_22
-+    .catchall {:try_start_1d .. :try_end_22} :catchall_23
++    :try_end_33
++    .catchall {:try_start_2e .. :try_end_33} :catchall_34
 +
-+    .line 53
++    .line 64
 +    return-void
 +
-+    .line 54
-+    :catchall_23
++    .line 65
++    :catchall_34
 +    move-exception v0
 +
-+    .line 55
++    .line 66
 +    sget-boolean v2, Ldev/flexy/controlcenter/PageTick;->failed:Z
 +
-+    if-nez v2, :cond_2f
++    if-nez v2, :cond_40
 +
-+    .line 56
++    .line 67
 +    sput-boolean v1, Ldev/flexy/controlcenter/PageTick;->failed:Z
 +
-+    .line 57
++    .line 68
 +    const-string v1, "page tick: vibrate failed, the view\'s haptic instead"
 +
 +    invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 +
-+    .line 62
-+    :cond_2f
++    .line 73
++    :cond_40
 +    const/4 v0, 0x4
 +
-+    :try_start_30
++    :try_start_41
 +    invoke-virtual {p0, v0}, Landroid/view/View;->performHapticFeedback(I)Z
-+    :try_end_33
-+    .catchall {:try_start_30 .. :try_end_33} :catchall_34
++    :try_end_44
++    .catchall {:try_start_41 .. :try_end_44} :catchall_45
 +
-+    .line 65
-+    goto :goto_35
++    .line 76
++    goto :goto_46
 +
-+    .line 63
-+    :catchall_34
++    .line 74
++    :catchall_45
 +    move-exception p0
 +
-+    .line 66
-+    :goto_35
++    .line 77
++    :goto_46
 +    return-void
 +.end method

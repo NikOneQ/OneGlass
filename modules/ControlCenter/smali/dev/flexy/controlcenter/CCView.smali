@@ -4485,6 +4485,8 @@
     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
 
     .line 6141
+    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
+
     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
 
     .line 6142
@@ -4703,6 +4705,8 @@
     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
 
     .line 6188
+    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
+
     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
 
     .line 6189
