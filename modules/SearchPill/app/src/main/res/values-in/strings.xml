@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xposed_description">One UI Home: kapsul pencarian iOS 26 di atas dok, menggantikan titik halaman. Ketuk untuk mencari.</string>
+    <string name="place">Posisi</string>
+    <string name="intro">Seberapa tinggi kapsul pencarian di atas dok. Lebarnya mengikuti kata di dalamnya. Perubahan langsung terlihat di layar Utama.</string>
+    <string name="offset_y">Tinggi</string>
+    <string name="label_section">Label</string>
+    <string name="language">Bahasa</string>
+    <string name="lang_auto">Bahasa Ponsel</string>
+    <string name="lang_hint">Kata pada kapsul. “Bahasa Ponsel” mengikuti bahasa sistem.</string>
+    <string name="reset">Atur Ulang Tinggi</string>
+    <string name="about">Search Pill %1$s. Di LSPosed, aktifkan untuk One UI Home.</string>
+    <string name="back">Kembali</string>
+</resources>

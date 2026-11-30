@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xposed_description">One UI Home : la capsule de recherche d\'iOS 26 au-dessus du dock, à la place des points de page. Touchez-la pour rechercher.</string>
+    <string name="place">Position</string>
+    <string name="intro">La hauteur de la capsule de recherche au-dessus du dock. Sa largeur suit le mot qu\'elle porte. Les changements s\'affichent aussitôt sur l\'écran d\'accueil.</string>
+    <string name="offset_y">Hauteur</string>
+    <string name="label_section">Libellé</string>
+    <string name="language">Langue</string>
+    <string name="lang_auto">Langue du téléphone</string>
+    <string name="lang_hint">Le mot affiché sur la capsule. « Langue du téléphone » suit celle du système.</string>
+    <string name="reset">Réinitialiser la hauteur</string>
+    <string name="about">Search Pill %1$s. Dans LSPosed, activez-le pour One UI Home.</string>
+    <string name="back">Retour</string>
+</resources>

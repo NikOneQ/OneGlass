@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xposed_description">One UI Home: кнопка поиска iOS 26 над доком вместо точек страниц. Нажмите, чтобы искать.</string>
+    <string name="place">Расположение</string>
+    <string name="intro">На какой высоте над доком стоит кнопка поиска. Её ширина подстраивается под слово на ней. Изменения сразу видны на рабочем столе.</string>
+    <string name="offset_y">Высота</string>
+    <string name="label_section">Надпись</string>
+    <string name="language">Язык</string>
+    <string name="lang_auto">Как в телефоне</string>
+    <string name="lang_hint">Слово на кнопке. «Как в телефоне» — язык системы.</string>
+    <string name="reset">Сбросить высоту</string>
+    <string name="about">Search Pill %1$s. В LSPosed включите модуль для One UI Home.</string>
+    <string name="back">Назад</string>
+</resources>

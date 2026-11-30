@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xposed_description">One UI Home: كبسولة البحث من iOS 26 فوق شريط التطبيقات بدلًا من نقاط الصفحات. اضغط عليها للبحث.</string>
+    <string name="place">الموضع</string>
+    <string name="intro">ارتفاع كبسولة البحث فوق شريط التطبيقات. يتبع عرضها الكلمة المكتوبة عليها. تظهر التغييرات فورًا على الشاشة الرئيسية.</string>
+    <string name="offset_y">الارتفاع</string>
+    <string name="label_section">النص</string>
+    <string name="language">اللغة</string>
+    <string name="lang_auto">لغة الهاتف</string>
+    <string name="lang_hint">الكلمة على الكبسولة. «لغة الهاتف» تتبع لغة النظام.</string>
+    <string name="reset">إعادة ضبط الارتفاع</string>
+    <string name="about">Search Pill %1$s. في LSPosed، فعّله لـ One UI Home.</string>
+    <string name="back">رجوع</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Search Pill</string>
+    <string name="xposed_description">One UI Home: the iOS 26 search pill above the dock, in place of the page dots. Tap it to search.</string>
+    <string name="place">Place</string>
+    <string name="intro">How high the search pill sits above the dock. Its width follows the word on it. Changes show at once on the Home screen.</string>
+    <string name="offset_y">Height</string>
+    <string name="unit_dp">%1$d dp</string>
+    <string name="label_section">Label</string>
+    <string name="language">Language</string>
+    <string name="lang_auto">Phone\'s Language</string>
+    <string name="lang_hint">The word on the pill. The phone\'s language follows the system\'s.</string>
+    <string name="reset">Reset Height</string>
+    <string name="about">Search Pill %1$s. In LSPosed, enable it for One UI Home.</string>
+    <string name="back">Back</string>
+</resources>

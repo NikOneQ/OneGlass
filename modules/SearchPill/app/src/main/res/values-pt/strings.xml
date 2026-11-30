@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xposed_description">One UI Home: a cápsula de pesquisa do iOS 26 acima do dock, no lugar dos pontos de página. Toque para pesquisar.</string>
+    <string name="place">Posição</string>
+    <string name="intro">A altura da cápsula de pesquisa acima do dock. A largura se ajusta à palavra nela. As alterações aparecem na hora na tela inicial.</string>
+    <string name="offset_y">Altura</string>
+    <string name="label_section">Texto</string>
+    <string name="language">Idioma</string>
+    <string name="lang_auto">Idioma do telefone</string>
+    <string name="lang_hint">A palavra na cápsula. «Idioma do telefone» segue o do sistema.</string>
+    <string name="reset">Redefinir altura</string>
+    <string name="about">Search Pill %1$s. No LSPosed, ative-o para o One UI Home.</string>
+    <string name="back">Voltar</string>
+</resources>
