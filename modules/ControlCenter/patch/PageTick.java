@@ -10,41 +10,53 @@ import android.view.View;
 
 /**
  * The tick of the page column on the right, as iOS's: each time the finger (or a tap) brings
- * another page up. Before, CCView asked View.performHapticFeedback(CLOCK_TICK), which Android
- * plays as EFFECT_TEXTURE_TICK, a texture meant to be barely felt: on One UI nothing is felt.
- * The vibrator is asked directly instead, for the HAL's own tick where it says it has one, else
- * a short pulse. It is touch feedback (USAGE_TOUCH), so One UI's touch vibration setting and
- * intensity still apply.
+ * another page up.
+ *
+ * <p>2.41 asked View.performHapticFeedback(CLOCK_TICK), which Android plays as
+ * EFFECT_TEXTURE_TICK, a texture meant to be barely felt. 2.42 asked the vibrator for its own
+ * EFFECT_TICK where it said it had one: on a Galaxy that is as faint, nothing was felt. 2.43
+ * plays a short, strong pulse instead (20 ms at 220 of 255 where the amplitude can be set), as
+ * the emulation of a physical detent (USAGE_PHYSICAL_EMULATION), the way a dial clicks under
+ * the finger: One UI's vibration intensity still scales it.
  */
 final class PageTick {
-    /** The pulse where the vibrator has no tick of its own: short and crisp. */
-    static final long PULSE_MS = 15L;
-    static final int PULSE_AMPLITUDE = 170;
+    static final long PULSE_MS = 20L;
+    static final int PULSE_AMPLITUDE = 220;
 
-    private static final VibrationAttributes TOUCH =
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH);
+    private static final VibrationAttributes DETENT =
+            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_PHYSICAL_EMULATION);
     private static Vibrator vibrator;
     private static VibrationEffect effect;
     private static boolean prepared;
+    private static boolean failed;
 
     private PageTick() {
     }
 
     static void tick(View view) {
-        try {
-            if (!prepared) {
-                prepared = true;
+        if (!prepared) {
+            prepared = true;
+            try {
                 prepare(view.getContext());
+            } catch (Throwable t) {
+                XLog.e("page tick: no vibrator", t);
             }
-            if (vibrator != null && effect != null) {
-                vibrator.vibrate(effect, TOUCH);
+        }
+        Vibrator v = vibrator;
+        VibrationEffect e = effect;
+        if (v != null && e != null) {
+            try {
+                v.vibrate(e, DETENT);
                 return;
+            } catch (Throwable t) {
+                if (!failed) {
+                    failed = true;
+                    XLog.e("page tick: vibrate failed, the view's haptic instead", t);
+                }
             }
-        } catch (Throwable ignored) {
-            // The old haptic below.
         }
         try {
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         } catch (Throwable ignored) {
             // No haptic then.
         }
@@ -55,20 +67,15 @@ final class PageTick {
         VibratorManager manager = context.getSystemService(VibratorManager.class);
         if (manager != null) v = manager.getDefaultVibrator();
         if (v == null) v = context.getSystemService(Vibrator.class);
-        if (v == null || !v.hasVibrator()) return;
-        String what;
-        if (v.areAllEffectsSupported(VibrationEffect.EFFECT_TICK)
-                == Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
-            effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK);
-            what = "the vibrator's tick";
-        } else if (v.hasAmplitudeControl()) {
-            effect = VibrationEffect.createOneShot(PULSE_MS, PULSE_AMPLITUDE);
-            what = PULSE_MS + " ms at " + PULSE_AMPLITUDE;
-        } else {
-            effect = VibrationEffect.createOneShot(PULSE_MS, VibrationEffect.DEFAULT_AMPLITUDE);
-            what = PULSE_MS + " ms";
+        if (v == null || !v.hasVibrator()) {
+            XLog.i("page tick: no vibrator, the view's haptic instead");
+            return;
         }
+        boolean amplitude = v.hasAmplitudeControl();
+        effect = VibrationEffect.createOneShot(PULSE_MS,
+                amplitude ? PULSE_AMPLITUDE : VibrationEffect.DEFAULT_AMPLITUDE);
         vibrator = v;
-        XLog.i("page tick: " + what);
+        XLog.i("page tick: " + PULSE_MS + " ms" + (amplitude ? " at " + PULSE_AMPLITUDE : "")
+                + ", physical emulation");
     }
 }

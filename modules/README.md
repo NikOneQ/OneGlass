@@ -4,7 +4,7 @@
 
 | Модуль | Пакет | Версия | Что делает | Подпись сборки |
 |---|---|---|---|---|
-| [ControlCenter](ControlCenter/) | `dev.flexy.controlcenter` | 2.42 | Пункт управления iOS вместо быстрых настроек System UI | ключ OneGlass |
+| [ControlCenter](ControlCenter/) | `dev.flexy.controlcenter` | 2.43 | Пункт управления iOS вместо быстрых настроек System UI | ключ OneGlass |
 | [SquareWidgets](SquareWidgets/) | `dev.flexy.squarewidgets` | 1.31 | Квадратные виджеты и сетка iOS на рабочем столе One UI Home | ключ OneGlass |
 | [SearchPill](SearchPill/) | `dev.flexy.searchpill` | 1.17 | Капсула «Поиск» над доком One UI Home | исходный ключ `searchpill` (APK без изменений) |
 
@@ -12,7 +12,7 @@
 
 ## Установка
 
-- **ControlCenter 2.42** и **SquareWidgets 1.29+** подписаны ключом OneGlass, а не исходными ключами модулей. Поверх старых версий (ControlCenter 2.41, SquareWidgets 1.28) они не встанут: сначала удали старый модуль (`su -c pm uninstall <пакет>`), потом установи новый и заново включи его в LSPosed. Дальнейшие версии ставятся поверх.
+- **ControlCenter 2.42+** и **SquareWidgets 1.29+** подписаны ключом OneGlass, а не исходными ключами модулей. Поверх старых версий (ControlCenter 2.41, SquareWidgets 1.28) они не встанут: сначала удали старый модуль (`su -c pm uninstall <пакет>`), потом установи новый и заново включи его в LSPosed. Дальнейшие версии ставятся поверх.
 - **SearchPill 1.17** — исходный APK с исходной подписью. Проект в папке собирается, но подписывается отладочным ключом, поэтому такая сборка поверх установленного SearchPill не встанет.
 
 Ключ OneGlass лежит в публичном репозитории (`signing/`), значит подписать им APK может кто угодно. Ставь эти сборки только отсюда.
