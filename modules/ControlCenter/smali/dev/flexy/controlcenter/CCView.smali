@@ -2386,6 +2386,8 @@
     invoke-virtual {v0, v1}, Ldev/flexy/controlcenter/Glass$Spring;->snap(F)V
 
     .line 1200
+    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->attach(Landroid/view/View;)V
+
     return-void
 
     .line 1190
@@ -4485,7 +4487,7 @@
     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
 
     .line 6141
-    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
+    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->touch(Landroid/view/View;)V
 
     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
 
@@ -4705,7 +4707,7 @@
     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
 
     .line 6188
-    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
+    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->touch(Landroid/view/View;)V
 
     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
 

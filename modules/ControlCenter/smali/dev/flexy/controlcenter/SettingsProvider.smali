@@ -194,6 +194,19 @@
     .registers 16
 
     .prologue
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/SettingsProvider;->getContext()Landroid/content/Context;
+
+    move-result-object v0
+
+    invoke-static {v0, p1}, Ldev/flexy/controlcenter/Haptics;->query(Landroid/content/Context;Landroid/net/Uri;)Landroid/database/Cursor;
+
+    move-result-object v0
+
+    if-eqz v0, :haptics_not_haptic
+
+    return-object v0
+
+    :haptics_not_haptic
     .line 70
     new-instance v5, Landroid/database/MatrixCursor;
 

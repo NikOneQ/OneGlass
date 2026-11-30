@@ -219,10 +219,29 @@
     goto :goto_c
 .end method
 
+.method static synthetic access$9001(Ldev/flexy/controlcenter/SettingsActivity;Ljava/lang/String;)V
+    .registers 2
+
+    invoke-direct {p0, p1}, Ldev/flexy/controlcenter/SettingsActivity;->open(Ljava/lang/String;)V
+
+    return-void
+.end method
+
 .method private build(Ldev/flexy/controlcenter/Page;)V
     .registers 5
 
     .prologue
+    iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
+
+    invoke-static {p0, v0, p1}, Ldev/flexy/controlcenter/Haptics;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
+
+    move-result v0
+
+    if-eqz v0, :haptics_not_page
+
+    return-void
+
+    :haptics_not_page
     .line 267
     iget-object v0, p1, Ldev/flexy/controlcenter/Page;->id:Ljava/lang/String;
 
@@ -1396,6 +1415,10 @@
     move-object v3, v8
 
     invoke-virtual/range {v0 .. v5}, Ldev/flexy/controlcenter/Rows;->toggleRow(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;Ljava/lang/String;ZLdev/flexy/controlcenter/GlassToggle$Listener;)Ldev/flexy/controlcenter/Rows$Row;
+
+    iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
+
+    invoke-static {p0, v0, p1}, Ldev/flexy/controlcenter/Haptics;->mainRow(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Landroid/widget/LinearLayout;)V
 
     .line 344
     iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
@@ -4885,6 +4908,17 @@
     .registers 4
 
     .prologue
+    iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
+
+    invoke-static {v0, p1}, Ldev/flexy/controlcenter/Haptics;->title(Ldev/flexy/controlcenter/Rows;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    if-eqz v0, :haptics_no_title
+
+    return-object v0
+
+    :haptics_no_title
     .line 249
     const-string v0, "pick:"
 

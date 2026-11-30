@@ -1,19 +1,28 @@
 diff -ruN a/dev/flexy/controlcenter/BuildInfo.smali b/dev/flexy/controlcenter/BuildInfo.smali
---- a/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:33:56.894887456 +0000
-+++ b/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:33:57.004517716 +0000
+--- a/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:41:34.165847293 +0000
++++ b/dev/flexy/controlcenter/BuildInfo.smali	2026-11-30 06:41:34.273129422 +0000
 @@ -4,7 +4,7 @@
  
  
  # static fields
 -.field static final VERSION:Ljava/lang/String; = "2.41"
-+.field static final VERSION:Ljava/lang/String; = "2.45"
++.field static final VERSION:Ljava/lang/String; = "2.46"
  
  
  # direct methods
 diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCView.smali
---- a/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:33:56.898885034 +0000
-+++ b/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:33:57.006235658 +0000
-@@ -3832,7 +3832,7 @@
+--- a/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:41:34.168263837 +0000
++++ b/dev/flexy/controlcenter/CCView.smali	2026-11-30 06:41:34.276069430 +0000
+@@ -2386,6 +2386,8 @@
+     invoke-virtual {v0, v1}, Ldev/flexy/controlcenter/Glass$Spring;->snap(F)V
+ 
+     .line 1200
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->attach(Landroid/view/View;)V
++
+     return-void
+ 
+     .line 1190
+@@ -3832,7 +3834,7 @@
      :goto_15
      if-eqz v0, :cond_1a
  
@@ -22,7 +31,7 @@ diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCVie
  
      .line 6745
      :cond_1a
-@@ -3957,7 +3957,7 @@
+@@ -3957,7 +3959,7 @@
  
      if-ne p1, v4, :cond_78
  
@@ -31,25 +40,25 @@ diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCVie
  
      .line 6751
      :cond_78
-@@ -4485,6 +4485,8 @@
+@@ -4485,6 +4487,8 @@
      invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
  
      .line 6141
-+    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->touch(Landroid/view/View;)V
 +
      invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
  
      .line 6142
-@@ -4703,6 +4705,8 @@
+@@ -4703,6 +4707,8 @@
      invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
  
      .line 6188
-+    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->tick(Landroid/view/View;)V
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->touch(Landroid/view/View;)V
 +
      invoke-direct {p0, v0}, Ldev/flexy/controlcenter/CCView;->columnPage(I)V
  
      .line 6189
-@@ -30092,7 +30096,7 @@
+@@ -30092,7 +30098,7 @@
  
      const/4 v1, 0x4
  
@@ -59,36 +68,2584 @@ diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCVie
      .line 2426
      :cond_19
 diff -ruN a/dev/flexy/controlcenter/Entry.smali b/dev/flexy/controlcenter/Entry.smali
---- a/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:33:56.932690024 +0000
-+++ b/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:33:56.993311658 +0000
+--- a/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:41:34.189454799 +0000
++++ b/dev/flexy/controlcenter/Entry.smali	2026-11-30 06:41:34.255359644 +0000
 @@ -736,7 +736,7 @@
      iget-object v2, p1, Lde/robv/android/xposed/callbacks/XC_LoadPackage$LoadPackageParam;->classLoader:Ljava/lang/ClassLoader;
  
      .line 29
 -    const-string v0, "Control Center 2.41 in System UI"
-+    const-string v0, "Control Center 2.45 in System UI"
++    const-string v0, "Control Center 2.46 in System UI"
  
      invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
  
+diff -ruN a/dev/flexy/controlcenter/Haptics$1.smali b/dev/flexy/controlcenter/Haptics$1.smali
+--- a/dev/flexy/controlcenter/Haptics$1.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics$1.smali	2026-11-30 06:41:34.288180577 +0000
+@@ -0,0 +1,55 @@
++.class Ldev/flexy/controlcenter/Haptics$1;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/Haptics;->mainRow(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Landroid/widget/LinearLayout;)V
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++
++# direct methods
++.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;)V
++    .registers 2
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 83
++    iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$1;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public run()V
++    .registers 3
++
++    .line 86
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$1;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    const-string v1, "haptics"
++
++    invoke-static {v0, v1}, Ldev/flexy/controlcenter/SettingsActivity;->access$9001(Ldev/flexy/controlcenter/SettingsActivity;Ljava/lang/String;)V
++
++    .line 87
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/Haptics$2.smali b/dev/flexy/controlcenter/Haptics$2.smali
+--- a/dev/flexy/controlcenter/Haptics$2.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics$2.smali	2026-11-30 06:41:34.288201054 +0000
+@@ -0,0 +1,107 @@
++.class Ldev/flexy/controlcenter/Haptics$2;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++# interfaces
++.implements Ldev/flexy/controlcenter/GlassToggle$Listener;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/Haptics;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++.field final synthetic val$p:Landroid/content/SharedPreferences;
++
++.field final synthetic val$t:Ldev/flexy/controlcenter/Haptics$Text;
++
++
++# direct methods
++.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;Ldev/flexy/controlcenter/Haptics$Text;)V
++    .registers 4
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 100
++    iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$2;->val$p:Landroid/content/SharedPreferences;
++
++    iput-object p3, p0, Ldev/flexy/controlcenter/Haptics$2;->val$t:Ldev/flexy/controlcenter/Haptics$Text;
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public onChanged(Z)V
++    .registers 5
++
++    .line 103
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$2;->val$p:Landroid/content/SharedPreferences;
++
++    const-string v2, "haptic_on"
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++    invoke-static {v0, v1, v2, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++
++    .line 104
++    # getter for: Ldev/flexy/controlcenter/Haptics;->mainValue:Ljava/lang/ref/WeakReference;
++    invoke-static {}, Ldev/flexy/controlcenter/Haptics;->access$100()Ljava/lang/ref/WeakReference;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Landroid/widget/TextView;
++
++    .line 105
++    if-eqz v0, :cond_21
++
++    iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$2;->val$t:Ldev/flexy/controlcenter/Haptics$Text;
++
++    if-eqz p1, :cond_1c
++
++    iget-object v1, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    goto :goto_1e
++
++    :cond_1c
++    iget-object v1, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    :goto_1e
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    .line 106
++    :cond_21
++    if-eqz p1, :cond_2a
++
++    iget-object p1, p0, Ldev/flexy/controlcenter/Haptics$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$2;->val$p:Landroid/content/SharedPreferences;
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++    invoke-static {p1, v0}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++
++    .line 107
++    :cond_2a
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/Haptics$3.smali b/dev/flexy/controlcenter/Haptics$3.smali
+--- a/dev/flexy/controlcenter/Haptics$3.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics$3.smali	2026-11-30 06:41:34.288221524 +0000
+@@ -0,0 +1,70 @@
++.class Ldev/flexy/controlcenter/Haptics$3;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++# interfaces
++.implements Ldev/flexy/controlcenter/GlassSegmented$Listener;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/Haptics;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++.field final synthetic val$p:Landroid/content/SharedPreferences;
++
++
++# direct methods
++.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++    .registers 3
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 115
++    iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$3;->val$p:Landroid/content/SharedPreferences;
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public onSelected(I)V
++    .registers 5
++
++    .line 118
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$3;->val$p:Landroid/content/SharedPreferences;
++
++    const-string v2, "haptic_style"
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++    invoke-static {v0, v1, v2, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++
++    .line 119
++    iget-object p1, p0, Ldev/flexy/controlcenter/Haptics$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$3;->val$p:Landroid/content/SharedPreferences;
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++    invoke-static {p1, v0}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++
++    .line 120
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/Haptics$4.smali b/dev/flexy/controlcenter/Haptics$4.smali
+--- a/dev/flexy/controlcenter/Haptics$4.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics$4.smali	2026-11-30 06:41:34.288240710 +0000
+@@ -0,0 +1,101 @@
++.class Ldev/flexy/controlcenter/Haptics$4;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++# interfaces
++.implements Ldev/flexy/controlcenter/GlassSlider$Listener;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/Haptics;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++.field final synthetic val$cell:Ldev/flexy/controlcenter/Rows$SliderCell;
++
++.field final synthetic val$p:Landroid/content/SharedPreferences;
++
++
++# direct methods
++.method constructor <init>(Ldev/flexy/controlcenter/Rows$SliderCell;Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++    .registers 4
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 129
++    iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$4;->val$cell:Ldev/flexy/controlcenter/Rows$SliderCell;
++
++    iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$4;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iput-object p3, p0, Ldev/flexy/controlcenter/Haptics$4;->val$p:Landroid/content/SharedPreferences;
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public onChanged(IZ)V
++    .registers 5
++
++    .line 132
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$4;->val$cell:Ldev/flexy/controlcenter/Rows$SliderCell;
++
++    if-eqz v0, :cond_15
++
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$4;->val$cell:Ldev/flexy/controlcenter/Rows$SliderCell;
++
++    iget-object v0, v0, Ldev/flexy/controlcenter/Rows$SliderCell;->value:Landroid/widget/TextView;
++
++    if-eqz v0, :cond_15
++
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$4;->val$cell:Ldev/flexy/controlcenter/Rows$SliderCell;
++
++    iget-object v0, v0, Ldev/flexy/controlcenter/Rows$SliderCell;->value:Landroid/widget/TextView;
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->percent(I)Ljava/lang/String;
++    invoke-static {p1}, Ldev/flexy/controlcenter/Haptics;->access$300(I)Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    .line 133
++    :cond_15
++    if-eqz p2, :cond_27
++
++    .line 134
++    iget-object p2, p0, Ldev/flexy/controlcenter/Haptics$4;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$4;->val$p:Landroid/content/SharedPreferences;
++
++    const-string v1, "haptic_strength"
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++    invoke-static {p2, v0, v1, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++
++    .line 135
++    iget-object p1, p0, Ldev/flexy/controlcenter/Haptics$4;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object p2, p0, Ldev/flexy/controlcenter/Haptics$4;->val$p:Landroid/content/SharedPreferences;
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++    invoke-static {p1, p2}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++
++    .line 137
++    :cond_27
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/Haptics$5.smali b/dev/flexy/controlcenter/Haptics$5.smali
+--- a/dev/flexy/controlcenter/Haptics$5.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics$5.smali	2026-11-30 06:41:34.288260502 +0000
+@@ -0,0 +1,62 @@
++.class Ldev/flexy/controlcenter/Haptics$5;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++# interfaces
++.implements Ldev/flexy/controlcenter/GlassToggle$Listener;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/Haptics;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++.field final synthetic val$p:Landroid/content/SharedPreferences;
++
++
++# direct methods
++.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++    .registers 3
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 142
++    iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$5;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$5;->val$p:Landroid/content/SharedPreferences;
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public onChanged(Z)V
++    .registers 5
++
++    .line 145
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$5;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$5;->val$p:Landroid/content/SharedPreferences;
++
++    const-string v2, "haptic_touch"
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++    invoke-static {v0, v1, v2, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++
++    .line 146
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/Haptics$6.smali b/dev/flexy/controlcenter/Haptics$6.smali
+--- a/dev/flexy/controlcenter/Haptics$6.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics$6.smali	2026-11-30 06:41:34.288278759 +0000
+@@ -0,0 +1,60 @@
++.class Ldev/flexy/controlcenter/Haptics$6;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/Haptics;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++.field final synthetic val$p:Landroid/content/SharedPreferences;
++
++
++# direct methods
++.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++    .registers 3
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 150
++    iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$6;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$6;->val$p:Landroid/content/SharedPreferences;
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public run()V
++    .registers 3
++
++    .line 153
++    iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$6;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
++
++    iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$6;->val$p:Landroid/content/SharedPreferences;
++
++    # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++    invoke-static {v0, v1}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++
++    .line 154
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/Haptics$Text.smali b/dev/flexy/controlcenter/Haptics$Text.smali
+--- a/dev/flexy/controlcenter/Haptics$Text.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics$Text.smali	2026-11-30 06:41:34.288298193 +0000
+@@ -0,0 +1,66 @@
++.class final Ldev/flexy/controlcenter/Haptics$Text;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingClass;
++    value = Ldev/flexy/controlcenter/Haptics;
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x1a
++    name = "Text"
++.end annotation
++
++
++# instance fields
++.field feelFooter:Ljava/lang/String;
++
++.field feelHeader:Ljava/lang/String;
++
++.field intro:Ljava/lang/String;
++
++.field off:Ljava/lang/String;
++
++.field on:Ljava/lang/String;
++
++.field strength:Ljava/lang/String;
++
++.field styleClick:Ljava/lang/String;
++
++.field stylePage:Ljava/lang/String;
++
++.field styleTick:Ljava/lang/String;
++
++.field title:Ljava/lang/String;
++
++.field touch:Ljava/lang/String;
++
++.field touchFooter:Ljava/lang/String;
++
++.field tryFooter:Ljava/lang/String;
++
++.field tryIt:Ljava/lang/String;
++
++.field vibration:Ljava/lang/String;
++
++
++# direct methods
++.method private constructor <init>()V
++    .registers 1
++
++    .line 189
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method synthetic constructor <init>(Ldev/flexy/controlcenter/Haptics$1;)V
++    .registers 2
++
++    .line 189
++    invoke-direct {p0}, Ldev/flexy/controlcenter/Haptics$Text;-><init>()V
++
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/Haptics.smali b/dev/flexy/controlcenter/Haptics.smali
+--- a/dev/flexy/controlcenter/Haptics.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/Haptics.smali	2026-11-30 06:41:34.288318315 +0000
+@@ -0,0 +1,1426 @@
++.class final Ldev/flexy/controlcenter/Haptics;
++.super Ljava/lang/Object;
++.source "Haptics.java"
++
++
++# annotations
++.annotation system Ldalvik/annotation/MemberClasses;
++    value = {
++        Ldev/flexy/controlcenter/Haptics$Text;
++    }
++.end annotation
++
++
++# static fields
++.field static final ACTION_TRY:Ljava/lang/String; = "dev.flexy.controlcenter.HAPTIC_TRY"
++
++.field static final EXTRA_STRENGTH:Ljava/lang/String; = "strength"
++
++.field static final EXTRA_STYLE:Ljava/lang/String; = "style"
++
++.field static final ON:Ljava/lang/String; = "haptic_on"
++
++.field static final PAGE:Ljava/lang/String; = "haptics"
++
++.field static final PATH:Ljava/lang/String; = "/haptic"
++
++.field private static final PREFS:Ljava/lang/String; = "controlcenter"
++
++.field private static final ROW_COLOR:I = -0xd2ab
++
++.field private static final SETTINGS:Landroid/net/Uri;
++
++.field static final STRENGTH:Ljava/lang/String; = "haptic_strength"
++
++.field static final STRENGTH_DEFAULT:I = 0x64
++
++.field static final STRENGTH_MAX:I = 0xc8
++
++.field static final STRENGTH_MIN:I = 0xa
++
++.field static final STYLE:Ljava/lang/String; = "haptic_style"
++
++.field static final STYLE_CLICK:I = 0x1
++
++.field static final STYLE_PAGE:I = 0x0
++
++.field static final STYLE_TICK:I = 0x2
++
++.field static final TOUCH:Ljava/lang/String; = "haptic_touch"
++
++.field private static mainValue:Ljava/lang/ref/WeakReference;
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "Ljava/lang/ref/WeakReference<",
++            "Landroid/widget/TextView;",
++            ">;"
++        }
++    .end annotation
++.end field
++
++
++# direct methods
++.method static constructor <clinit>()V
++    .registers 2
++
++    .line 41
++    const-string v0, "content://dev.flexy.controlcenter.settings"
++
++    invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
++
++    move-result-object v0
++
++    sput-object v0, Ldev/flexy/controlcenter/Haptics;->SETTINGS:Landroid/net/Uri;
++
++    .line 44
++    new-instance v0, Ljava/lang/ref/WeakReference;
++
++    const/4 v1, 0x0
++
++    invoke-direct {v0, v1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
++
++    sput-object v0, Ldev/flexy/controlcenter/Haptics;->mainValue:Ljava/lang/ref/WeakReference;
++
++    return-void
++.end method
++
++.method private constructor <init>()V
++    .registers 1
++
++    .line 46
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    .line 47
++    return-void
++.end method
++
++.method static synthetic access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++    .registers 4
++
++    .line 23
++    invoke-static {p0, p1, p2, p3}, Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++
++    return-void
++.end method
++
++.method static synthetic access$100()Ljava/lang/ref/WeakReference;
++    .registers 1
++
++    .line 23
++    sget-object v0, Ldev/flexy/controlcenter/Haptics;->mainValue:Ljava/lang/ref/WeakReference;
++
++    return-object v0
++.end method
++
++.method static synthetic access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++    .registers 2
++
++    .line 23
++    invoke-static {p0, p1}, Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++
++    return-void
++.end method
++
++.method static synthetic access$300(I)Ljava/lang/String;
++    .registers 1
++
++    .line 23
++    invoke-static {p0}, Ldev/flexy/controlcenter/Haptics;->percent(I)Ljava/lang/String;
++
++    move-result-object p0
++
++    return-object p0
++.end method
++
++.method static build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
++    .registers 16
++
++    .line 93
++    const/4 v0, 0x0
++
++    if-eqz p2, :cond_de
++
++    const-string v1, "haptics"
++
++    iget-object v2, p2, Ldev/flexy/controlcenter/Page;->id:Ljava/lang/String;
++
++    invoke-virtual {v1, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_f
++
++    goto/16 :goto_de
++
++    .line 94
++    :cond_f
++    invoke-static {p1}, Ldev/flexy/controlcenter/Haptics;->text(Ldev/flexy/controlcenter/Rows;)Ldev/flexy/controlcenter/Haptics$Text;
++
++    move-result-object v1
++
++    .line 95
++    const-string v2, "controlcenter"
++
++    invoke-virtual {p0, v2, v0}, Ldev/flexy/controlcenter/SettingsActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
++
++    move-result-object v2
++
++    .line 96
++    iget-object p2, p2, Ldev/flexy/controlcenter/Page;->content:Landroid/widget/LinearLayout;
++
++    .line 98
++    iget-object v3, v1, Ldev/flexy/controlcenter/Haptics$Text;->intro:Ljava/lang/String;
++
++    const/4 v4, 0x0
++
++    invoke-virtual {p1, p2, v4, v3}, Ldev/flexy/controlcenter/Rows;->section(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)Ldev/flexy/controlcenter/Rows$Section;
++
++    move-result-object v3
++
++    .line 99
++    iget-object v6, v3, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
++
++    iget-object v7, v1, Ldev/flexy/controlcenter/Haptics$Text;->vibration:Ljava/lang/String;
++
++    const-string v3, "haptic_on"
++
++    const/4 v11, 0x1
++
++    invoke-interface {v2, v3, v11}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v3
++
++    if-eqz v3, :cond_31
++
++    move v9, v11
++
++    goto :goto_32
++
++    :cond_31
++    move v9, v0
++
++    :goto_32
++    new-instance v10, Ldev/flexy/controlcenter/Haptics$2;
++
++    invoke-direct {v10, p0, v2, v1}, Ldev/flexy/controlcenter/Haptics$2;-><init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;Ldev/flexy/controlcenter/Haptics$Text;)V
++
++    const/4 v8, 0x0
++
++    move-object v5, p1
++
++    invoke-virtual/range {v5 .. v10}, Ldev/flexy/controlcenter/Rows;->toggleRow(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;Ljava/lang/String;ZLdev/flexy/controlcenter/GlassToggle$Listener;)Ldev/flexy/controlcenter/Rows$Row;
++
++    .line 110
++    iget-object v3, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    iget-object v5, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelFooter:Ljava/lang/String;
++
++    invoke-virtual {p1, p2, v3, v5}, Ldev/flexy/controlcenter/Rows;->section(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)Ldev/flexy/controlcenter/Rows$Section;
++
++    move-result-object v3
++
++    .line 111
++    new-instance v5, Ldev/flexy/controlcenter/GlassSegmented;
++
++    iget-object v6, p1, Ldev/flexy/controlcenter/Rows;->ui:Ldev/flexy/controlcenter/Ui;
++
++    iget-object v7, v1, Ldev/flexy/controlcenter/Haptics$Text;->stylePage:Ljava/lang/String;
++
++    iget-object v8, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleClick:Ljava/lang/String;
++
++    iget-object v9, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleTick:Ljava/lang/String;
++
++    filled-new-array {v7, v8, v9}, [Ljava/lang/String;
++
++    move-result-object v7
++
++    .line 113
++    const-string v8, "haptic_style"
++
++    invoke-interface {v2, v8, v0}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v8
++
++    const/4 v9, 0x2
++
++    invoke-static {v8, v0, v9}, Ldev/flexy/controlcenter/Haptics;->clamp(III)I
++
++    move-result v8
++
++    invoke-direct {v5, v6, v7, v8}, Ldev/flexy/controlcenter/GlassSegmented;-><init>(Ldev/flexy/controlcenter/Ui;[Ljava/lang/String;I)V
++
++    .line 114
++    iget-object v6, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    invoke-virtual {v5, v6}, Ldev/flexy/controlcenter/GlassSegmented;->setContentDescription(Ljava/lang/CharSequence;)V
++
++    .line 115
++    new-instance v6, Ldev/flexy/controlcenter/Haptics$3;
++
++    invoke-direct {v6, p0, v2}, Ldev/flexy/controlcenter/Haptics$3;-><init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++
++    invoke-virtual {v5, v6}, Ldev/flexy/controlcenter/GlassSegmented;->setListener(Ldev/flexy/controlcenter/GlassSegmented$Listener;)V
++
++    .line 122
++    iget-object v6, v3, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
++
++    invoke-virtual {p1, v6, v5}, Ldev/flexy/controlcenter/Rows;->cell(Ldev/flexy/controlcenter/Rows$Card;Landroid/view/View;)Landroid/widget/LinearLayout;
++
++    .line 123
++    new-instance v5, Ldev/flexy/controlcenter/GlassSlider;
++
++    iget-object v6, p1, Ldev/flexy/controlcenter/Rows;->ui:Ldev/flexy/controlcenter/Ui;
++
++    .line 124
++    const-string v7, "haptic_strength"
++
++    const/16 v8, 0x64
++
++    invoke-interface {v2, v7, v8}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v9
++
++    const/16 v10, 0xa
++
++    const/16 v12, 0xc8
++
++    invoke-static {v9, v10, v12}, Ldev/flexy/controlcenter/Haptics;->clamp(III)I
++
++    move-result v9
++
++    invoke-direct {v5, v6, v10, v12, v9}, Ldev/flexy/controlcenter/GlassSlider;-><init>(Ldev/flexy/controlcenter/Ui;III)V
++
++    .line 125
++    iget-object v3, v3, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
++
++    iget-object v6, v1, Ldev/flexy/controlcenter/Haptics$Text;->strength:Ljava/lang/String;
++
++    invoke-virtual {p1, v3, v6, v5}, Ldev/flexy/controlcenter/Rows;->sliderCell(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;Ldev/flexy/controlcenter/GlassSlider;)Ldev/flexy/controlcenter/Rows$SliderCell;
++
++    move-result-object v3
++
++    .line 126
++    if-eqz v3, :cond_a4
++
++    iget-object v6, v3, Ldev/flexy/controlcenter/Rows$SliderCell;->value:Landroid/widget/TextView;
++
++    if-eqz v6, :cond_a4
++
++    .line 127
++    iget-object v6, v3, Ldev/flexy/controlcenter/Rows$SliderCell;->value:Landroid/widget/TextView;
++
++    invoke-interface {v2, v7, v8}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v7
++
++    invoke-static {v7}, Ldev/flexy/controlcenter/Haptics;->percent(I)Ljava/lang/String;
++
++    move-result-object v7
++
++    invoke-virtual {v6, v7}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    .line 129
++    :cond_a4
++    new-instance v6, Ldev/flexy/controlcenter/Haptics$4;
++
++    invoke-direct {v6, v3, p0, v2}, Ldev/flexy/controlcenter/Haptics$4;-><init>(Ldev/flexy/controlcenter/Rows$SliderCell;Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++
++    invoke-virtual {v5, v6}, Ldev/flexy/controlcenter/GlassSlider;->setListener(Ldev/flexy/controlcenter/GlassSlider$Listener;)V
++
++    .line 140
++    iget-object v3, v1, Ldev/flexy/controlcenter/Haptics$Text;->touchFooter:Ljava/lang/String;
++
++    invoke-virtual {p1, p2, v4, v3}, Ldev/flexy/controlcenter/Rows;->section(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)Ldev/flexy/controlcenter/Rows$Section;
++
++    move-result-object v3
++
++    .line 141
++    iget-object v6, v3, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
++
++    iget-object v7, v1, Ldev/flexy/controlcenter/Haptics$Text;->touch:Ljava/lang/String;
++
++    const-string v3, "haptic_touch"
++
++    invoke-interface {v2, v3, v11}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v3
++
++    if-eqz v3, :cond_c0
++
++    move v9, v11
++
++    goto :goto_c1
++
++    :cond_c0
++    move v9, v0
++
++    :goto_c1
++    new-instance v10, Ldev/flexy/controlcenter/Haptics$5;
++
++    invoke-direct {v10, p0, v2}, Ldev/flexy/controlcenter/Haptics$5;-><init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++
++    const/4 v8, 0x0
++
++    move-object v5, p1
++
++    invoke-virtual/range {v5 .. v10}, Ldev/flexy/controlcenter/Rows;->toggleRow(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;Ljava/lang/String;ZLdev/flexy/controlcenter/GlassToggle$Listener;)Ldev/flexy/controlcenter/Rows$Row;
++
++    .line 149
++    iget-object v3, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryFooter:Ljava/lang/String;
++
++    invoke-virtual {p1, p2, v4, v3}, Ldev/flexy/controlcenter/Rows;->section(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)Ldev/flexy/controlcenter/Rows$Section;
++
++    move-result-object p2
++
++    .line 150
++    iget-object p2, p2, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
++
++    iget-object v1, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryIt:Ljava/lang/String;
++
++    new-instance v3, Ldev/flexy/controlcenter/Haptics$6;
++
++    invoke-direct {v3, p0, v2}, Ldev/flexy/controlcenter/Haptics$6;-><init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
++
++    invoke-virtual {p1, p2, v1, v0, v3}, Ldev/flexy/controlcenter/Rows;->actionRow(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;ZLjava/lang/Runnable;)Ldev/flexy/controlcenter/Rows$Row;
++
++    .line 156
++    return v11
++
++    .line 93
++    :cond_de
++    :goto_de
++    return v0
++.end method
++
++.method private static clamp(III)I
++    .registers 3
++
++    .line 180
++    invoke-static {p2, p0}, Ljava/lang/Math;->min(II)I
++
++    move-result p0
++
++    invoke-static {p1, p0}, Ljava/lang/Math;->max(II)I
++
++    move-result p0
++
++    return p0
++.end method
++
++.method static mainRow(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Landroid/widget/LinearLayout;)V
++    .registers 13
++
++    .line 79
++    invoke-static {p1}, Ldev/flexy/controlcenter/Haptics;->text(Ldev/flexy/controlcenter/Rows;)Ldev/flexy/controlcenter/Haptics$Text;
++
++    move-result-object v0
++
++    .line 80
++    const-string v1, "controlcenter"
++
++    const/4 v2, 0x0
++
++    invoke-virtual {p0, v1, v2}, Ldev/flexy/controlcenter/SettingsActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
++
++    move-result-object v1
++
++    .line 81
++    const/4 v2, 0x0
++
++    invoke-virtual {p1, p2, v2, v2}, Ldev/flexy/controlcenter/Rows;->section(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)Ldev/flexy/controlcenter/Rows$Section;
++
++    move-result-object p2
++
++    .line 82
++    iget-object v4, p2, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
++
++    iget-object v7, v0, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    .line 83
++    const-string p2, "haptic_on"
++
++    const/4 v3, 0x1
++
++    invoke-interface {v1, p2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result p2
++
++    if-eqz p2, :cond_20
++
++    iget-object p2, v0, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    goto :goto_22
++
++    :cond_20
++    iget-object p2, v0, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    :goto_22
++    move-object v8, p2
++
++    new-instance v9, Ldev/flexy/controlcenter/Haptics$1;
++
++    invoke-direct {v9, p0}, Ldev/flexy/controlcenter/Haptics$1;-><init>(Ldev/flexy/controlcenter/SettingsActivity;)V
++
++    .line 82
++    const v5, -0xd2ab
++
++    const-string v6, "speaker"
++
++    move-object v3, p1
++
++    invoke-virtual/range {v3 .. v9}, Ldev/flexy/controlcenter/Rows;->navRow(Ldev/flexy/controlcenter/Rows$Card;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Runnable;)Ldev/flexy/controlcenter/Rows$Row;
++
++    move-result-object p0
++
++    .line 89
++    new-instance p1, Ljava/lang/ref/WeakReference;
++
++    if-eqz p0, :cond_38
++
++    iget-object v2, p0, Ldev/flexy/controlcenter/Rows$Row;->value:Landroid/widget/TextView;
++
++    :cond_38
++    invoke-direct {p1, v2}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
++
++    sput-object p1, Ldev/flexy/controlcenter/Haptics;->mainValue:Ljava/lang/ref/WeakReference;
++
++    .line 90
++    return-void
++.end method
++
++.method private static percent(I)Ljava/lang/String;
++    .registers 3
++
++    .line 184
++    invoke-static {}, Ljava/util/Locale;->getDefault()Ljava/util/Locale;
++
++    move-result-object v0
++
++    invoke-static {p0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object p0
++
++    filled-new-array {p0}, [Ljava/lang/Object;
++
++    move-result-object p0
++
++    const-string v1, "%d %%"
++
++    invoke-static {v0, v1, p0}, Ljava/lang/String;->format(Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
++
++    move-result-object p0
++
++    return-object p0
++.end method
++
++.method static query(Landroid/content/Context;Landroid/net/Uri;)Landroid/database/Cursor;
++    .registers 10
++
++    .line 52
++    if-eqz p1, :cond_5b
++
++    const-string v0, "/haptic"
++
++    invoke-virtual {p1}, Landroid/net/Uri;->getPath()Ljava/lang/String;
++
++    move-result-object p1
++
++    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p1
++
++    if-nez p1, :cond_f
++
++    goto :goto_5b
++
++    .line 53
++    :cond_f
++    new-instance p1, Landroid/database/MatrixCursor;
++
++    const-string v0, "haptic_on"
++
++    const-string v1, "haptic_style"
++
++    const-string v2, "haptic_strength"
++
++    const-string v3, "haptic_touch"
++
++    filled-new-array {v0, v1, v2, v3}, [Ljava/lang/String;
++
++    move-result-object v4
++
++    invoke-direct {p1, v4}, Landroid/database/MatrixCursor;-><init>([Ljava/lang/String;)V
++
++    .line 54
++    nop
++
++    .line 55
++    nop
++
++    .line 56
++    nop
++
++    .line 57
++    nop
++
++    .line 59
++    const/16 v4, 0x64
++
++    const/4 v5, 0x0
++
++    const/4 v6, 0x1
++
++    :try_start_28
++    const-string v7, "controlcenter"
++
++    invoke-virtual {p0, v7, v5}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
++
++    move-result-object p0
++
++    .line 60
++    invoke-interface {p0, v0, v6}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v0
++    :try_end_32
++    .catchall {:try_start_28 .. :try_end_32} :catchall_41
++
++    .line 61
++    :try_start_32
++    invoke-interface {p0, v1, v5}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v5
++
++    .line 62
++    invoke-interface {p0, v2, v4}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v4
++
++    .line 63
++    invoke-interface {p0, v3, v6}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v6
++    :try_end_3e
++    .catchall {:try_start_32 .. :try_end_3e} :catchall_3f
++
++    .line 66
++    goto :goto_43
++
++    .line 64
++    :catchall_3f
++    move-exception p0
++
++    goto :goto_43
++
++    :catchall_41
++    move-exception p0
++
++    move v0, v6
++
++    .line 67
++    :goto_43
++    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object p0
++
++    invoke-static {v5}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object v0
++
++    invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object v1
++
++    invoke-static {v6}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object v2
++
++    filled-new-array {p0, v0, v1, v2}, [Ljava/lang/Object;
++
++    move-result-object p0
++
++    invoke-virtual {p1, p0}, Landroid/database/MatrixCursor;->addRow([Ljava/lang/Object;)V
++
++    .line 68
++    return-object p1
++
++    .line 52
++    :cond_5b
++    :goto_5b
++    const/4 p0, 0x0
++
++    return-object p0
++.end method
++
++.method private static save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
++    .registers 4
++
++    .line 160
++    invoke-interface {p1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
++
++    move-result-object p1
++
++    invoke-interface {p1, p2, p3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
++
++    move-result-object p1
++
++    invoke-interface {p1}, Landroid/content/SharedPreferences$Editor;->commit()Z
++
++    .line 162
++    :try_start_b
++    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object p0
++
++    sget-object p1, Ldev/flexy/controlcenter/Haptics;->SETTINGS:Landroid/net/Uri;
++
++    const/4 p2, 0x0
++
++    invoke-virtual {p0, p1, p2}, Landroid/content/ContentResolver;->notifyChange(Landroid/net/Uri;Landroid/database/ContentObserver;)V
++    :try_end_15
++    .catchall {:try_start_b .. :try_end_15} :catchall_16
++
++    .line 165
++    goto :goto_17
++
++    .line 163
++    :catchall_16
++    move-exception p0
++
++    .line 166
++    :goto_17
++    return-void
++.end method
++
++.method private static text(Ldev/flexy/controlcenter/Rows;)Ldev/flexy/controlcenter/Haptics$Text;
++    .registers 4
++
++    .line 195
++    nop
++
++    .line 197
++    const/4 v0, 0x0
++
++    :try_start_2
++    iget-object p0, p0, Ldev/flexy/controlcenter/Rows;->ui:Ldev/flexy/controlcenter/Ui;
++
++    iget-object p0, p0, Ldev/flexy/controlcenter/Ui;->context:Landroid/content/Context;
++
++    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++
++    move-result-object p0
++
++    invoke-virtual {p0}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
++
++    move-result-object p0
++
++    invoke-virtual {p0}, Landroid/content/res/Configuration;->getLocales()Landroid/os/LocaleList;
++
++    move-result-object p0
++
++    invoke-virtual {p0, v0}, Landroid/os/LocaleList;->get(I)Ljava/util/Locale;
++
++    move-result-object p0
++
++    .line 198
++    invoke-virtual {p0}, Ljava/util/Locale;->getLanguage()Ljava/lang/String;
++
++    move-result-object p0
++    :try_end_1a
++    .catchall {:try_start_2 .. :try_end_1a} :catchall_1b
++
++    .line 201
++    goto :goto_1e
++
++    .line 199
++    :catchall_1b
++    move-exception p0
++
++    const-string p0, "en"
++
++    .line 202
++    :goto_1e
++    new-instance v1, Ldev/flexy/controlcenter/Haptics$Text;
++
++    const/4 v2, 0x0
++
++    invoke-direct {v1, v2}, Ldev/flexy/controlcenter/Haptics$Text;-><init>(Ldev/flexy/controlcenter/Haptics$1;)V
++
++    .line 203
++    invoke-virtual {p0}, Ljava/lang/String;->hashCode()I
++
++    move-result v2
++
++    sparse-switch v2, :sswitch_data_1dc
++
++    :cond_2b
++    goto :goto_67
++
++    :sswitch_2c
++    const-string v2, "ru"
++
++    invoke-virtual {p0, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_2b
++
++    goto :goto_68
++
++    :sswitch_35
++    const-string v0, "pt"
++
++    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_2b
++
++    const/4 v0, 0x2
++
++    goto :goto_68
++
++    :sswitch_3f
++    const-string v0, "in"
++
++    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_2b
++
++    const/4 v0, 0x3
++
++    goto :goto_68
++
++    :sswitch_49
++    const-string v0, "id"
++
++    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_2b
++
++    const/4 v0, 0x4
++
++    goto :goto_68
++
++    :sswitch_53
++    const-string v0, "es"
++
++    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_2b
++
++    const/4 v0, 0x1
++
++    goto :goto_68
++
++    :sswitch_5d
++    const-string v0, "ar"
++
++    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_2b
++
++    const/4 v0, 0x5
++
++    goto :goto_68
++
++    :goto_67
++    const/4 v0, -0x1
++
++    :goto_68
++    const-string p0, "P\u00e1gina"
++
++    packed-switch v0, :pswitch_data_1f6
++
++    .line 301
++    const-string p0, "Vibration"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    .line 302
++    const-string p0, "On"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    .line 303
++    const-string p0, "Off"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    .line 304
++    const-string p0, "Vibrate When Paging"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->vibration:Ljava/lang/String;
++
++    .line 305
++    const-string p0, "A light touch each time the column on the right picks another page."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->intro:Ljava/lang/String;
++
++    .line 306
++    const-string p0, "Feel"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    .line 307
++    const-string p0, "Page: a soft swell, like turning a book\'s page. Click: one short tap. Tick: the lightest."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelFooter:Ljava/lang/String;
++
++    .line 309
++    const-string p0, "Page"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->stylePage:Ljava/lang/String;
++
++    .line 310
++    const-string p0, "Click"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleClick:Ljava/lang/String;
++
++    .line 311
++    const-string p0, "Tick"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleTick:Ljava/lang/String;
++
++    .line 312
++    const-string p0, "Strength"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->strength:Ljava/lang/String;
++
++    .line 313
++    const-string p0, "On Touching the Column"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touch:Ljava/lang/String;
++
++    .line 314
++    const-string p0, "At once as the finger lands on the column, on the page already shown as well (the heart as the panel opens)."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touchFooter:Ljava/lang/String;
++
++    .line 316
++    const-string p0, "Try"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryIt:Ljava/lang/String;
++
++    .line 317
++    const-string p0, "One UI\'s vibration intensity also scales it."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryFooter:Ljava/lang/String;
++
++    goto/16 :goto_1da
++
++    .line 282
++    :pswitch_ab
++    const-string p0, "\u0627\u0644\u0627\u0647\u062a\u0632\u0627\u0632"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    .line 283
++    const-string p0, "\u062a\u0634\u063a\u064a\u0644"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    .line 284
++    const-string p0, "\u0625\u064a\u0642\u0627\u0641"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    .line 285
++    const-string p0, "\u0627\u0644\u0627\u0647\u062a\u0632\u0627\u0632 \u0639\u0646\u062f \u062a\u0642\u0644\u064a\u0628 \u0627\u0644\u0635\u0641\u062d\u0627\u062a"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->vibration:Ljava/lang/String;
++
++    .line 286
++    const-string p0, "\u0644\u0645\u0633\u0629 \u0627\u0647\u062a\u0632\u0627\u0632 \u0643\u0644\u0645\u0627 \u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0639\u0645\u0648\u062f \u0639\u0644\u0649 \u0627\u0644\u064a\u0645\u064a\u0646 \u0635\u0641\u062d\u0629 \u0623\u062e\u0631\u0649."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->intro:Ljava/lang/String;
++
++    .line 287
++    const-string p0, "\u0627\u0644\u0627\u0633\u062a\u062c\u0627\u0628\u0629"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    .line 288
++    const-string p0, "\u0635\u0641\u062d\u0629: \u0645\u0648\u062c\u0629 \u0646\u0627\u0639\u0645\u0629 \u0645\u062b\u0644 \u062a\u0642\u0644\u064a\u0628 \u0635\u0641\u062d\u0629 \u0643\u062a\u0627\u0628. \u0646\u0642\u0631\u0629: \u0644\u0645\u0633\u0629 \u0642\u0635\u064a\u0631\u0629. \u062a\u0643\u0629: \u0627\u0644\u0623\u062e\u0641."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelFooter:Ljava/lang/String;
++
++    .line 290
++    const-string p0, "\u0635\u0641\u062d\u0629"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->stylePage:Ljava/lang/String;
++
++    .line 291
++    const-string p0, "\u0646\u0642\u0631\u0629"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleClick:Ljava/lang/String;
++
++    .line 292
++    const-string p0, "\u062a\u0643\u0629"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleTick:Ljava/lang/String;
++
++    .line 293
++    const-string p0, "\u0627\u0644\u0642\u0648\u0629"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->strength:Ljava/lang/String;
++
++    .line 294
++    const-string p0, "\u0639\u0646\u062f \u0644\u0645\u0633 \u0627\u0644\u0639\u0645\u0648\u062f"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touch:Ljava/lang/String;
++
++    .line 295
++    const-string p0, "\u064a\u0633\u062a\u062c\u064a\u0628 \u0628\u0645\u062c\u0631\u062f \u0623\u0646 \u064a\u0644\u0645\u0633 \u0627\u0644\u0625\u0635\u0628\u0639 \u0627\u0644\u0639\u0645\u0648\u062f\u060c \u062d\u062a\u0649 \u0641\u064a \u0627\u0644\u0635\u0641\u062d\u0629 \u0627\u0644\u062d\u0627\u0644\u064a\u0629 (\u0627\u0644\u0642\u0644\u0628 \u0639\u0646\u062f \u0641\u062a\u062d \u0627\u0644\u0644\u0648\u062d\u0629)."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touchFooter:Ljava/lang/String;
++
++    .line 297
++    const-string p0, "\u062a\u062c\u0631\u0628\u0629"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryIt:Ljava/lang/String;
++
++    .line 298
++    const-string p0, "\u0642\u0648\u0629 \u0627\u0644\u0627\u0647\u062a\u0632\u0627\u0632 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a One UI \u062a\u0624\u062b\u0631 \u0623\u064a\u0636\u064b\u0627."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryFooter:Ljava/lang/String;
++
++    .line 299
++    goto/16 :goto_1da
++
++    .line 263
++    :pswitch_e9
++    const-string p0, "Getaran"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    .line 264
++    const-string p0, "Aktif"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    .line 265
++    const-string p0, "Nonaktif"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    .line 266
++    const-string p0, "Getar saat ganti halaman"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->vibration:Ljava/lang/String;
++
++    .line 267
++    const-string p0, "Sentuhan getar setiap kali kolom di kanan memilih halaman lain."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->intro:Ljava/lang/String;
++
++    .line 268
++    const-string p0, "Respons"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    .line 269
++    const-string p0, "Halaman: gelombang lembut, seperti membalik halaman buku. Klik: satu ketukan pendek. Tik: yang paling ringan."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelFooter:Ljava/lang/String;
++
++    .line 271
++    const-string p0, "Halaman"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->stylePage:Ljava/lang/String;
++
++    .line 272
++    const-string p0, "Klik"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleClick:Ljava/lang/String;
++
++    .line 273
++    const-string p0, "Tik"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleTick:Ljava/lang/String;
++
++    .line 274
++    const-string p0, "Kekuatan"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->strength:Ljava/lang/String;
++
++    .line 275
++    const-string p0, "Saat menyentuh kolom"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touch:Ljava/lang/String;
++
++    .line 276
++    const-string p0, "Merespons begitu jari menyentuh kolom, juga di halaman yang sedang tampil (hati saat panel dibuka)."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touchFooter:Ljava/lang/String;
++
++    .line 278
++    const-string p0, "Coba"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryIt:Ljava/lang/String;
++
++    .line 279
++    const-string p0, "Kekuatan getar di pengaturan One UI juga berpengaruh."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryFooter:Ljava/lang/String;
++
++    .line 280
++    goto/16 :goto_1da
++
++    .line 243
++    :pswitch_127
++    const-string v0, "Vibra\u00e7\u00e3o"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    .line 244
++    const-string v0, "Sim"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    .line 245
++    const-string v0, "N\u00e3o"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    .line 246
++    const-string v0, "Vibrar ao trocar de p\u00e1gina"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->vibration:Ljava/lang/String;
++
++    .line 247
++    const-string v0, "Um toque cada vez que a coluna \u00e0 direita escolhe outra p\u00e1gina."
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->intro:Ljava/lang/String;
++
++    .line 248
++    const-string v0, "Resposta"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    .line 249
++    const-string v0, "P\u00e1gina: uma onda suave, como virar a folha de um livro. Clique: um toque curto. Tique: o mais leve."
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelFooter:Ljava/lang/String;
++
++    .line 251
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->stylePage:Ljava/lang/String;
++
++    .line 252
++    const-string p0, "Clique"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleClick:Ljava/lang/String;
++
++    .line 253
++    const-string p0, "Tique"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleTick:Ljava/lang/String;
++
++    .line 254
++    const-string p0, "Intensidade"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->strength:Ljava/lang/String;
++
++    .line 255
++    const-string p0, "Ao tocar a coluna"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touch:Ljava/lang/String;
++
++    .line 256
++    const-string p0, "Responde assim que o dedo toca a coluna, tamb\u00e9m na p\u00e1gina atual (o cora\u00e7\u00e3o ao abrir o painel)."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touchFooter:Ljava/lang/String;
++
++    .line 258
++    const-string p0, "Testar"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryIt:Ljava/lang/String;
++
++    .line 259
++    const-string p0, "A intensidade de vibra\u00e7\u00e3o do One UI tamb\u00e9m influi."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryFooter:Ljava/lang/String;
++
++    .line 260
++    goto :goto_1da
++
++    .line 224
++    :pswitch_162
++    const-string v0, "Vibraci\u00f3n"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    .line 225
++    const-string v0, "S\u00ed"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    .line 226
++    const-string v0, "No"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    .line 227
++    const-string v0, "Vibrar al pasar p\u00e1ginas"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->vibration:Ljava/lang/String;
++
++    .line 228
++    const-string v0, "Un toque cada vez que la columna de la derecha elige otra p\u00e1gina."
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->intro:Ljava/lang/String;
++
++    .line 229
++    const-string v0, "Respuesta"
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    .line 230
++    const-string v0, "P\u00e1gina: una ola suave, como pasar la hoja de un libro. Clic: un toque corto. Tic: el m\u00e1s ligero."
++
++    iput-object v0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelFooter:Ljava/lang/String;
++
++    .line 232
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->stylePage:Ljava/lang/String;
++
++    .line 233
++    const-string p0, "Clic"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleClick:Ljava/lang/String;
++
++    .line 234
++    const-string p0, "Tic"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleTick:Ljava/lang/String;
++
++    .line 235
++    const-string p0, "Intensidad"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->strength:Ljava/lang/String;
++
++    .line 236
++    const-string p0, "Al tocar la columna"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touch:Ljava/lang/String;
++
++    .line 237
++    const-string p0, "Responde en cuanto el dedo toca la columna, tambi\u00e9n en la p\u00e1gina actual (el coraz\u00f3n al abrir el panel)."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touchFooter:Ljava/lang/String;
++
++    .line 239
++    const-string p0, "Probar"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryIt:Ljava/lang/String;
++
++    .line 240
++    const-string p0, "La intensidad de vibraci\u00f3n de One UI tambi\u00e9n influye."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryFooter:Ljava/lang/String;
++
++    .line 241
++    goto :goto_1da
++
++    .line 205
++    :pswitch_19d
++    const-string p0, "\u0412\u0438\u0431\u0440\u0430\u0446\u0438\u044f"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    .line 206
++    const-string p0, "\u0412\u043a\u043b."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
++
++    .line 207
++    const-string p0, "\u0412\u044b\u043a\u043b."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
++
++    .line 208
++    const-string p0, "\u0412\u0438\u0431\u0440\u0430\u0446\u0438\u044f \u043f\u0440\u0438 \u043f\u0435\u0440\u0435\u043b\u0438\u0441\u0442\u044b\u0432\u0430\u043d\u0438\u0438"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->vibration:Ljava/lang/String;
++
++    .line 209
++    const-string p0, "\u041e\u0442\u043a\u043b\u0438\u043a, \u043a\u043e\u0433\u0434\u0430 \u043a\u043e\u043b\u043e\u043d\u043a\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446 \u0441\u043f\u0440\u0430\u0432\u0430 \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u0434\u0440\u0443\u0433\u0443\u044e \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0443."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->intro:Ljava/lang/String;
++
++    .line 210
++    const-string p0, "\u041e\u0442\u043a\u043b\u0438\u043a"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelHeader:Ljava/lang/String;
++
++    .line 211
++    const-string p0, "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u2014 \u043c\u044f\u0433\u043a\u0430\u044f \u0432\u043e\u043b\u043d\u0430, \u043a\u0430\u043a \u043f\u0435\u0440\u0435\u043b\u0438\u0441\u0442\u044b\u0432\u0430\u043d\u0438\u0435 \u043a\u043d\u0438\u0433\u0438. \u0429\u0435\u043b\u0447\u043e\u043a \u2014 \u043a\u043e\u0440\u043e\u0442\u043a\u0438\u0439 \u0442\u043e\u043b\u0447\u043e\u043a. \u0422\u0438\u043a \u2014 \u0441\u0430\u043c\u044b\u0439 \u043b\u0451\u0433\u043a\u0438\u0439."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->feelFooter:Ljava/lang/String;
++
++    .line 213
++    const-string p0, "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->stylePage:Ljava/lang/String;
++
++    .line 214
++    const-string p0, "\u0429\u0435\u043b\u0447\u043e\u043a"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleClick:Ljava/lang/String;
++
++    .line 215
++    const-string p0, "\u0422\u0438\u043a"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->styleTick:Ljava/lang/String;
++
++    .line 216
++    const-string p0, "\u0421\u0438\u043b\u0430"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->strength:Ljava/lang/String;
++
++    .line 217
++    const-string p0, "\u041f\u0440\u0438 \u043a\u0430\u0441\u0430\u043d\u0438\u0438 \u043a\u043e\u043b\u043e\u043d\u043a\u0438"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touch:Ljava/lang/String;
++
++    .line 218
++    const-string p0, "\u041e\u0442\u043a\u043b\u0438\u043a \u0441\u0440\u0430\u0437\u0443, \u043a\u0430\u043a \u043f\u0430\u043b\u0435\u0446 \u043a\u0430\u0441\u0430\u0435\u0442\u0441\u044f \u043a\u043e\u043b\u043e\u043d\u043a\u0438, \u0434\u0430\u0436\u0435 \u043d\u0430 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 (\u043d\u0430 \u0441\u0435\u0440\u0434\u0435\u0447\u043a\u0435 \u043f\u043e\u0441\u043b\u0435 \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u044f \u043f\u0430\u043d\u0435\u043b\u0438)."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->touchFooter:Ljava/lang/String;
++
++    .line 220
++    const-string p0, "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c"
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryIt:Ljava/lang/String;
++
++    .line 221
++    const-string p0, "\u0421\u0438\u043b\u0430 \u0432\u0438\u0431\u0440\u0430\u0446\u0438\u0438 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 One UI \u0442\u043e\u0436\u0435 \u0432\u043b\u0438\u044f\u0435\u0442 \u043d\u0430 \u043e\u0442\u043a\u043b\u0438\u043a."
++
++    iput-object p0, v1, Ldev/flexy/controlcenter/Haptics$Text;->tryFooter:Ljava/lang/String;
++
++    .line 222
++    nop
++
++    .line 320
++    :goto_1da
++    return-object v1
++
++    nop
++
++    :sswitch_data_1dc
++    .sparse-switch
++        0xc31 -> :sswitch_5d
++        0xcae -> :sswitch_53
++        0xd1b -> :sswitch_49
++        0xd25 -> :sswitch_3f
++        0xe04 -> :sswitch_35
++        0xe43 -> :sswitch_2c
++    .end sparse-switch
++
++    :pswitch_data_1f6
++    .packed-switch 0x0
++        :pswitch_19d
++        :pswitch_162
++        :pswitch_127
++        :pswitch_e9
++        :pswitch_e9
++        :pswitch_ab
++    .end packed-switch
++.end method
++
++.method static title(Ldev/flexy/controlcenter/Rows;Ljava/lang/String;)Ljava/lang/String;
++    .registers 3
++
++    .line 74
++    const-string v0, "haptics"
++
++    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_f
++
++    invoke-static {p0}, Ldev/flexy/controlcenter/Haptics;->text(Ldev/flexy/controlcenter/Rows;)Ldev/flexy/controlcenter/Haptics$Text;
++
++    move-result-object p0
++
++    iget-object p0, p0, Ldev/flexy/controlcenter/Haptics$Text;->title:Ljava/lang/String;
++
++    goto :goto_10
++
++    :cond_f
++    const/4 p0, 0x0
++
++    :goto_10
++    return-object p0
++.end method
++
++.method private static tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
++    .registers 6
++
++    .line 171
++    :try_start_0
++    new-instance v0, Landroid/content/Intent;
++
++    const-string v1, "dev.flexy.controlcenter.HAPTIC_TRY"
++
++    invoke-direct {v0, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
++
++    const-string v1, "com.android.systemui"
++
++    invoke-virtual {v0, v1}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
++
++    move-result-object v0
++
++    const-string v1, "style"
++
++    const-string v2, "haptic_style"
++
++    .line 172
++    const/4 v3, 0x0
++
++    invoke-interface {p1, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v2
++
++    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;I)Landroid/content/Intent;
++
++    move-result-object v0
++
++    const-string v1, "strength"
++
++    const-string v2, "haptic_strength"
++
++    .line 173
++    const/16 v3, 0x64
++
++    invoke-interface {p1, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result p1
++
++    invoke-virtual {v0, v1, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;I)Landroid/content/Intent;
++
++    move-result-object p1
++
++    .line 171
++    invoke-virtual {p0, p1}, Landroid/content/Context;->sendBroadcast(Landroid/content/Intent;)V
++    :try_end_2b
++    .catchall {:try_start_0 .. :try_end_2b} :catchall_2c
++
++    .line 176
++    goto :goto_2d
++
++    .line 174
++    :catchall_2c
++    move-exception p0
++
++    .line 177
++    :goto_2d
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/PageTick$1.smali b/dev/flexy/controlcenter/PageTick$1.smali
+--- a/dev/flexy/controlcenter/PageTick$1.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/PageTick$1.smali	2026-11-30 06:41:34.288350376 +0000
+@@ -0,0 +1,38 @@
++.class Ldev/flexy/controlcenter/PageTick$1;
++.super Landroid/database/ContentObserver;
++.source "PageTick.java"
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/PageTick;->attach(Landroid/view/View;)V
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# direct methods
++.method constructor <init>(Landroid/os/Handler;)V
++    .registers 2
++
++    .line 77
++    invoke-direct {p0, p1}, Landroid/database/ContentObserver;-><init>(Landroid/os/Handler;)V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public onChange(Z)V
++    .registers 2
++
++    .line 80
++    # invokes: Ldev/flexy/controlcenter/PageTick;->load()V
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$000()V
++
++    .line 81
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/PageTick$2.smali b/dev/flexy/controlcenter/PageTick$2.smali
+--- a/dev/flexy/controlcenter/PageTick$2.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/PageTick$2.smali	2026-11-30 06:41:34.288372283 +0000
+@@ -0,0 +1,68 @@
++.class Ldev/flexy/controlcenter/PageTick$2;
++.super Landroid/content/BroadcastReceiver;
++.source "PageTick.java"
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/PageTick;->attach(Landroid/view/View;)V
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# direct methods
++.method constructor <init>()V
++    .registers 1
++
++    .line 83
++    invoke-direct {p0}, Landroid/content/BroadcastReceiver;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public onReceive(Landroid/content/Context;Landroid/content/Intent;)V
++    .registers 5
++
++    .line 86
++    const-string p1, "style"
++
++    # getter for: Ldev/flexy/controlcenter/PageTick;->style:I
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$100()I
++
++    move-result v0
++
++    invoke-virtual {p2, p1, v0}, Landroid/content/Intent;->getIntExtra(Ljava/lang/String;I)I
++
++    move-result p1
++
++    .line 87
++    # getter for: Ldev/flexy/controlcenter/PageTick;->strength:I
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$200()I
++
++    move-result v0
++
++    const-string v1, "strength"
++
++    invoke-virtual {p2, v1, v0}, Landroid/content/Intent;->getIntExtra(Ljava/lang/String;I)I
++
++    move-result p2
++
++    .line 86
++    invoke-static {p1, p2}, Ldev/flexy/controlcenter/PageTick;->make(II)Landroid/os/VibrationEffect;
++
++    move-result-object p1
++
++    const/4 p2, 0x0
++
++    # invokes: Ldev/flexy/controlcenter/PageTick;->play(Landroid/os/VibrationEffect;Landroid/view/View;)V
++    invoke-static {p1, p2}, Ldev/flexy/controlcenter/PageTick;->access$300(Landroid/os/VibrationEffect;Landroid/view/View;)V
++
++    .line 88
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/PageTick$3$1.smali b/dev/flexy/controlcenter/PageTick$3$1.smali
+--- a/dev/flexy/controlcenter/PageTick$3$1.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/PageTick$3$1.smali	2026-11-30 06:41:34.288392348 +0000
+@@ -0,0 +1,231 @@
++.class Ldev/flexy/controlcenter/PageTick$3$1;
++.super Ljava/lang/Object;
++.source "PageTick.java"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/PageTick$3;->run()V
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic this$0:Ldev/flexy/controlcenter/PageTick$3;
++
++.field final synthetic val$got:[I
++
++
++# direct methods
++.method constructor <init>(Ldev/flexy/controlcenter/PageTick$3;[I)V
++    .registers 3
++    .annotation system Ldalvik/annotation/MethodParameters;
++        accessFlags = {
++            0x8010,
++            0x1010
++        }
++        names = {
++            null,
++            null
++        }
++    .end annotation
++
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 202
++    iput-object p1, p0, Ldev/flexy/controlcenter/PageTick$3$1;->this$0:Ldev/flexy/controlcenter/PageTick$3;
++
++    iput-object p2, p0, Ldev/flexy/controlcenter/PageTick$3$1;->val$got:[I
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public run()V
++    .registers 5
++
++    .line 205
++    iget-object v0, p0, Ldev/flexy/controlcenter/PageTick$3$1;->val$got:[I
++
++    const/4 v1, 0x0
++
++    aget v0, v0, v1
++
++    const/4 v2, 0x1
++
++    if-eqz v0, :cond_a
++
++    move v0, v2
++
++    goto :goto_b
++
++    :cond_a
++    move v0, v1
++
++    :goto_b
++    # setter for: Ldev/flexy/controlcenter/PageTick;->on:Z
++    invoke-static {v0}, Ldev/flexy/controlcenter/PageTick;->access$502(Z)Z
++
++    .line 206
++    iget-object v0, p0, Ldev/flexy/controlcenter/PageTick$3$1;->val$got:[I
++
++    aget v0, v0, v2
++
++    # setter for: Ldev/flexy/controlcenter/PageTick;->style:I
++    invoke-static {v0}, Ldev/flexy/controlcenter/PageTick;->access$102(I)I
++
++    .line 207
++    iget-object v0, p0, Ldev/flexy/controlcenter/PageTick$3$1;->val$got:[I
++
++    const/4 v3, 0x2
++
++    aget v0, v0, v3
++
++    # setter for: Ldev/flexy/controlcenter/PageTick;->strength:I
++    invoke-static {v0}, Ldev/flexy/controlcenter/PageTick;->access$202(I)I
++
++    .line 208
++    iget-object v0, p0, Ldev/flexy/controlcenter/PageTick$3$1;->val$got:[I
++
++    const/4 v3, 0x3
++
++    aget v0, v0, v3
++
++    if-eqz v0, :cond_25
++
++    move v1, v2
++
++    :cond_25
++    # setter for: Ldev/flexy/controlcenter/PageTick;->touchToo:Z
++    invoke-static {v1}, Ldev/flexy/controlcenter/PageTick;->access$602(Z)Z
++
++    .line 209
++    # getter for: Ldev/flexy/controlcenter/PageTick;->style:I
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$100()I
++
++    move-result v0
++
++    # getter for: Ldev/flexy/controlcenter/PageTick;->strength:I
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$200()I
++
++    move-result v1
++
++    invoke-static {v0, v1}, Ldev/flexy/controlcenter/PageTick;->make(II)Landroid/os/VibrationEffect;
++
++    move-result-object v0
++
++    # setter for: Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
++    invoke-static {v0}, Ldev/flexy/controlcenter/PageTick;->access$702(Landroid/os/VibrationEffect;)Landroid/os/VibrationEffect;
++
++    .line 210
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v1, "page tick: "
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    # getter for: Ldev/flexy/controlcenter/PageTick;->on:Z
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$500()Z
++
++    move-result v1
++
++    const-string v2, "on"
++
++    const-string v3, "off"
++
++    if-eqz v1, :cond_4e
++
++    move-object v1, v2
++
++    goto :goto_4f
++
++    :cond_4e
++    move-object v1, v3
++
++    :goto_4f
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    const-string v1, ", feel "
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    # getter for: Ldev/flexy/controlcenter/PageTick;->style:I
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$100()I
++
++    move-result v1
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    const-string v1, ", "
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    .line 211
++    # getter for: Ldev/flexy/controlcenter/PageTick;->strength:I
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$200()I
++
++    move-result v1
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    const-string v1, " %, touch "
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    # getter for: Ldev/flexy/controlcenter/PageTick;->touchToo:Z
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$600()Z
++
++    move-result v1
++
++    if-eqz v1, :cond_7c
++
++    goto :goto_7d
++
++    :cond_7c
++    move-object v2, v3
++
++    :goto_7d
++    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    .line 210
++    invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
++
++    .line 212
++    return-void
++.end method
+diff -ruN a/dev/flexy/controlcenter/PageTick$3.smali b/dev/flexy/controlcenter/PageTick$3.smali
+--- a/dev/flexy/controlcenter/PageTick$3.smali	1970-01-01 00:00:00.000000000 +0000
++++ b/dev/flexy/controlcenter/PageTick$3.smali	2026-11-30 06:41:34.288414456 +0000
+@@ -0,0 +1,198 @@
++.class Ldev/flexy/controlcenter/PageTick$3;
++.super Ljava/lang/Object;
++.source "PageTick.java"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingMethod;
++    value = Ldev/flexy/controlcenter/PageTick;->load()V
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x0
++    name = null
++.end annotation
++
++
++# instance fields
++.field final synthetic val$c:Landroid/content/Context;
++
++
++# direct methods
++.method constructor <init>(Landroid/content/Context;)V
++    .registers 2
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "()V"
++        }
++    .end annotation
++
++    .line 189
++    iput-object p1, p0, Ldev/flexy/controlcenter/PageTick$3;->val$c:Landroid/content/Context;
++
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public run()V
++    .registers 9
++
++    .line 192
++    nop
++
++    .line 193
++    const/4 v0, 0x0
++
++    :try_start_2
++    iget-object v1, p0, Ldev/flexy/controlcenter/PageTick$3;->val$c:Landroid/content/Context;
++
++    invoke-virtual {v1}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
++
++    move-result-object v2
++
++    # getter for: Ldev/flexy/controlcenter/PageTick;->VALUES:Landroid/net/Uri;
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$400()Landroid/net/Uri;
++
++    move-result-object v3
++
++    const/4 v6, 0x0
++
++    const/4 v7, 0x0
++
++    const/4 v4, 0x0
++
++    const/4 v5, 0x0
++
++    invoke-virtual/range {v2 .. v7}, Landroid/content/ContentResolver;->query(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
++
++    move-result-object v1
++    :try_end_14
++    .catchall {:try_start_2 .. :try_end_14} :catchall_4e
++
++    .line 194
++    if-eqz v1, :cond_48
++
++    :try_start_16
++    invoke-interface {v1}, Landroid/database/Cursor;->moveToFirst()Z
++
++    move-result v2
++
++    if-eqz v2, :cond_48
++
++    invoke-interface {v1}, Landroid/database/Cursor;->getColumnCount()I
++
++    move-result v2
++
++    const/4 v3, 0x4
++
++    if-lt v2, v3, :cond_48
++
++    .line 195
++    const/4 v2, 0x0
++
++    invoke-interface {v1, v2}, Landroid/database/Cursor;->getInt(I)I
++
++    move-result v2
++
++    const/4 v3, 0x1
++
++    invoke-interface {v1, v3}, Landroid/database/Cursor;->getInt(I)I
++
++    move-result v3
++
++    const/4 v4, 0x2
++
++    invoke-interface {v1, v4}, Landroid/database/Cursor;->getInt(I)I
++
++    move-result v4
++
++    const/4 v5, 0x3
++
++    invoke-interface {v1, v5}, Landroid/database/Cursor;->getInt(I)I
++
++    move-result v5
++
++    filled-new-array {v2, v3, v4, v5}, [I
++
++    move-result-object v0
++    :try_end_3b
++    .catchall {:try_start_16 .. :try_end_3b} :catchall_3c
++
++    goto :goto_48
++
++    .line 193
++    :catchall_3c
++    move-exception v2
++
++    if-eqz v1, :cond_47
++
++    :try_start_3f
++    invoke-interface {v1}, Landroid/database/Cursor;->close()V
++    :try_end_42
++    .catchall {:try_start_3f .. :try_end_42} :catchall_43
++
++    goto :goto_47
++
++    :catchall_43
++    move-exception v1
++
++    :try_start_44
++    invoke-virtual {v2, v1}, Ljava/lang/Throwable;->addSuppressed(Ljava/lang/Throwable;)V
++
++    :cond_47
++    :goto_47
++    throw v2
++
++    .line 197
++    :cond_48
++    :goto_48
++    if-eqz v1, :cond_4d
++
++    invoke-interface {v1}, Landroid/database/Cursor;->close()V
++    :try_end_4d
++    .catchall {:try_start_44 .. :try_end_4d} :catchall_4e
++
++    .line 199
++    :cond_4d
++    goto :goto_54
++
++    .line 197
++    :catchall_4e
++    move-exception v1
++
++    .line 198
++    const-string v2, "page tick: settings not readable"
++
++    invoke-static {v2, v1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
++
++    .line 200
++    :goto_54
++    nop
++
++    .line 201
++    if-nez v0, :cond_58
++
++    return-void
++
++    .line 202
++    :cond_58
++    # getter for: Ldev/flexy/controlcenter/PageTick;->MAIN:Landroid/os/Handler;
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->access$800()Landroid/os/Handler;
++
++    move-result-object v1
++
++    new-instance v2, Ldev/flexy/controlcenter/PageTick$3$1;
++
++    invoke-direct {v2, p0, v0}, Ldev/flexy/controlcenter/PageTick$3$1;-><init>(Ldev/flexy/controlcenter/PageTick$3;[I)V
++
++    invoke-virtual {v1, v2}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
++
++    .line 214
++    return-void
++.end method
 diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/PageTick.smali
 --- a/dev/flexy/controlcenter/PageTick.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/PageTick.smali	2026-11-30 06:33:57.014016202 +0000
-@@ -0,0 +1,351 @@
++++ b/dev/flexy/controlcenter/PageTick.smali	2026-11-30 06:41:34.288437181 +0000
+@@ -0,0 +1,893 @@
 +.class final Ldev/flexy/controlcenter/PageTick;
 +.super Ljava/lang/Object;
 +.source "PageTick.java"
 +
 +
 +# static fields
++.field static final CLICK_AMPLITUDE:I = 0x78
++
++.field static final CLICK_MS:J = 0xcL
++
++.field private static final MAIN:Landroid/os/Handler;
++
 +.field private static final PHYSICAL:Landroid/os/VibrationAttributes;
 +
 +.field static final SAME_TOUCH_MS:J = 0x1eL
 +
++.field private static final SETTINGS:Landroid/net/Uri;
++
 +.field static final TAP_MS:J = 0x8L
++
++.field static final TICK_AMPLITUDE:I = 0x5a
++
++.field static final TICK_MS:J = 0x6L
 +
 +.field static final TURN_AMPLITUDE:[I
 +
 +.field static final TURN_MS:[J
++
++.field private static final VALUES:Landroid/net/Uri;
++
++.field private static amplitude:Z
++
++.field private static app:Landroid/content/Context;
 +
 +.field private static effect:Landroid/os/VibrationEffect;
 +
@@ -96,25 +2653,33 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +.field private static lastTurn:J
 +
-+.field private static prepared:Z
++.field private static on:Z
++
++.field private static strength:I
++
++.field private static style:I
++
++.field private static touchToo:Z
 +
 +.field private static vibrator:Landroid/os/Vibrator;
++
++.field private static vibratorChecked:Z
 +
 +
 +# direct methods
 +.method static constructor <clinit>()V
 +    .registers 5
 +
-+    .line 29
++    .line 37
 +    const/4 v0, 0x5
 +
 +    new-array v0, v0, [J
 +
-+    fill-array-data v0, :array_26
++    fill-array-data v0, :array_4c
 +
 +    sput-object v0, Ldev/flexy/controlcenter/PageTick;->TURN_MS:[J
 +
-+    .line 30
++    .line 38
 +    const/16 v0, 0x3c
 +
 +    const/16 v1, 0x19
@@ -131,10 +2696,31 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    sput-object v0, Ldev/flexy/controlcenter/PageTick;->TURN_AMPLITUDE:[I
 +
-+    .line 36
++    .line 47
++    const-string v0, "content://dev.flexy.controlcenter.settings"
++
++    invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
++
++    move-result-object v0
++
++    sput-object v0, Ldev/flexy/controlcenter/PageTick;->SETTINGS:Landroid/net/Uri;
++
++    .line 48
 +    nop
 +
-+    .line 37
++    .line 49
++    const-string v0, "content://dev.flexy.controlcenter.settings/haptic"
++
++    invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
++
++    move-result-object v0
++
++    sput-object v0, Ldev/flexy/controlcenter/PageTick;->VALUES:Landroid/net/Uri;
++
++    .line 51
++    nop
++
++    .line 52
 +    const/16 v0, 0x22
 +
 +    invoke-static {v0}, Landroid/os/VibrationAttributes;->createForUsage(I)Landroid/os/VibrationAttributes;
@@ -143,14 +2729,41 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    sput-object v0, Ldev/flexy/controlcenter/PageTick;->PHYSICAL:Landroid/os/VibrationAttributes;
 +
-+    .line 42
++    .line 53
++    new-instance v0, Landroid/os/Handler;
++
++    invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
++
++    move-result-object v1
++
++    invoke-direct {v0, v1}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
++
++    sput-object v0, Ldev/flexy/controlcenter/PageTick;->MAIN:Landroid/os/Handler;
++
++    .line 59
 +    const-wide/16 v0, -0x1e
 +
 +    sput-wide v0, Ldev/flexy/controlcenter/PageTick;->lastTurn:J
 +
++    .line 61
++    const/4 v0, 0x1
++
++    sput-boolean v0, Ldev/flexy/controlcenter/PageTick;->on:Z
++
++    .line 62
++    const/4 v1, 0x0
++
++    sput v1, Ldev/flexy/controlcenter/PageTick;->style:I
++
++    .line 63
++    sput v4, Ldev/flexy/controlcenter/PageTick;->strength:I
++
++    .line 64
++    sput-boolean v0, Ldev/flexy/controlcenter/PageTick;->touchToo:Z
++
 +    return-void
 +
-+    :array_26
++    :array_4c
 +    .array-data 8
 +        0x6
 +        0x6
@@ -163,159 +2776,535 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +.method private constructor <init>()V
 +    .registers 1
 +
-+    .line 44
++    .line 67
 +    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 +
-+    .line 45
++    .line 68
 +    return-void
 +.end method
 +
-+.method private static prepare(Landroid/content/Context;)V
-+    .registers 5
++.method static synthetic access$000()V
++    .registers 0
 +
-+    .line 80
-+    nop
++    .line 35
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->load()V
 +
-+    .line 81
-+    const-class v0, Landroid/os/VibratorManager;
++    return-void
++.end method
 +
-+    invoke-virtual {p0, v0}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
++.method static synthetic access$100()I
++    .registers 1
++
++    .line 35
++    sget v0, Ldev/flexy/controlcenter/PageTick;->style:I
++
++    return v0
++.end method
++
++.method static synthetic access$102(I)I
++    .registers 1
++
++    .line 35
++    sput p0, Ldev/flexy/controlcenter/PageTick;->style:I
++
++    return p0
++.end method
++
++.method static synthetic access$200()I
++    .registers 1
++
++    .line 35
++    sget v0, Ldev/flexy/controlcenter/PageTick;->strength:I
++
++    return v0
++.end method
++
++.method static synthetic access$202(I)I
++    .registers 1
++
++    .line 35
++    sput p0, Ldev/flexy/controlcenter/PageTick;->strength:I
++
++    return p0
++.end method
++
++.method static synthetic access$300(Landroid/os/VibrationEffect;Landroid/view/View;)V
++    .registers 2
++
++    .line 35
++    invoke-static {p0, p1}, Ldev/flexy/controlcenter/PageTick;->play(Landroid/os/VibrationEffect;Landroid/view/View;)V
++
++    return-void
++.end method
++
++.method static synthetic access$400()Landroid/net/Uri;
++    .registers 1
++
++    .line 35
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->VALUES:Landroid/net/Uri;
++
++    return-object v0
++.end method
++
++.method static synthetic access$500()Z
++    .registers 1
++
++    .line 35
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->on:Z
++
++    return v0
++.end method
++
++.method static synthetic access$502(Z)Z
++    .registers 1
++
++    .line 35
++    sput-boolean p0, Ldev/flexy/controlcenter/PageTick;->on:Z
++
++    return p0
++.end method
++
++.method static synthetic access$600()Z
++    .registers 1
++
++    .line 35
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->touchToo:Z
++
++    return v0
++.end method
++
++.method static synthetic access$602(Z)Z
++    .registers 1
++
++    .line 35
++    sput-boolean p0, Ldev/flexy/controlcenter/PageTick;->touchToo:Z
++
++    return p0
++.end method
++
++.method static synthetic access$702(Landroid/os/VibrationEffect;)Landroid/os/VibrationEffect;
++    .registers 1
++
++    .line 35
++    sput-object p0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
++
++    return-object p0
++.end method
++
++.method static synthetic access$800()Landroid/os/Handler;
++    .registers 1
++
++    .line 35
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->MAIN:Landroid/os/Handler;
++
++    return-object v0
++.end method
++
++.method static attach(Landroid/view/View;)V
++    .registers 4
++
++    .line 72
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->app:Landroid/content/Context;
++
++    if-eqz v0, :cond_5
++
++    return-void
++
++    .line 74
++    :cond_5
++    :try_start_5
++    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
 +
 +    move-result-object v0
 +
-+    check-cast v0, Landroid/os/VibratorManager;
++    invoke-virtual {v0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
 +
-+    .line 82
++    move-result-object v0
++
++    .line 75
 +    if-eqz v0, :cond_10
 +
-+    invoke-virtual {v0}, Landroid/os/VibratorManager;->getDefaultVibrator()Landroid/os/Vibrator;
++    goto :goto_14
++
++    :cond_10
++    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
 +
 +    move-result-object v0
 +
-+    goto :goto_11
++    :goto_14
++    sput-object v0, Ldev/flexy/controlcenter/PageTick;->app:Landroid/content/Context;
 +
-+    :cond_10
-+    const/4 v0, 0x0
++    .line 76
++    sget-object p0, Ldev/flexy/controlcenter/PageTick;->app:Landroid/content/Context;
 +
-+    .line 83
-+    :goto_11
-+    if-nez v0, :cond_1c
-+
-+    const-class v0, Landroid/os/Vibrator;
-+
-+    invoke-virtual {p0, v0}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
++    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
 +
 +    move-result-object p0
 +
-+    move-object v0, p0
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->SETTINGS:Landroid/net/Uri;
 +
-+    check-cast v0, Landroid/os/Vibrator;
++    new-instance v1, Ldev/flexy/controlcenter/PageTick$1;
 +
-+    .line 84
-+    :cond_1c
-+    if-eqz v0, :cond_62
++    sget-object v2, Ldev/flexy/controlcenter/PageTick;->MAIN:Landroid/os/Handler;
 +
-+    invoke-virtual {v0}, Landroid/os/Vibrator;->hasVibrator()Z
++    invoke-direct {v1, v2}, Ldev/flexy/controlcenter/PageTick$1;-><init>(Landroid/os/Handler;)V
 +
-+    move-result p0
++    const/4 v2, 0x1
 +
-+    if-nez p0, :cond_25
++    invoke-virtual {p0, v0, v2, v1}, Landroid/content/ContentResolver;->registerContentObserver(Landroid/net/Uri;ZLandroid/database/ContentObserver;)V
 +
-+    goto :goto_62
++    .line 83
++    sget-object p0, Ldev/flexy/controlcenter/PageTick;->app:Landroid/content/Context;
 +
-+    .line 89
-+    :cond_25
-+    invoke-virtual {v0}, Landroid/os/Vibrator;->hasAmplitudeControl()Z
++    new-instance v0, Ldev/flexy/controlcenter/PageTick$2;
 +
-+    move-result p0
++    invoke-direct {v0}, Ldev/flexy/controlcenter/PageTick$2;-><init>()V
++
++    new-instance v1, Landroid/content/IntentFilter;
++
++    const-string v2, "dev.flexy.controlcenter.HAPTIC_TRY"
++
++    invoke-direct {v1, v2}, Landroid/content/IntentFilter;-><init>(Ljava/lang/String;)V
++
++    const/4 v2, 0x2
++
++    invoke-virtual {p0, v0, v1, v2}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;
++
++    .line 90
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->load()V
++    :try_end_3e
++    .catchall {:try_start_5 .. :try_end_3e} :catchall_3f
++
++    .line 93
++    goto :goto_45
++
++    .line 91
++    :catchall_3f
++    move-exception p0
++
++    .line 92
++    const-string v0, "page tick: settings not followed"
++
++    invoke-static {v0, p0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
++
++    .line 94
++    :goto_45
++    return-void
++.end method
++
++.method private static load()V
++    .registers 3
++
++    .line 187
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->app:Landroid/content/Context;
++
++    .line 188
++    if-nez v0, :cond_5
++
++    return-void
++
++    .line 189
++    :cond_5
++    new-instance v1, Ljava/lang/Thread;
++
++    new-instance v2, Ldev/flexy/controlcenter/PageTick$3;
++
++    invoke-direct {v2, v0}, Ldev/flexy/controlcenter/PageTick$3;-><init>(Landroid/content/Context;)V
++
++    const-string v0, "ControlCenterHaptics"
++
++    invoke-direct {v1, v2, v0}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;Ljava/lang/String;)V
++
++    .line 215
++    invoke-virtual {v1}, Ljava/lang/Thread;->start()V
++
++    .line 216
++    return-void
++.end method
++
++.method static make(II)Landroid/os/VibrationEffect;
++    .registers 10
++
++    .line 163
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->vibrator()Landroid/os/Vibrator;
++
++    .line 164
++    const/16 v0, 0xc8
++
++    invoke-static {v0, p1}, Ljava/lang/Math;->min(II)I
++
++    move-result p1
++
++    const/16 v0, 0xa
++
++    invoke-static {v0, p1}, Ljava/lang/Math;->max(II)I
++
++    move-result p1
++
++    int-to-float p1, p1
++
++    const/high16 v0, 0x42c80000    # 100.0f
++
++    div-float/2addr p1, v0
++
++    .line 165
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->amplitude:Z
 +
 +    const/4 v1, -0x1
 +
-+    if-eqz p0, :cond_39
++    const-wide/16 v2, 0x6
 +
-+    .line 90
-+    sget-object p0, Ldev/flexy/controlcenter/PageTick;->TURN_MS:[J
++    const-wide/16 v4, 0xc
 +
-+    sget-object v2, Ldev/flexy/controlcenter/PageTick;->TURN_AMPLITUDE:[I
++    const/4 v6, 0x2
 +
-+    invoke-static {p0, v2, v1}, Landroid/os/VibrationEffect;->createWaveform([J[II)Landroid/os/VibrationEffect;
++    const/4 v7, 0x1
 +
-+    move-result-object p0
++    if-nez v0, :cond_2c
 +
-+    sput-object p0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
++    .line 166
++    if-ne p0, v7, :cond_22
 +
-+    .line 91
-+    const-string p0, "page turn, 38 ms rising to 100"
++    move-wide v2, v4
 +
-+    goto :goto_43
++    goto :goto_27
 +
-+    .line 93
-+    :cond_39
++    .line 167
++    :cond_22
++    if-ne p0, v6, :cond_25
++
++    goto :goto_27
++
++    :cond_25
 +    const-wide/16 v2, 0x8
 +
++    .line 168
++    :goto_27
 +    invoke-static {v2, v3, v1}, Landroid/os/VibrationEffect;->createOneShot(JI)Landroid/os/VibrationEffect;
 +
 +    move-result-object p0
 +
-+    sput-object p0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
++    return-object p0
 +
-+    .line 94
-+    const-string p0, "8 ms tap (no amplitude control)"
++    .line 170
++    :cond_2c
++    if-ne p0, v7, :cond_39
 +
-+    .line 96
-+    :goto_43
-+    sput-object v0, Ldev/flexy/controlcenter/PageTick;->vibrator:Landroid/os/Vibrator;
++    .line 171
++    const/16 p0, 0x78
 +
-+    .line 97
-+    new-instance v0, Ljava/lang/StringBuilder;
++    invoke-static {p0, p1}, Ldev/flexy/controlcenter/PageTick;->scaled(IF)I
 +
-+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
++    move-result p0
 +
-+    const-string v1, "page tick: "
++    invoke-static {v4, v5, p0}, Landroid/os/VibrationEffect;->createOneShot(JI)Landroid/os/VibrationEffect;
 +
-+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++    move-result-object p0
++
++    return-object p0
++
++    .line 173
++    :cond_39
++    if-ne p0, v6, :cond_46
++
++    .line 174
++    const/16 p0, 0x5a
++
++    invoke-static {p0, p1}, Ldev/flexy/controlcenter/PageTick;->scaled(IF)I
++
++    move-result p0
++
++    invoke-static {v2, v3, p0}, Landroid/os/VibrationEffect;->createOneShot(JI)Landroid/os/VibrationEffect;
++
++    move-result-object p0
++
++    return-object p0
++
++    .line 176
++    :cond_46
++    sget-object p0, Ldev/flexy/controlcenter/PageTick;->TURN_AMPLITUDE:[I
++
++    array-length p0, p0
++
++    new-array v0, p0, [I
++
++    .line 177
++    const/4 v2, 0x0
++
++    :goto_4c
++    if-ge v2, p0, :cond_5b
++
++    sget-object v3, Ldev/flexy/controlcenter/PageTick;->TURN_AMPLITUDE:[I
++
++    aget v3, v3, v2
++
++    invoke-static {v3, p1}, Ldev/flexy/controlcenter/PageTick;->scaled(IF)I
++
++    move-result v3
++
++    aput v3, v0, v2
++
++    add-int/lit8 v2, v2, 0x1
++
++    goto :goto_4c
++
++    .line 178
++    :cond_5b
++    sget-object p0, Ldev/flexy/controlcenter/PageTick;->TURN_MS:[J
++
++    invoke-static {p0, v0, v1}, Landroid/os/VibrationEffect;->createWaveform([J[II)Landroid/os/VibrationEffect;
++
++    move-result-object p0
++
++    return-object p0
++.end method
++
++.method private static play(Landroid/os/VibrationEffect;Landroid/view/View;)V
++    .registers 4
++
++    .line 117
++    invoke-static {}, Ldev/flexy/controlcenter/PageTick;->vibrator()Landroid/os/Vibrator;
 +
 +    move-result-object v0
 +
-+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++    .line 118
++    if-eqz v0, :cond_1b
 +
-+    move-result-object p0
++    if-eqz p0, :cond_1b
 +
-+    const-string v0, ", physical emulation"
++    .line 120
++    :try_start_8
++    sget-object v1, Ldev/flexy/controlcenter/PageTick;->PHYSICAL:Landroid/os/VibrationAttributes;
 +
-+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++    invoke-virtual {v0, p0, v1}, Landroid/os/Vibrator;->vibrate(Landroid/os/VibrationEffect;Landroid/os/VibrationAttributes;)V
++    :try_end_d
++    .catchall {:try_start_8 .. :try_end_d} :catchall_e
 +
-+    move-result-object p0
-+
-+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-+
-+    move-result-object p0
-+
-+    invoke-static {p0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
-+
-+    .line 98
++    .line 121
 +    return-void
 +
-+    .line 85
-+    :cond_62
-+    :goto_62
-+    const-string p0, "page tick: no vibrator, the view\'s haptic instead"
++    .line 122
++    :catchall_e
++    move-exception p0
 +
-+    invoke-static {p0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
++    .line 123
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->failed:Z
 +
-+    .line 86
++    if-nez v0, :cond_1b
++
++    .line 124
++    const/4 v0, 0x1
++
++    sput-boolean v0, Ldev/flexy/controlcenter/PageTick;->failed:Z
++
++    .line 125
++    const-string v0, "page tick: vibrate failed, the view\'s haptic instead"
++
++    invoke-static {v0, p0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
++
++    .line 129
++    :cond_1b
++    if-nez p1, :cond_1e
++
++    return-void
++
++    .line 131
++    :cond_1e
++    const/4 p0, 0x4
++
++    :try_start_1f
++    invoke-virtual {p1, p0}, Landroid/view/View;->performHapticFeedback(I)Z
++    :try_end_22
++    .catchall {:try_start_1f .. :try_end_22} :catchall_23
++
++    .line 134
++    goto :goto_24
++
++    .line 132
++    :catchall_23
++    move-exception p0
++
++    .line 135
++    :goto_24
 +    return-void
 +.end method
 +
++.method private static scaled(IF)I
++    .registers 2
++
++    .line 182
++    int-to-float p0, p0
++
++    mul-float/2addr p0, p1
++
++    invoke-static {p0}, Ljava/lang/Math;->round(F)I
++
++    move-result p0
++
++    const/16 p1, 0xff
++
++    invoke-static {p1, p0}, Ljava/lang/Math;->min(II)I
++
++    move-result p0
++
++    const/4 p1, 0x1
++
++    invoke-static {p1, p0}, Ljava/lang/Math;->max(II)I
++
++    move-result p0
++
++    return p0
++.end method
++
 +.method static tick(Landroid/view/View;)V
++    .registers 2
++
++    .line 98
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->attach(Landroid/view/View;)V
++
++    .line 99
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->on:Z
++
++    if-eqz v0, :cond_a
++
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->turn(Landroid/view/View;)V
++
++    .line 100
++    :cond_a
++    return-void
++.end method
++
++.method static touch(Landroid/view/View;)V
++    .registers 2
++
++    .line 104
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->attach(Landroid/view/View;)V
++
++    .line 105
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->on:Z
++
++    if-eqz v0, :cond_e
++
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->touchToo:Z
++
++    if-eqz v0, :cond_e
++
++    invoke-static {p0}, Ldev/flexy/controlcenter/PageTick;->turn(Landroid/view/View;)V
++
++    .line 106
++    :cond_e
++    return-void
++.end method
++
++.method private static turn(Landroid/view/View;)V
 +    .registers 7
 +
-+    .line 48
++    .line 109
 +    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 +
 +    move-result-wide v0
 +
-+    .line 49
++    .line 110
 +    sget-wide v2, Ldev/flexy/controlcenter/PageTick;->lastTurn:J
 +
 +    sub-long v2, v0, v2
@@ -328,100 +3317,277 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +
 +    return-void
 +
-+    .line 50
++    .line 111
 +    :cond_f
 +    sput-wide v0, Ldev/flexy/controlcenter/PageTick;->lastTurn:J
 +
-+    .line 51
-+    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->prepared:Z
++    .line 112
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
 +
-+    const/4 v1, 0x1
++    if-nez v0, :cond_1f
 +
-+    if-nez v0, :cond_26
++    sget v0, Ldev/flexy/controlcenter/PageTick;->style:I
 +
-+    .line 52
-+    sput-boolean v1, Ldev/flexy/controlcenter/PageTick;->prepared:Z
++    sget v1, Ldev/flexy/controlcenter/PageTick;->strength:I
 +
-+    .line 54
-+    :try_start_18
-+    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
++    invoke-static {v0, v1}, Ldev/flexy/controlcenter/PageTick;->make(II)Landroid/os/VibrationEffect;
 +
 +    move-result-object v0
 +
-+    invoke-static {v0}, Ldev/flexy/controlcenter/PageTick;->prepare(Landroid/content/Context;)V
-+    :try_end_1f
-+    .catchall {:try_start_18 .. :try_end_1f} :catchall_20
++    sput-object v0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
 +
-+    .line 57
-+    goto :goto_26
++    .line 113
++    :cond_1f
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
 +
-+    .line 55
-+    :catchall_20
-+    move-exception v0
++    invoke-static {v0, p0}, Ldev/flexy/controlcenter/PageTick;->play(Landroid/os/VibrationEffect;Landroid/view/View;)V
 +
-+    .line 56
-+    const-string v2, "page tick: no vibrator"
++    .line 114
++    return-void
++.end method
 +
-+    invoke-static {v2, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
++.method private static vibrator()Landroid/os/Vibrator;
++    .registers 3
 +
-+    .line 59
-+    :cond_26
-+    :goto_26
++    .line 138
++    sget-boolean v0, Ldev/flexy/controlcenter/PageTick;->vibratorChecked:Z
++
++    if-eqz v0, :cond_7
++
 +    sget-object v0, Ldev/flexy/controlcenter/PageTick;->vibrator:Landroid/os/Vibrator;
 +
-+    .line 60
-+    sget-object v2, Ldev/flexy/controlcenter/PageTick;->effect:Landroid/os/VibrationEffect;
++    return-object v0
 +
-+    .line 61
-+    if-eqz v0, :cond_40
++    .line 139
++    :cond_7
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->app:Landroid/content/Context;
 +
-+    if-eqz v2, :cond_40
++    .line 140
++    const/4 v1, 0x0
 +
-+    .line 63
-+    :try_start_2e
-+    sget-object v3, Ldev/flexy/controlcenter/PageTick;->PHYSICAL:Landroid/os/VibrationAttributes;
++    if-nez v0, :cond_d
 +
-+    invoke-virtual {v0, v2, v3}, Landroid/os/Vibrator;->vibrate(Landroid/os/VibrationEffect;Landroid/os/VibrationAttributes;)V
-+    :try_end_33
-+    .catchall {:try_start_2e .. :try_end_33} :catchall_34
++    return-object v1
 +
-+    .line 64
-+    return-void
++    .line 141
++    :cond_d
++    const/4 v2, 0x1
 +
-+    .line 65
-+    :catchall_34
++    sput-boolean v2, Ldev/flexy/controlcenter/PageTick;->vibratorChecked:Z
++
++    .line 143
++    nop
++
++    .line 144
++    :try_start_11
++    const-class v2, Landroid/os/VibratorManager;
++
++    invoke-virtual {v0, v2}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
++
++    move-result-object v2
++
++    check-cast v2, Landroid/os/VibratorManager;
++
++    .line 145
++    if-eqz v2, :cond_20
++
++    invoke-virtual {v2}, Landroid/os/VibratorManager;->getDefaultVibrator()Landroid/os/Vibrator;
++
++    move-result-object v2
++
++    goto :goto_21
++
++    :cond_20
++    move-object v2, v1
++
++    .line 146
++    :goto_21
++    if-nez v2, :cond_2c
++
++    const-class v2, Landroid/os/Vibrator;
++
++    invoke-virtual {v0, v2}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
++
++    move-result-object v0
++
++    move-object v2, v0
++
++    check-cast v2, Landroid/os/Vibrator;
++
++    .line 147
++    :cond_2c
++    if-eqz v2, :cond_63
++
++    invoke-virtual {v2}, Landroid/os/Vibrator;->hasVibrator()Z
++
++    move-result v0
++
++    if-nez v0, :cond_35
++
++    goto :goto_63
++
++    .line 151
++    :cond_35
++    invoke-virtual {v2}, Landroid/os/Vibrator;->hasAmplitudeControl()Z
++
++    move-result v0
++
++    sput-boolean v0, Ldev/flexy/controlcenter/PageTick;->amplitude:Z
++
++    .line 152
++    sput-object v2, Ldev/flexy/controlcenter/PageTick;->vibrator:Landroid/os/Vibrator;
++
++    .line 153
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v1, "page tick: vibrator"
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    sget-boolean v1, Ldev/flexy/controlcenter/PageTick;->amplitude:Z
++
++    if-eqz v1, :cond_4f
++
++    const-string v1, " with"
++
++    goto :goto_51
++
++    :cond_4f
++    const-string v1, " without"
++
++    :goto_51
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    const-string v1, " amplitude control, physical emulation"
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
++
++    .line 157
++    goto :goto_6f
++
++    .line 148
++    :cond_63
++    :goto_63
++    const-string v0, "page tick: no vibrator, the view\'s haptic instead"
++
++    invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
++    :try_end_68
++    .catchall {:try_start_11 .. :try_end_68} :catchall_69
++
++    .line 149
++    return-object v1
++
++    .line 155
++    :catchall_69
 +    move-exception v0
 +
-+    .line 66
-+    sget-boolean v2, Ldev/flexy/controlcenter/PageTick;->failed:Z
-+
-+    if-nez v2, :cond_40
-+
-+    .line 67
-+    sput-boolean v1, Ldev/flexy/controlcenter/PageTick;->failed:Z
-+
-+    .line 68
-+    const-string v1, "page tick: vibrate failed, the view\'s haptic instead"
++    .line 156
++    const-string v1, "page tick: no vibrator"
 +
 +    invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 +
-+    .line 73
-+    :cond_40
-+    const/4 v0, 0x4
++    .line 158
++    :goto_6f
++    sget-object v0, Ldev/flexy/controlcenter/PageTick;->vibrator:Landroid/os/Vibrator;
 +
-+    :try_start_41
-+    invoke-virtual {p0, v0}, Landroid/view/View;->performHapticFeedback(I)Z
-+    :try_end_44
-+    .catchall {:try_start_41 .. :try_end_44} :catchall_45
++    return-object v0
++.end method
+diff -ruN a/dev/flexy/controlcenter/SettingsActivity.smali b/dev/flexy/controlcenter/SettingsActivity.smali
+--- a/dev/flexy/controlcenter/SettingsActivity.smali	2026-11-30 06:41:34.220209856 +0000
++++ b/dev/flexy/controlcenter/SettingsActivity.smali	2026-11-30 06:41:34.276307557 +0000
+@@ -219,10 +219,29 @@
+     goto :goto_c
+ .end method
+ 
++.method static synthetic access$9001(Ldev/flexy/controlcenter/SettingsActivity;Ljava/lang/String;)V
++    .registers 2
 +
-+    .line 76
-+    goto :goto_46
++    invoke-direct {p0, p1}, Ldev/flexy/controlcenter/SettingsActivity;->open(Ljava/lang/String;)V
 +
-+    .line 74
-+    :catchall_45
-+    move-exception p0
-+
-+    .line 77
-+    :goto_46
 +    return-void
 +.end method
++
+ .method private build(Ldev/flexy/controlcenter/Page;)V
+     .registers 5
+ 
+     .prologue
++    iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
++
++    invoke-static {p0, v0, p1}, Ldev/flexy/controlcenter/Haptics;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
++
++    move-result v0
++
++    if-eqz v0, :haptics_not_page
++
++    return-void
++
++    :haptics_not_page
+     .line 267
+     iget-object v0, p1, Ldev/flexy/controlcenter/Page;->id:Ljava/lang/String;
+ 
+@@ -1397,6 +1416,10 @@
+ 
+     invoke-virtual/range {v0 .. v5}, Ldev/flexy/controlcenter/Rows;->toggleRow(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;Ljava/lang/String;ZLdev/flexy/controlcenter/GlassToggle$Listener;)Ldev/flexy/controlcenter/Rows$Row;
+ 
++    iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
++
++    invoke-static {p0, v0, p1}, Ldev/flexy/controlcenter/Haptics;->mainRow(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Landroid/widget/LinearLayout;)V
++
+     .line 344
+     iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
+ 
+@@ -4885,6 +4908,17 @@
+     .registers 4
+ 
+     .prologue
++    iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
++
++    invoke-static {v0, p1}, Ldev/flexy/controlcenter/Haptics;->title(Ldev/flexy/controlcenter/Rows;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
++
++    if-eqz v0, :haptics_no_title
++
++    return-object v0
++
++    :haptics_no_title
+     .line 249
+     const-string v0, "pick:"
+ 
+diff -ruN a/dev/flexy/controlcenter/SettingsProvider.smali b/dev/flexy/controlcenter/SettingsProvider.smali
+--- a/dev/flexy/controlcenter/SettingsProvider.smali	2026-11-30 06:41:34.220495578 +0000
++++ b/dev/flexy/controlcenter/SettingsProvider.smali	2026-11-30 06:41:34.265734921 +0000
+@@ -194,6 +194,19 @@
+     .registers 16
+ 
+     .prologue
++    invoke-virtual {p0}, Ldev/flexy/controlcenter/SettingsProvider;->getContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    invoke-static {v0, p1}, Ldev/flexy/controlcenter/Haptics;->query(Landroid/content/Context;Landroid/net/Uri;)Landroid/database/Cursor;
++
++    move-result-object v0
++
++    if-eqz v0, :haptics_not_haptic
++
++    return-object v0
++
++    :haptics_not_haptic
+     .line 70
+     new-instance v5, Landroid/database/MatrixCursor;
+ 
