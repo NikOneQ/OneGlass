@@ -45,7 +45,7 @@ final class GlassButton extends View {
     private float fingerY;
     private boolean down;
     /** A flat circle without the glass: no lens, rim or shadow. */
-    private boolean plain;
+    private final boolean plain;
     private final Paint flat = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     GlassButton(Ui ui, String label, int glyph, boolean circle) {
@@ -54,6 +54,8 @@ final class GlassButton extends View {
         this.label = label;
         this.glyph = glyph;
         this.circle = circle;
+        // The back button is never glass: a flat grey circle, as iOS's plain back button.
+        plain = glyph == GLYPH_BACK && label == null;
         glass = new GlassPaint(ui.density);
         press.snap(0f);
         offX.snap(0f);
@@ -74,12 +76,6 @@ final class GlassButton extends View {
     void setColors(int surface, int textColor) {
         this.surface = surface;
         this.textColor = textColor;
-        invalidate();
-    }
-
-    /** Drawn flat: a filled shape without the glass's lens, rim and shadow. */
-    void setPlain(boolean plain) {
-        this.plain = plain;
         invalidate();
     }
 
@@ -166,7 +162,8 @@ final class GlassButton extends View {
         shape.set(cx - w / 2f * scale, cy - h / 2f * scale, cx + w / 2f * scale,
                 cy + h / 2f * scale);
         if (plain) {
-            flat.setColor(ui.night ? 0xFF1C1C1E : 0xFFF2F2F7);
+            // tertiarySystemFill: visible on white and on the grouped grey alike.
+            flat.setColor(ui.segmentTrack);
             float r = shape.height() / 2f;
             c.drawRoundRect(shape, r, r, flat);
             drawContent(c, cx, cy);
