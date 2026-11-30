@@ -105,6 +105,7 @@ final class LockGlass {
             + "uniform float range;\n"
             + "uniform float unit;\n"
             + "uniform float2 light;\n"
+            + "uniform float3 veil;\n"
             // A line of the bevel at depth c (pt), a gaussian w (pt) wide, averaged over the
             // pixel's breadth across the edge (fw px): lines thinner than a pixel would flicker
             // along curves if only sampled at pixel centres.
@@ -129,15 +130,37 @@ final class LockGlass {
             + "    float d = -s;\n"
             + "    half a = mask.eval(p).a;\n"
             + "    half3 b = content.eval(p).rgb;\n"
-            + "    float v = 0.24 - 0.123 * (0.25 + 0.75 * lobe) * line(d, 1.77, 0.1, fw)\n"
+            + "    float v = -0.123 * (0.25 + 0.75 * lobe) * line(d, 1.77, 0.1, fw)\n"
             + "        + 0.031 * lobe * line(d, 1.82, 0.36, fw)\n"
             + "        + 0.557 * lobe * line(d, 0.65, 0.25, fw);\n"
             + "    float t = 0.89 * mix(1.0, smoothstep(0.73 * unit, 2.2 * unit, d), drop);\n"
-            + "    half3 glass = clamp(half3(v) + half(t) * b, half3(0.0), half3(1.0));\n"
+            + "    half3 glass = clamp(half3(veil + v) + half(t) * b, half3(0.0), half3(1.0));\n"
             + "    float glow = s > 0.0 ? 0.0575 * lobe\n"
             + "        * (1.0 - smoothstep(1.38 * unit - 0.5, 1.38 * unit + 0.5, s)) : 0.0;\n"
             + "    return half4(glass * a + half3(glow) * (1.0 - a), a);\n"
             + "}\n";
+
+    /**
+     * The glass's own light, the colour of the clock. iOS tints its clock glass with the clock's
+     * colour, which it takes from the wallpaper as One UI does: over the black wallpaper (a
+     * white clock) the glass was a neutral 0.24 grey, over a purple one (a lavender clock, an
+     * iPad's screenshot) a lighter lavender, (130, 87, 137) over a sky of (42, 15, 46), which
+     * 0.149 of white plus 0.2375 of the clock's colour gives (133, 91, 137, with One UI's
+     * lavender 241, 165, 244). A neutral colour keeps the grey, a coloured one takes the
+     * lavender's rule, in between as much as the colour is saturated (fully at 0.3).
+     */
+    static float[] veil(int color) {
+        float r = Color.red(color) / 255f;
+        float g = Color.green(color) / 255f;
+        float b = Color.blue(color) / 255f;
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float w = max > 1e-3f ? Math.min(1f, (max - min) / max / 0.3f) : 0f;
+        return new float[]{
+                0.24f + (0.149f + 0.2375f * r - 0.24f) * w,
+                0.24f + (0.149f + 0.2375f * g - 0.24f) * w,
+                0.24f + (0.149f + 0.2375f * b - 0.24f) * w};
+    }
 
     /** iOS 26's light: from up and to the right, 60 degrees from the horizontal. */
     private static final float LIGHT_X = 0.5f;
@@ -990,6 +1013,8 @@ final class LockGlass {
                 glass.setFloatUniform("range", sdfRange);
                 glass.setFloatUniform("unit", unit);
                 glass.setFloatUniform("light", LIGHT_X, LIGHT_Y);
+                float[] tone = veil(color);
+                glass.setFloatUniform("veil", tone[0], tone[1], tone[2]);
                 RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
                 frostedUsed = frosted != null;
                 if (frostedUsed) {
