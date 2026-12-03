@@ -75,13 +75,12 @@ final class LockGlass {
      */
     static final int IOS26 = 30;
     static final int CLOCK_FONT = 31;
+    /**
+     * Always iOS 26's glass (9.01): the older refracting bevel ([30] off) is gone. It still
+     * came up for some (One UI 8.0 among them) where the switch arrived off.
+     */
     private static boolean ios26(int[] s) {
-        return s.length > IOS26 && s[IOS26] != 0;
-    }
-
-    /** The bevel's blur radius in the mask's pixels: a share of the stroke width. */
-    private static int bevelRadius(int[] s, float stroke) {
-        return Math.max(2, Math.round(stroke * s[BEVEL] / 100f));
+        return true;
     }
 
     /**
@@ -177,62 +176,6 @@ final class LockGlass {
     /** The blur the distance field reads the outline through (dp): good to about 3.9 dp. */
     private static final float IOS26_SDF_BLUR_DP = 1.5f;
 
-    /**
-     * Thick milky glass in the shape of a glyph, like iOS 26 clocks. {@code mask} is the digit as
-     * drawn, {@code soft} the same blurred by the bevel width: 1 inside, about 0.5 at the edge,
-     * so it gives both how close a pixel is to the edge and, from its slope, which way the edge
-     * faces. The picture is refracted inwards along the bevel, frosted white (more so on the
-     * bevel, unless the frost is off), lit from the top left, shaded opposite, and ringed by a thin rim.
-     */
-    private static final String GLYPH_SHADER = ""
-            + "uniform shader content;\n"
-            + "uniform shader mask;\n"
-            + "uniform shader soft;\n"
-            + "uniform float refraction;\n"
-            + "uniform float2 light;\n"
-            + "uniform float frost;\n"
-            + "uniform float highlight;\n"
-            + "uniform float ios27;\n"
-            + "uniform float layer27;\n"
-            + "uniform float rim27;\n"
-            + "uniform float hairline;\n"
-            + "layout(color) uniform half4 tint;\n"
-            + "half4 main(float2 p) {\n"
-            + "    half a = mask.eval(p).a;\n"
-            + "    if (a <= 0.0) return half4(0.0);\n"
-            + "    float s = soft.eval(p).a;\n"
-            + "    float gx = soft.eval(p + float2(1.0, 0.0)).a - soft.eval(p - float2(1.0, 0.0)).a;\n"
-            + "    float gy = soft.eval(p + float2(0.0, 1.0)).a - soft.eval(p - float2(0.0, 1.0)).a;\n"
-            + "    float2 g = float2(gx, gy);\n"
-            + "    float edge = clamp((1.0 - s) * 2.0, 0.0, 1.0);\n"
-            + "    float e2 = edge * edge;\n"
-            + "    float2 inward = length(g) > 0.0001 ? normalize(g) : float2(0.0);\n"
-            + "    half4 c = content.eval(p + inward * pow(edge, 1.5) * refraction);\n"
-            // iOS 27 on top: the same backdrop unrefracted, brighter (its brightness()), laid
-            // over the liquid glass, which still shows through along the edges it bends.
-            + "    if (ios27 > 0.5) {\n"
-            + "        half4 f27 = content.eval(p);\n"
-            + "        f27.rgb = min(f27.rgb * 1.2, half3(f27.a));\n"
-            + "        c = mix(c, f27, half(layer27 * (1.0 - 0.5 * e2)));\n"
-            + "    }\n"
-            + "    float facing = dot(-inward, light);\n"
-            + "    float spec = pow(max(facing, 0.0), 2.0) * 0.6 * e2 * highlight;\n"
-            + "    float shade = pow(max(-facing, 0.0), 2.0) * 0.22 * e2 * highlight;\n"
-            + "    float rimLine = pow(clamp((edge - 0.8) / 0.2, 0.0, 1.0), 2.0) * 0.5 * highlight;\n"
-            // ionic-theme-ios27's rim: lit where the edge faces up or down, clear at the sides,
-            // and a dark hairline at the very outline.
-            + "    float band = pow(clamp((edge - 0.72) / 0.28, 0.0, 1.0), 2.0);\n"
-            + "    float lit = ios27 > 0.5 ? band * pow(abs(inward.y), 1.5) * rim27 : 0.0;\n"
-            + "    float dark = ios27 > 0.5 ? clamp((edge - 0.93) / 0.07, 0.0, 1.0) * hairline : 0.0;\n"
-            + "    float f = clamp(frost + min(frost * 2.5, 1.0) * 0.35 * e2, 0.0, 1.0);\n"
-            + "    half3 rgb = mix(c.rgb, half3(c.a), half(f));\n"
-            + "    rgb = mix(rgb, tint.rgb * c.a, tint.a);\n"
-            + "    rgb += half(spec + rimLine - shade + lit) * c.a;\n"
-            + "    rgb *= half(1.0 - dark);\n"
-            + "    rgb = clamp(rgb, half3(0.0), half3(c.a));\n"
-            + "    return half4(rgb, c.a) * a;\n"
-            + "}\n";
-
     private static final Map<View, Digit> DIGITS = new WeakHashMap<>();
     private static final Map<Class<?>, Boolean> IS_DIGIT = new WeakHashMap<>();
     private static final Paint BITMAP_PAINT = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -310,14 +253,6 @@ final class LockGlass {
 
     /** Digit classes whose onDraw is hooked. */
     private static final java.util.Set<Class<?>> HOOKED = new java.util.HashSet<>();
-
-    private static RuntimeShader glyphShader;
-
-    /** The glyph shader, compiled once (main thread). */
-    private static RuntimeShader glyphShader() {
-        if (glyphShader == null) glyphShader = new RuntimeShader(GLYPH_SHADER);
-        return glyphShader;
-    }
 
     /** Hooks the onDraw the digit really runs: the nearest class declaring one. */
     private static synchronized void hookDigitClass(Class<?> digit) {
@@ -743,19 +678,6 @@ final class LockGlass {
         LockScreenDiag.report();
     }
 
-    private static ColorMatrixColorFilter saturation(float s) {
-        float inv = 1f - s;
-        float r = 0.213f * inv;
-        float g = 0.715f * inv;
-        float b = 0.072f * inv;
-        return new ColorMatrixColorFilter(new ColorMatrix(new float[]{
-                r + s, g, b, 0f, 0f,
-                r, g + s, b, 0f, 0f,
-                r, g, b + s, 0f, 0f,
-                0f, 0f, 0f, 1f, 0f,
-        }));
-    }
-
     /** One digit's glass: its masks, its effect, and its node following it on screen. */
     private static final class Digit implements ViewTreeObserver.OnPreDrawListener {
         private final RenderNode node = new RenderNode("BlurIconsClockDigit");
@@ -786,9 +708,7 @@ final class LockGlass {
          * really changes, not while One UI animates the clock.
          */
         private Bitmap mask;
-        private Bitmap soft;
         private BitmapShader maskShader;
-        private BitmapShader softShader;
         /** iOS 26's look: the glyph's distance field and the depth it keeps (px). */
         private Bitmap sdf;
         private BitmapShader sdfShader;
@@ -889,7 +809,6 @@ final class LockGlass {
             } else if (!empty && (width != effectW || height != effectH)) {
                 // Back at the masks' own size (the transition undone): unstretched.
                 maskShader.setLocalMatrix(null);
-                if (softShader != null) softShader.setLocalMatrix(null);
                 if (sdfShader != null) sdfShader.setLocalMatrix(null);
                 stretched = false;
                 effect(s, color);
@@ -966,50 +885,33 @@ final class LockGlass {
                 // In the status: how much One UI scales the clock, and the glass's size.
                 state = state.replaceAll("; digit [0-9]+x[0-9]+ px for [0-9]+x[0-9]+ \\w+", "")
                         + "; digit " + width + "x" + height + " px for " + v.getWidth() + "x"
-                        + v.getHeight() + (ios26(s) ? " ios26" : " classic");
+                        + v.getHeight() + " ios26";
                 LockScreenDiag.report();
                 // The digit as drawn is the mask: its alpha is the glyph, and the glass reads
                 // only that, so the mask keeps one byte a pixel instead of four.
                 mask = drawn.extractAlpha();
                 drawn.recycle();
-                // The bevel follows the font: a share of the stroke width (twice the area over
-                // the outline length), so thin and bold clock fonts both get a proper rim.
-                float stroke = strokeWidth(mask);
-                empty = stroke < 0f;
+                // A digit drawn empty (no glyph yet) gets no glass.
+                empty = strokeWidth(mask) < 0f;
                 if (empty) {
-                    soft = null;
                     maskShader = null;
-                    softShader = null;
                     sdf = null;
                     sdfShader = null;
                     return;
                 }
                 maskShader = new BitmapShader(mask, Shader.TileMode.CLAMP,
                         Shader.TileMode.CLAMP);
-                if (ios26(s)) {
-                    // iOS 26's edges come from the glyph's distance field.
-                    soft = null;
-                    softShader = null;
-                    sdfRange = IOS26_RANGE_DP * density();
-                    sdf = GlyphSdf.build(mask, sdfRange, IOS26_SDF_BLUR_DP * density());
-                    sdfShader = new BitmapShader(sdf, Shader.TileMode.CLAMP,
-                            Shader.TileMode.CLAMP);
-                } else {
-                    sdf = null;
-                    sdfShader = null;
-                    soft = blurAlpha(mask, bevelRadius(s, stroke));
-                    softShader = new BitmapShader(soft, Shader.TileMode.CLAMP,
-                            Shader.TileMode.CLAMP);
-                }
+                // iOS 26's edges come from the glyph's distance field.
+                sdfRange = IOS26_RANGE_DP * density();
+                sdf = GlyphSdf.build(mask, sdfRange, IOS26_SDF_BLUR_DP * density());
+                sdfShader = new BitmapShader(sdf, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
                 effect(s, color);
             } catch (Throwable t) {
                 // Nothing half built: the next draw starts over.
                 heldW = 0;
                 heldH = 0;
                 mask = null;
-                soft = null;
                 maskShader = null;
-                softShader = null;
                 sdf = null;
                 sdfShader = null;
                 empty = true;
@@ -1021,7 +923,6 @@ final class LockGlass {
         private void stretchMasks(int[] s, int color) {
             stretch.setScale(width / (float) heldW, height / (float) heldH);
             maskShader.setLocalMatrix(stretch);
-            if (softShader != null) softShader.setLocalMatrix(stretch);
             if (sdfShader != null) sdfShader.setLocalMatrix(stretch);
             stretched = true;
             effect(s, color);
@@ -1074,70 +975,36 @@ final class LockGlass {
             builtGeneration = generation;
             effectW = width;
             effectH = height;
-            derived(s);
-            if (ios26(s)) {
-                RuntimeShader glass = ios26Shader();
-                glass.setInputShader("mask", maskShader);
-                glass.setInputBuffer("sdf", sdfShader);
-                float unit = density();
-                glass.setFloatUniform("range", sdfRange);
-                glass.setFloatUniform("unit", unit);
-                glass.setFloatUniform("light", LIGHT_X, LIGHT_Y);
-                float[] tone = veil(color);
-                glass.setFloatUniform("veil", tone[0], tone[1], tone[2]);
-                RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
-                frostedUsed = frosted != null;
-                if (frostedUsed) {
-                    node.setRenderEffect(shade);
-                } else {
-                    // No frosted copy yet: the GPU blurs the picture by the same sigma.
-                    float radius = Math.max(0f, (IOS26_BLUR_DP * unit - 0.5f) / 0.57735f);
-                    node.setRenderEffect(RenderEffect.createChainEffect(shade,
-                            RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)));
-                }
-                node.setPosition(0, 0, width, height);
-                return;
+            derived();
+            RuntimeShader glass = ios26Shader();
+            glass.setInputShader("mask", maskShader);
+            glass.setInputBuffer("sdf", sdfShader);
+            float unit = density();
+            glass.setFloatUniform("range", sdfRange);
+            glass.setFloatUniform("unit", unit);
+            glass.setFloatUniform("light", LIGHT_X, LIGHT_Y);
+            float[] tone = veil(color);
+            glass.setFloatUniform("veil", tone[0], tone[1], tone[2]);
+            RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
+            frostedUsed = frosted != null;
+            if (frostedUsed) {
+                node.setRenderEffect(shade);
+            } else {
+                // No frosted copy yet: the GPU blurs the picture by the same sigma.
+                float radius = Math.max(0f, (IOS26_BLUR_DP * unit - 0.5f) / 0.57735f);
+                node.setRenderEffect(RenderEffect.createChainEffect(shade,
+                        RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)));
             }
-            frostedUsed = false;
-            RuntimeShader glyph = glyphShader();
-            glyph.setInputShader("mask", maskShader);
-            glyph.setInputShader("soft", softShader);
-            glyph.setFloatUniform("refraction", height * 0.12f * s[REFRACTION] / 100f);
-            glyph.setFloatUniform("frost", s[FROST] / 100f);
-            glyph.setFloatUniform("highlight", s[HIGHLIGHT] / 100f);
-            glyph.setFloatUniform("light", -0.7071f, -0.7071f);
-            glyph.setFloatUniform("ios27", s[IOS27]);
-            glyph.setFloatUniform("layer27", s[IOS27_LAYER] / 100f);
-            glyph.setFloatUniform("rim27", s[RIM] / 100f);
-            glyph.setFloatUniform("hairline", s[HAIRLINE] / 100f);
-            glyph.setColorUniform("tint", Color.argb(s[TINT] / 100f,
-                    Color.red(color) / 255f,
-                    Color.green(color) / 255f, Color.blue(color) / 255f));
-
-            RenderEffect vibrancy = RenderEffect.createColorFilterEffect(
-                    saturation(s[SATURATION] / 100f));
-            float blur = Math.min(width, height) * s[BLUR] / 100f;
-            RenderEffect frosted = blur > 0f ? RenderEffect.createBlurEffect(blur, blur,
-                    vibrancy, Shader.TileMode.CLAMP) : vibrancy;
-            node.setRenderEffect(RenderEffect.createChainEffect(
-                    RenderEffect.createRuntimeShaderEffect(glyph, "content"), frosted));
             node.setPosition(0, 0, width, height);
         }
 
-        /**
-         * The look switched while the masks were kept (stretched for a transition): the glyph's
-         * distance field, or its blurred copy, made now from the mask it already has.
-         */
-        private void derived(int[] s) {
-            if (ios26(s) && sdfShader == null) {
+        /** The glyph's distance field, made now from the mask when it has none yet. */
+        private void derived() {
+            if (sdfShader == null) {
                 sdfRange = IOS26_RANGE_DP * density();
                 sdf = GlyphSdf.build(mask, sdfRange, IOS26_SDF_BLUR_DP * density());
                 sdfShader = new BitmapShader(sdf, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
                 if (stretched) sdfShader.setLocalMatrix(stretch);
-            } else if (!ios26(s) && softShader == null) {
-                soft = blurAlpha(mask, bevelRadius(s, Math.max(1f, strokeWidth(mask))));
-                softShader = new BitmapShader(soft, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                if (stretched) softShader.setLocalMatrix(stretch);
             }
         }
 
@@ -1248,26 +1115,6 @@ final class LockGlass {
         // A glyph needs a few pixels; fewer is a digit drawn empty (-1).
         if (area < 8) return -1f;
         return outline == 0 ? h * 0.1f : 2f * area / outline;
-    }
-
-    /** The alpha of {@code mask}, box-blurred three times (close to a gaussian), as ARGB. */
-    private static Bitmap blurAlpha(Bitmap mask, int r) {
-        int w = mask.getWidth();
-        int h = mask.getHeight();
-        // Only its alpha is read by the glass: one byte a pixel.
-        Bitmap argb = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
-        int[] px = new int[w * h];
-        mask.getPixels(px, 0, w, 0, 0, w, h);
-        int[] a = new int[w * h];
-        for (int i = 0; i < px.length; i++) a[i] = px[i] >>> 24;
-        int[] tmp = new int[Math.max(w, h)];
-        for (int pass = 0; pass < 3; pass++) {
-            box(a, w, h, r, true, tmp);
-            box(a, w, h, r, false, tmp);
-        }
-        for (int i = 0; i < px.length; i++) px[i] = a[i] << 24;
-        argb.setPixels(px, 0, w, 0, 0, w, h);
-        return argb;
     }
 
     private static void box(int[] a, int w, int h, int r, boolean rows, int[] out) {
