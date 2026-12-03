@@ -21,9 +21,9 @@ import java.util.WeakHashMap;
 
 /**
  * The Home screen's parallax (9.02; 9.03 gentler), as iOS's: the icons float over the
- * wallpaper. Tilting the phone moves each icon of the Home screen's pages by up to 4 dp and
- * turns it by up to 1.2 degrees (seen from 800 dp), its glyph a further 1 dp over its glass.
- * The wallpaper, the widgets and the dock stay where they are; the glass's material is
+ * wallpaper. Tilting the phone moves each icon and widget of the Home screen's pages by up to
+ * 2.5 dp and turns it by up to 0.8 degrees (seen from 800 dp), an icon's glyph a further 0.6 dp
+ * over its glass (9.04). The wallpaper and the dock stay where they are; the glass's material is
  * not touched (its light already follows the tilt, {@link GlassLight}).
  *
  * <p>The tilt is the gravity sensor's, measured from the way the phone has been held for the
@@ -34,10 +34,10 @@ import java.util.WeakHashMap;
 final class Parallax {
 
     /** Reach of each layer at full tilt (dp), and the icons' turn (degrees). */
-    // 9.03: half of 9.02's, asked for "just a little".
-    static final float ICON_DP = 4f;
-    static final float GLYPH_DP = 1f;
-    static final float TILT_DEG = 1.2f;
+    // 9.03: half of 9.02's; 9.04 gentler still, asked for "even weaker".
+    static final float ICON_DP = 2.5f;
+    static final float GLYPH_DP = 0.6f;
+    static final float TILT_DEG = 0.8f;
     /** CSS's perspective(800px): the camera 800 dp from the icon. */
     static final float CAMERA_DP = 800f;
 
@@ -249,7 +249,7 @@ final class Parallax {
     }
 
     private static void collect(View v, boolean onPage) {
-        if (onPage && isIcon(v)) {
+        if (onPage && (isIcon(v) || v instanceof android.appwidget.AppWidgetHostView)) {
             ICONS.add(new WeakReference<>(v));
             return;
         }
@@ -282,6 +282,7 @@ final class Parallax {
             glyphDx = gx;
             glyphDy = gy;
         }
+        PAGES.clear();
         for (int i = ICONS.size() - 1; i >= 0; i--) {
             View v = ICONS.get(i).get();
             if (v == null || !v.isAttachedToWindow()) {
@@ -289,8 +290,17 @@ final class Parallax {
                 continue;
             }
             move(v, dx, dy, rx, ry);
-            if (glyphMoved && v.isShown()) v.invalidate();
+            if (v instanceof android.appwidget.AppWidgetHostView) {
+                // A widget's glass is drawn by its page, from where the widget is: the page
+                // draws again (its children keep their own drawings).
+                View page = page(v);
+                if (page != null && !PAGES.contains(page)) PAGES.add(page);
+            } else if (glyphMoved && v.isShown()) {
+                v.invalidate();
+            }
         }
+        for (View page : PAGES) page.invalidate();
+        PAGES.clear();
     }
 
     private static void move(View v, float dx, float dy, float rx, float ry) {
@@ -319,7 +329,17 @@ final class Parallax {
         if (m.setRy != ay) v.setRotationY(m.setRy);
     }
 
-    /** Every icon back to the launcher's own values. */
+    private static final ArrayList<View> PAGES = new ArrayList<>();
+
+    /** The page (One UI's WorkspaceCellLayout) a widget is on. */
+    private static View page(View v) {
+        for (android.view.ViewParent p = v.getParent(); p instanceof View; p = p.getParent()) {
+            if (p.getClass().getName().endsWith(WORKSPACE)) return (View) p;
+        }
+        return null;
+    }
+
+    /** Every icon and widget back to the launcher's own values. */
     private static void restoreAll() {
         boolean glyph = glyphDx != 0f || glyphDy != 0f;
         glyphDx = 0f;
@@ -332,7 +352,12 @@ final class Parallax {
             if (v.getTranslationY() == m.setY) v.setTranslationY(m.baseY);
             if (v.getRotationX() == m.setRx) v.setRotationX(m.baseRx);
             if (v.getRotationY() == m.setRy) v.setRotationY(m.baseRy);
-            if (glyph) v.invalidate();
+            if (v instanceof android.appwidget.AppWidgetHostView) {
+                View page = page(v);
+                if (page != null) page.invalidate();
+            } else if (glyph) {
+                v.invalidate();
+            }
         }
         MOVED.clear();
         ICONS.clear();
