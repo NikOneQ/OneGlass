@@ -785,32 +785,9 @@ final class LiquidGlass {
         WALLPAPER_TO_SCREEN.setScale(s, s);
         wallpaperScale = s;
         WALLPAPER_TO_SCREEN.postTranslate(dx, dy);
-        // The parallax's scale of the wallpaper (System UI), about the screen's middle; its
-        // 2 dp of shift are left out (inside the frost they do not show).
-        if (parallaxScale != 1f) {
-            WALLPAPER_TO_SCREEN.postScale(parallaxScale, parallaxScale, screenWidth / 2f,
-                    screenHeight / 2f);
-        }
         // One UI's zoom of the wallpaper's surface as an app opens or closes (see
         // onWallpaperZoom). The blur radius (wallpaperScale) stays: the copies keep theirs.
         if (zoom != 1f) WALLPAPER_TO_SCREEN.postScale(zoom, zoom, zoomCx, zoomCy);
-    }
-
-    /** The wallpaper's scale while the parallax moves it (9.02), 1 when it does not. */
-    private static float parallaxScale = 1f;
-
-    static void onParallaxScale(float s) {
-        Bitmap bitmap = wallpaper;
-        synchronized (WALLPAPER_TO_SCREEN) {
-            if (s == parallaxScale) return;
-            parallaxScale = s;
-            if (bitmap != null) {
-                mapWallpaper(bitmap);
-                WALLPAPER_TO_SCREEN.getValues(MAP_LAST);
-                mapGeneration++;
-                IconBlur.onWallpaperMoved();
-            }
-        }
     }
 
     public static void onWallpaperZoom(float f, float f2, float f3) {

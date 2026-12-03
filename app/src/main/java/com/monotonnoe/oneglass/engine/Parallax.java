@@ -2,10 +2,7 @@ package com.monotonnoe.oneglass.engine;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -23,11 +20,10 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The Home screen's parallax (9.02), as iOS's: the icons float over the wallpaper. Tilting the
- * phone moves each icon of the Home screen's pages by up to 8 dp and turns it by up to 2.5
- * degrees (seen from 800 dp), its glyph a further 2 dp over its glass, while the wallpaper
- * moves the other way by up to 2 dp ({@link WallpaperParallax}, in System UI, where the
- * wallpaper is drawn). The widgets and the dock stay where they are; the glass's material is
+ * The Home screen's parallax (9.02; 9.03 gentler), as iOS's: the icons float over the
+ * wallpaper. Tilting the phone moves each icon of the Home screen's pages by up to 4 dp and
+ * turns it by up to 1.2 degrees (seen from 800 dp), its glyph a further 1 dp over its glass.
+ * The wallpaper, the widgets and the dock stay where they are; the glass's material is
  * not touched (its light already follows the tilt, {@link GlassLight}).
  *
  * <p>The tilt is the gravity sensor's, measured from the way the phone has been held for the
@@ -36,28 +32,19 @@ import java.util.WeakHashMap;
  * with "Remove animations" on, or while the phone is held still. Main thread only.
  */
 final class Parallax {
-    /** Launcher to System UI: the Home screen is in front with the parallax on (or not). */
-    static final String ACTION = "com.monotonnoe.oneglass.engine.PARALLAX";
-    /** System UI to launcher: the wallpaper's surface is moved, at this scale. */
-    static final String ACTION_WALLPAPER = "com.monotonnoe.oneglass.engine.PARALLAX_WALLPAPER";
-    static final String EXTRA_ON = "on";
-    static final String EXTRA_SCALE = "scale";
 
     /** Reach of each layer at full tilt (dp), and the icons' turn (degrees). */
-    static final float ICON_DP = 8f;
-    static final float GLYPH_DP = 2f;
-    static final float WALLPAPER_DP = 2f;
-    static final float TILT_DEG = 2.5f;
+    // 9.03: half of 9.02's, asked for "just a little".
+    static final float ICON_DP = 4f;
+    static final float GLYPH_DP = 1f;
+    static final float TILT_DEG = 1.2f;
     /** CSS's perspective(800px): the camera 800 dp from the icon. */
     static final float CAMERA_DP = 800f;
 
     private static final String WORKSPACE = ".WorkspaceCellLayout";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    /**
-     * The tilt, as both processes work it out from the same sensor: each side smooths it alike,
-     * so the icons and the wallpaper move together without a message per frame.
-     */
+    /** The tilt, smoothed. */
     static final class Motion {
         /** Gravity (in g) that is a full tilt, the tremor ignored, how fast rest follows. */
         private static final float FULL = 0.14f;
@@ -167,8 +154,6 @@ final class Parallax {
     /** The glyph's own offset over its glass (px), read by the icons as they draw. */
     static float glyphDx;
     static float glyphDy;
-    /** The wallpaper's scale System UI reports while it moves it (1: not moved). */
-    static float wallpaperScale = 1f;
 
     private Parallax() {
     }
@@ -182,18 +167,6 @@ final class Parallax {
             sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY);
             if (sensor == null) sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         }
-        context.registerReceiver(new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context c, Intent i) {
-                float s = i.getFloatExtra(EXTRA_SCALE, 1f);
-                if (!(s >= 1f && s < 1.2f)) s = 1f;
-                if (s != wallpaperScale) {
-                    wallpaperScale = s;
-                    // The glass reads the wallpaper where it now is.
-                    LiquidGlass.onParallaxScale(s);
-                }
-            }
-        }, new IntentFilter(ACTION_WALLPAPER), null, MAIN, Context.RECEIVER_EXPORTED);
     }
 
     /** Starts or stops as the Home screen and the settings now say (GlassLight's state). */
@@ -203,12 +176,6 @@ final class Parallax {
                 && ValueAnimator.areAnimatorsEnabled() && sensor != null;
         if (want == active) return;
         active = want;
-        try {
-            app.sendBroadcast(new Intent(ACTION).setPackage(LockScreenDiag.SYSTEMUI)
-                    .putExtra(EXTRA_ON, want));
-        } catch (Throwable t) {
-            XLog.e("parallax link", t);
-        }
         if (want) {
             MOTION.reset();
             iconsFoundAt = 0;
