@@ -236,8 +236,14 @@ final class LockGlass {
                     if (p.args.length > 0 && p.args[0] instanceof Application && app == null) {
                         app = (Application) p.args[0];
                         listen();
+                        try {
+                            WallpaperParallax.install(app);
+                        } catch (Throwable t) {
+                            XLog.e("wallpaper parallax install", t);
+                        }
                     }
                 }));
+        WallpaperParallax.hook();
         // The digits' own onDraw: hooking View#draw would run for every view System UI draws,
         // all day. The digit class may come from another class loader (a keyguard plugin), and
         // later: it is hooked when the first digit is made, as the class it really is.

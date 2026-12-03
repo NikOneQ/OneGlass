@@ -229,4 +229,6 @@
     <string name="group_dock">Dock</string>
     <string name="dock_platter">Alas kaca</string>
     <string name="dock_hint" formatted="false">Kesusuan adalah nilai malam; siang hari alas memakai 45 % darinya, seperti Dock iPhone. Layar Depan berubah saat Anda melepas.</string>
+    <string name="home_parallax">Paralaks</string>
+    <string name="home_parallax_sub">Ikon melayang di atas wallpaper saat ponsel dimiringkan</string>
 </resources>

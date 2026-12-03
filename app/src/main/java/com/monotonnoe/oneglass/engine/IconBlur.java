@@ -1353,12 +1353,29 @@ final class IconBlur {
                             this.inner.setAlpha(alpha);
                         }
                         this.peelPaint.setAlpha(Math.round(fadeAlpha * alpha));
-                        canvas.drawBitmap(this.holder.clearGlass ? IconBlur.iosGlyph(this.peeled) : IconBlur.glyphFor(this.peeled), bounds.left + this.peeled.dx, bounds.top + this.peeled.dy, this.peelPaint);
+                        // The parallax: the glyph floats a little over its glass (9.02).
+                        float px = floats() ? Parallax.glyphDx : 0f;
+                        float py = floats() ? Parallax.glyphDy : 0f;
+                        canvas.drawBitmap(this.holder.clearGlass ? IconBlur.iosGlyph(this.peeled) : IconBlur.glyphFor(this.peeled), bounds.left + this.peeled.dx + px, bounds.top + this.peeled.dy + py, this.peelPaint);
                         return;
                     }
                 }
+                if (drawBlur && this.holder.clearGlass && floats()) {
+                    // A clear glass icon is its glyph alone: it floats over the glass.
+                    int save = canvas.save();
+                    canvas.translate(Parallax.glyphDx, Parallax.glyphDy);
+                    this.inner.draw(canvas);
+                    canvas.restoreToCount(save);
+                    return;
+                }
                 this.inner.draw(canvas);
             }
+        }
+
+        /** An icon of the Home screen's pages while the parallax moves its glyph. */
+        private boolean floats() {
+            return Parallax.glyphMoves() && !holder.inDock && !holder.inDrawer
+                    && !holder.inFolder;
         }
 
         private String peelKey(Rect b) {

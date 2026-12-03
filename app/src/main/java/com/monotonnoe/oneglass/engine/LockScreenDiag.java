@@ -212,6 +212,7 @@ final class LockScreenDiag {
         if (ctx == null) return;
         StringBuilder b = new StringBuilder("[").append(Config.VERSION)
                 .append("] glass clock: ").append(LockGlass.state)
+                .append("; wallpaper parallax: ").append(WallpaperParallax.status)
                 .append("; ").append(LockButtons.state())
                 .append("; lock wallpaper ").append(wallpaper).append("; windows: ");
         for (String w : new java.util.LinkedHashSet<>(ROOTS.values())) b.append(w).append(", ");

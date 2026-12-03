@@ -231,4 +231,6 @@
     <string name="group_dock">Dock</string>
     <string name="dock_platter">Glass Platter</string>
     <string name="dock_hint" formatted="false">Milkiness is the night value; by day the platter takes 45 % of it, as the iPhone’s dock does. The Home screen changes when you let go.</string>
+    <string name="home_parallax">Parallax</string>
+    <string name="home_parallax_sub">Icons float over the wallpaper as you tilt the phone</string>
 </resources>

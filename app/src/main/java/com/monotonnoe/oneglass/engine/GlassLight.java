@@ -111,6 +111,11 @@ final class GlassLight {
     static void install(Context app) {
         if (installed) return;
         installed = true;
+        try {
+            Parallax.install(app);
+        } catch (Throwable t) {
+            XLog.e("parallax install", t);
+        }
         sensors = (SensorManager) app.getSystemService(Context.SENSOR_SERVICE);
         if (sensors != null) {
             sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY);
@@ -194,8 +199,26 @@ final class GlassLight {
         }
     }
 
+    /** One UI Home in front, focused, with the screen on (the parallax's condition too). */
+    static boolean homeInFront() {
+        return installed && resumed && (focused || focusUnknown) && screenOn;
+    }
+
+    static Activity homeActivity() {
+        return home != null ? home.get() : null;
+    }
+
+    static int rotation() {
+        return rotation;
+    }
+
     /** Starts or stops the sensor as the conditions now say. */
     static void reconsider(String why) {
+        try {
+            Parallax.reconsider();
+        } catch (Throwable t) {
+            XLog.e("parallax", t);
+        }
         boolean want = installed && resumed && (focused || focusUnknown) && screenOn && !idle
                 && Config.blur && Config.glassLight > 0f && Config.glassRim > 0f
                 && Settings.style == Settings.STYLE_LIQUID && LiquidGlass.available();

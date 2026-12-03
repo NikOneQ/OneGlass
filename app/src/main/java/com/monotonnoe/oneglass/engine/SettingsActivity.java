@@ -623,6 +623,7 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         slider(section8.card, R.string.glass_light, 64, PERCENT);
         slider(section8.card, R.string.glass_luminance, 72, PERCENT);
         toggle(section8.card, R.string.glass_condense, R.string.glass_condense_sub, 65);
+        toggle(section8.card, R.string.home_parallax, R.string.home_parallax_sub, Settings.HOME_PARALLAX);
         Rows.Section section9 = this.rows.section(linearLayout, getString(R.string.group_icons), getString(R.string.icons_hint));
         toggle(section9.card, R.string.pack_peel, R.string.pack_peel_sub, 42);
         toggle(section9.card, R.string.glyph_tint, R.string.glyph_tint_sub, 71);

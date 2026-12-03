@@ -229,4 +229,6 @@
     <string name="group_dock">Dock</string>
     <string name="dock_platter">Bandeja de vidro</string>
     <string name="dock_hint" formatted="false">A leitosidade é o valor noturno; de dia a bandeja usa 45 % dela, como o Dock do iPhone. A tela inicial muda quando você solta.</string>
+    <string name="home_parallax">Paralaxe</string>
+    <string name="home_parallax_sub">Os ícones flutuam sobre o papel de parede ao inclinar o telefone</string>
 </resources>

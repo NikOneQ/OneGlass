@@ -229,4 +229,6 @@
     <string name="group_dock">شريط الإرساء</string>
     <string name="dock_platter">قاعدة زجاجية</string>
     <string name="dock_hint" formatted="false">العتامة الحليبية هي قيمة الليل؛ في النهار تأخذ القاعدة 45 % منها، كما يفعل شريط الإرساء في iPhone. تتغير الشاشة الرئيسية عند الإفلات.</string>
+    <string name="home_parallax">اختلاف المنظر</string>
+    <string name="home_parallax_sub">تطفو الأيقونات فوق الخلفية عند إمالة الهاتف</string>
 </resources>

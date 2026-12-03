@@ -229,4 +229,6 @@
     <string name="group_dock">Dock</string>
     <string name="dock_platter">Bandeja de cristal</string>
     <string name="dock_hint" formatted="false">La lechosidad es el valor nocturno; de día la bandeja toma el 45 %, como el Dock del iPhone. La pantalla de inicio cambia al soltar.</string>
+    <string name="home_parallax">Paralaje</string>
+    <string name="home_parallax_sub">Los iconos flotan sobre el fondo al inclinar el teléfono</string>
 </resources>

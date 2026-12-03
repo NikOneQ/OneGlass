@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "9.01";
+    static final String VERSION = "9.02";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -117,6 +117,8 @@ final class Config {
     static float dockSaturation = 1f;
     static float dockRim = 0.5f;
     static float dockHairline = 0.5f;
+    /** The Home screen's parallax (Parallax), on by default. */
+    static boolean homeParallax = true;
     /** Notification badges as iOS's: a white disc with a black count (BadgeColors). */
     static boolean iosBadges = true;
     /**
