@@ -763,6 +763,13 @@ final class LockGlass {
         private final Matrix fromWindow = new Matrix();
         private final float[] recorded = new float[9];
         private final float[] current = new float[9];
+        private final Matrix probe = new Matrix();
+        private final float[] probed = new float[9];
+        /**
+         * The glass's size in pixels: the view's, times how much it is enlarged on screen
+         * (8.99). One UI 8.5's big clock scales the digits up several times; a glass made at
+         * the view's own size was then magnified, its pixels showing as blocks and steps.
+         */
         private int width;
         private int height;
         /** Weak: the view is the key of DIGITS, and a clock One UI inflates anew must go. */
@@ -818,10 +825,38 @@ final class LockGlass {
             return r != null ? r.get() : null;
         }
 
+        /** How many glass pixels a view pixel needs, each way: its scale on screen. */
+        private void resolution(View v, int[] out) {
+            probe.reset();
+            v.transformMatrixToGlobal(probe);
+            probe.getValues(probed);
+            float sx = (float) Math.hypot(probed[Matrix.MSCALE_X], probed[Matrix.MSKEW_Y]);
+            float sy = (float) Math.hypot(probed[Matrix.MSKEW_X], probed[Matrix.MSCALE_Y]);
+            int vw = v.getWidth();
+            int vh = v.getHeight();
+            // In steps of an eighth (an animation does not rebuild on every frame), from an
+            // eighth of the view's size (One UI may draw the clock huge and shrink it: a glass
+            // made at that size aliased into stripes, its frost and rim too small) to 4 times
+            // it, and at most 2 megapixels a digit (its field is made on the main thread).
+            float rx = Math.max(0.125f, Math.min(4f, Math.round(sx * 8f) / 8f));
+            float ry = Math.max(0.125f, Math.min(4f, Math.round(sy * 8f) / 8f));
+            float area = vw * rx * vh * ry;
+            if (area > 2e6f) {
+                float k = (float) Math.sqrt(2e6f / area);
+                rx *= k;
+                ry *= k;
+            }
+            out[0] = Math.max(1, Math.round(vw * rx));
+            out[1] = Math.max(1, Math.round(vh * ry));
+        }
+
+        private final int[] sized = new int[2];
+
         boolean draw(View v, Canvas canvas, MethodHookParam p) throws Exception {
             if (view() != v) viewRef = new java.lang.ref.WeakReference<>(v);
-            width = v.getWidth();
-            height = v.getHeight();
+            resolution(v, sized);
+            width = sized[0];
+            height = sized[1];
             int[] s = settings;
             String text = v instanceof TextView ? String.valueOf(((TextView) v).getText()) : "";
             int color = v instanceof TextView ? ((TextView) v).getCurrentTextColor() : Color.WHITE;
@@ -889,12 +924,19 @@ final class LockGlass {
             }
             if (!record()) return false;
             onGpu = true;
-            if (canvas instanceof RecordingCanvas) {
-                ((RecordingCanvas) canvas).drawRenderNode(node);
-            } else {
-                // A hardware canvas of another class: same method.
-                canvas.getClass().getMethod("drawRenderNode", RenderNode.class)
-                        .invoke(canvas, node);
+            // The glass's pixels back to the view's: on screen, one to one again.
+            int save = canvas.save();
+            canvas.scale(v.getWidth() / (float) width, v.getHeight() / (float) height);
+            try {
+                if (canvas instanceof RecordingCanvas) {
+                    ((RecordingCanvas) canvas).drawRenderNode(node);
+                } else {
+                    // A hardware canvas of another class: same method.
+                    canvas.getClass().getMethod("drawRenderNode", RenderNode.class)
+                            .invoke(canvas, node);
+                }
+            } finally {
+                canvas.restoreToCount(save);
             }
             if (!listening) {
                 listening = true;
@@ -917,7 +959,15 @@ final class LockGlass {
             stretched = false;
             try {
                 Bitmap drawn = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                XposedBridge.invokeOriginalMethod(p.method, v, new Object[]{new Canvas(drawn)});
+                Canvas into = new Canvas(drawn);
+                // At the glass's resolution: the glyph drawn as large as it shows.
+                into.scale(width / (float) v.getWidth(), height / (float) v.getHeight());
+                XposedBridge.invokeOriginalMethod(p.method, v, new Object[]{into});
+                // In the status: how much One UI scales the clock, and the glass's size.
+                state = state.replaceAll("; digit [0-9]+x[0-9]+ px for [0-9]+x[0-9]+", "")
+                        + "; digit " + width + "x" + height + " px for " + v.getWidth() + "x"
+                        + v.getHeight();
+                LockScreenDiag.report();
                 // The digit as drawn is the mask: its alpha is the glyph, and the glass reads
                 // only that, so the mask keeps one byte a pixel instead of four.
                 mask = drawn.extractAlpha();
@@ -1096,13 +1146,16 @@ final class LockGlass {
             Bitmap pic = picture;
             Bitmap frost = frostedUsed ? frosted : null;
             View view = view();
-            if (pic == null || view == null) return false;
+            if (pic == null || view == null || view.getWidth() <= 0 || view.getHeight() <= 0) {
+                return false;
+            }
             toWindow.reset();
             view.transformMatrixToGlobal(toWindow);
             toWindow.getValues(recorded);
             if (!toWindow.invert(fromWindow)) return false;
             RecordingCanvas rc = node.beginRecording(width, height);
             try {
+                rc.scale(width / (float) view.getWidth(), height / (float) view.getHeight());
                 rc.concat(fromWindow);
                 if (frost != null) {
                     synchronized (FROSTED_TO_SCREEN) {
@@ -1141,6 +1194,13 @@ final class LockGlass {
                     return true;
                 }
                 if (mask == null) return true;
+                // Enlarged or shrunk on screen without a draw of its own (a parent scaled):
+                // drawn again, at the resolution it needs now.
+                resolution(v, sized);
+                if (sized[0] != width || sized[1] != height) {
+                    v.invalidate();
+                    return true;
+                }
                 if (stretched && !settlePosted
                         && android.os.SystemClock.uptimeMillis() - sizeChangedAt > 150) {
                     // The clock has kept its size for a while: masks for it, in the next draw.
