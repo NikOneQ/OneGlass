@@ -50,7 +50,7 @@ final class LockLink {
                 Config.lockNotifRimExtra[4], Config.lockNotifRimExtra[5],
                 Config.lockNotifBottom ? 1 : 0, Config.lockNotifPile ? 1 : 0,
                 Config.clockIos26 ? 1 : 0, Config.clockFont ? 1 : 0,
-                Config.lockLeftSymbol, Config.lockRightSymbol};
+                Config.lockLeftSymbol, Config.lockRightSymbol, Config.clockBrightness};
         int[] home = Settings.glassValues();
         int[] look = {Settings.backgroundAlpha, Settings.style, Settings.tintColor};
         Bitmap picture = withPicture ? LiquidGlass.picture() : null;

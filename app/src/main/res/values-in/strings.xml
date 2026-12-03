@@ -231,4 +231,14 @@
     <string name="dock_hint" formatted="false">Kesusuan adalah nilai malam; siang hari alas memakai 45 % darinya, seperti Dock iPhone. Layar Depan berubah saat Anda melepas.</string>
     <string name="home_parallax">Paralaks</string>
     <string name="home_parallax_sub">Ikon melayang di atas wallpaper saat ponsel dimiringkan</string>
+    <string name="group_clock_glass">Kaca jam</string>
+    <string name="clock_glass_hint">Kaca tebal seperti permen, warnanya dari wallpaper dan jam.</string>
+    <string name="clock_saturation_label">Saturasi</string>
+    <string name="clock_brightness_label">Kecerahan</string>
+    <string name="clock_lift_label">Warna jam</string>
+    <string name="clock_refraction_label">Refraksi</string>
+    <string name="clock_bevel_label">Lebar lensa</string>
+    <string name="clock_depth_label">Kedalaman</string>
+    <string name="clock_highlight_label">Kilau tepi</string>
+    <string name="clock_blur_label">Buram</string>
 </resources>

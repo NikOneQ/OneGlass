@@ -119,7 +119,7 @@ public final class SettingsActivity extends Activity implements Intro.Host {
     private GlassSlider tintedSlider;
     private TextView transferFooter;
     private Ui ui;
-    private static final int[] CLOCK = {11, 12, 13, 14, 15, 16, 17, 18, 34, 35, 36, 37, 67, 68};
+    private static final int[] CLOCK = {11, 12, 13, 14, 15, 16, 17, 18, 34, 35, 36, 37, 67, 68, 87};
     private static final int PERCENT = 0;
     private static final int[] TINT_COLORS = {PERCENT, 9342611, 689407, 6184166, 12540658, 16725855, 16752394, 16766474, 3199320, 6607615};
     private static final int[] RIM_COLOR_NAMES = {R.string.rim_white, R.string.rim_cool, R.string.rim_warm, R.string.rim_lilac, R.string.rim_pink, R.string.rim_mint};
@@ -767,6 +767,16 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         slider(section2.card, R.string.lock_notif_shade, 47, PERCENT);
         slider(section2.card, R.string.lock_notif_blur, 48, 2);
         slider(section2.card, R.string.lock_notif_refraction, 52, PERCENT);
+        // 9.05: the clock's glass, as iOS 26's candy.
+        Rows.Section clock = this.rows.section(linearLayout, getString(R.string.group_clock_glass), getString(R.string.clock_glass_hint));
+        slider(clock.card, R.string.clock_saturation_label, Settings.CLOCK_SATURATION, PERCENT);
+        slider(clock.card, R.string.clock_brightness_label, Settings.CLOCK_BRIGHTNESS, PERCENT);
+        slider(clock.card, R.string.clock_lift_label, Settings.CLOCK_LIFT, PERCENT);
+        slider(clock.card, R.string.clock_refraction_label, Settings.CLOCK_REFRACTION, PERCENT);
+        slider(clock.card, R.string.clock_bevel_label, Settings.CLOCK_BEVEL, PERCENT);
+        slider(clock.card, R.string.clock_depth_label, Settings.CLOCK_DEPTH, PERCENT);
+        slider(clock.card, R.string.clock_highlight_label, Settings.CLOCK_HIGHLIGHT, PERCENT);
+        slider(clock.card, R.string.clock_blur_label, Settings.CLOCK_BLUR, DP);
         Rows.Section section3 = this.rows.section(linearLayout, getString(R.string.font), getString(R.string.font_hint));
         this.fontTitleValue = this.rows.valueRow(section3.card, getString(R.string.font_title), "", true, SettingsActivity$$Lambda$20.lambdaFactory$(this)).value;
         this.fontTextValue = this.rows.valueRow(section3.card, getString(R.string.font_text), "", true, SettingsActivity$$Lambda$21.lambdaFactory$(this)).value;

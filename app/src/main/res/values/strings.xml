@@ -233,4 +233,14 @@
     <string name="dock_hint" formatted="false">Milkiness is the night value; by day the platter takes 45 % of it, as the iPhone’s dock does. The Home screen changes when you let go.</string>
     <string name="home_parallax">Parallax</string>
     <string name="home_parallax_sub">Icons float over the wallpaper as you tilt the phone</string>
+    <string name="group_clock_glass">Clock Glass</string>
+    <string name="clock_glass_hint">Thick candy glass, the colour taken from the wallpaper and the clock.</string>
+    <string name="clock_saturation_label">Saturation</string>
+    <string name="clock_brightness_label">Brightness</string>
+    <string name="clock_lift_label">Clock Colour</string>
+    <string name="clock_refraction_label">Refraction</string>
+    <string name="clock_bevel_label">Lens Width</string>
+    <string name="clock_depth_label">Depth</string>
+    <string name="clock_highlight_label">Rim Light</string>
+    <string name="clock_blur_label">Frost</string>
 </resources>

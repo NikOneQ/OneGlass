@@ -76,6 +76,42 @@ final class GlyphSdf {
     }
 
     /**
+     * The glyph as a dome of glass (9.05), for its lens: {@code mask} shrunk {@code f} times,
+     * blurred by {@code sigma} of those pixels. Red is the height (the blurred coverage: 1 deep
+     * inside, 0.5 at the outline), green and blue its slope (towards the inside), as a share
+     * of the steepest a blurred straight edge has (0.5 + 0.5 * slope). Read raw, as the field.
+     */
+    static Bitmap height(Bitmap mask, int f, float sigma) {
+        int w = Math.max(1, (mask.getWidth() + f - 1) / f);
+        int h = Math.max(1, (mask.getHeight() + f - 1) / f);
+        Bitmap small = f == 1 ? mask : Bitmap.createScaledBitmap(mask, w, h, true);
+        int n = w * h;
+        int[] px = new int[n];
+        small.getPixels(px, 0, w, 0, 0, w, h);
+        if (small != mask) small.recycle();
+        float[] m = new float[n];
+        for (int i = 0; i < n; i++) m[i] = (px[i] >>> 24) / 255f;
+        gaussian(m, w, h, sigma);
+        // The steepest slope of a blurred edge: 1 / (sigma sqrt(2 pi)) per pixel.
+        float k = sigma * 2.5066f;
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            int up = Math.max(0, y - 1) * w;
+            int down = Math.min(h - 1, y + 1) * w;
+            for (int x = 0; x < w; x++) {
+                int i = row + x;
+                float gx = 0.5f * (m[row + Math.min(w - 1, x + 1)] - m[row + Math.max(0, x - 1)]);
+                float gy = 0.5f * (m[down + x] - m[up + x]);
+                px[i] = 0xFF000000 | (code(m[i]) << 16) | (code(0.5f + 0.5f * gx * k) << 8)
+                        | code(0.5f + 0.5f * gy * k);
+            }
+        }
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        out.setPixels(px, 0, w, 0, 0, w, h);
+        return out;
+    }
+
+    /**
      * A true gaussian (3.5 sigma each side), the edges repeated, in place: each line copied
      * with its margins first, so the inner loop is a plain symmetric dot product.
      */

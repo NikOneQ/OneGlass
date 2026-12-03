@@ -231,4 +231,14 @@
     <string name="dock_hint" formatted="false">العتامة الحليبية هي قيمة الليل؛ في النهار تأخذ القاعدة 45 % منها، كما يفعل شريط الإرساء في iPhone. تتغير الشاشة الرئيسية عند الإفلات.</string>
     <string name="home_parallax">اختلاف المنظر</string>
     <string name="home_parallax_sub">تطفو الأيقونات فوق الخلفية عند إمالة الهاتف</string>
+    <string name="group_clock_glass">زجاج الساعة</string>
+    <string name="clock_glass_hint">زجاج سميك كالحلوى، لونه من الخلفية ولون الساعة.</string>
+    <string name="clock_saturation_label">التشبع</string>
+    <string name="clock_brightness_label">السطوع</string>
+    <string name="clock_lift_label">لون الساعة</string>
+    <string name="clock_refraction_label">الانكسار</string>
+    <string name="clock_bevel_label">عرض العدسة</string>
+    <string name="clock_depth_label">العمق</string>
+    <string name="clock_highlight_label">لمعان الحافة</string>
+    <string name="clock_blur_label">الضبابية</string>
 </resources>
