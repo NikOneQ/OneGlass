@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "9.06";
+    static final String VERSION = "9.07";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -120,9 +120,9 @@ final class Config {
     /** The Home screen's parallax (Parallax), on by default. */
     static boolean homeParallax = true;
     /** The clock glass's brightness, percent (9.05). */
-    static int clockBrightness = 115;
+    static int clockBrightness = 100;
     /** The candy clock glass: refraction, lift, frost (dp), saturation, depth, lens, rim. */
-    static final int[] clockCandy = {100, 55, 12, 160, 60, 35, 100};
+    static final int[] clockCandy = {100, 24, 8, 100, 100, 15, 100};
     /** Notification badges as iOS's: a white disc with a black count (BadgeColors). */
     static boolean iosBadges = true;
     /**

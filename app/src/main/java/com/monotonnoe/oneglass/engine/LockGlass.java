@@ -116,11 +116,24 @@ final class LockGlass {
      * between 2.2 and 0.73 pt from the outline, so over a bright wallpaper a dark band runs
      * inside the rim (127, 89, 152 down the foot of the iPhone's 1).
      *
-     * <p>9.05, asked for as iOS's candy (the fit above looked grey and baked): what is behind is
-     * lightened by the clock's colour (a screen blend, so a lavender clock keeps a lavender
-     * glass), made more vivid and brighter, and bent by a lens over the stroke's dome (the
-     * glyph blurred into a height map, as the icons' depth), lit on its upper slopes and
-     * shaded at its feet. Each is a setting ({@link #BRIGHT}).
+     * <p>9.07, measured on the user's iPhone screenshot (9:41 over the beige iOS 26
+     * wallpaper, 1.145 px a pt), to a tenth of a pixel:
+     * <ul>
+     * <li>the fill is the wallpaper blurred by about 8 pt (sigma: a sharp edge of the wallpaper
+     * spreads over 24 px, 10 to 90 %, under the 1) at 0.94, plus 0.24 of light in the clock's
+     * colour, added: (0.944, 0.943, 0.923) b + (0.253, 0.237, 0.230), 7.7 levels rms. A screen
+     * blend fits twice as badly (17). Adding keeps the wallpaper's colour as vivid as it was,
+     * so the glass looks lighter and still coloured: the candy;</li>
+     * <li>a lens along the edge, about 0.15 of the stroke wide, bends in what lies further in,
+     * about 1.5 strokes away (the 1's left edge shows the wallpaper beyond its right side:
+     * +38 where that is brighter, -69 where darker, the right edge the other way);</li>
+     * <li>light on the rim, from above and below: +96 levels on the top edge, +77 on the
+     * bottom, +11 to +15 on the sides (12 angles round the colon's dot, close to
+     * 0.13 + 0.87 |n.y|), fading inwards by e every 1.05 pt (+64, +26, +12, +8, +4 a pixel);</li>
+     * <li>a dark line just outside: the wallpaper at 0.865 on the first pixel (0.87 pt), then
+     * 0.94, gone by 3 pt.</li>
+     * </ul>
+     * Each has its setting ({@link #C_REFRACTION} to {@link #C_RIM}, {@link #BRIGHT}).
      *
      * <p>Lengths are in points, taken as dp here; the glyph's distance field ({@link GlyphSdf})
      * gives each pixel's depth and the outline's normal.
@@ -131,85 +144,47 @@ final class LockGlass {
             + "uniform shader sdf;\n"
             + "uniform float range;\n"
             + "uniform float unit;\n"
-            + "uniform float2 light;\n"
-            + "uniform shader height;\n"
-            + "uniform float2 hs;\n"
             + "uniform float3 tone;\n"
             + "uniform float lift;\n"
             + "uniform float sat;\n"
             + "uniform float bright;\n"
             + "uniform float refr;\n"
-            + "uniform float depth;\n"
+            + "uniform float band;\n"
+            + "uniform float shade;\n"
             + "uniform float rim;\n"
-            // A line of the bevel at depth c (pt), a gaussian w (pt) wide, averaged over the
-            // pixel's breadth across the edge (fw px): lines thinner than a pixel would flicker
-            // along curves if only sampled at pixel centres.
-            + "float cdf(float x) {\n"
-            + "    return 1.0 / (1.0 + exp(clamp(-1.702 * x, -30.0, 30.0)));\n"
-            + "}\n"
-            + "float line(float d, float c, float w, float fw) {\n"
-            + "    float sg = w * unit;\n"
-            + "    float h = 0.5 * fw;\n"
-            + "    float m = c * unit;\n"
-            + "    return (cdf((d + h - m) / sg) - cdf((d - h - m) / sg)) * sg * 2.5066 / fw;\n"
-            + "}\n"
-            // The dome's height and slope, from its small map: four texels mixed by hand
-            // (a raw buffer is read unfiltered).
-            + "half4 dome(float2 p) {\n"
-            + "    float2 q = p / hs - 0.5;\n"
-            + "    float2 i = floor(q);\n"
-            + "    float2 t = q - i;\n"
-            + "    half4 a = height.eval((i + float2(0.5, 0.5)) * hs);\n"
-            + "    half4 b = height.eval((i + float2(1.5, 0.5)) * hs);\n"
-            + "    half4 c = height.eval((i + float2(0.5, 1.5)) * hs);\n"
-            + "    half4 d = height.eval((i + float2(1.5, 1.5)) * hs);\n"
-            + "    return mix(mix(a, b, half(t.x)), mix(c, d, half(t.x)), half(t.y));\n"
-            + "}\n"
             + "half4 main(float2 p) {\n"
             + "    half4 f = sdf.eval(p);\n"
             + "    float s = (float(f.r) - 0.5) * 2.0 * range;\n"
             + "    float2 n = float2(f.gb) * 2.0 - 1.0;\n"
             + "    n = length(n) > 0.05 ? normalize(n) : float2(0.0, -1.0);\n"
-            + "    float c = abs(dot(n, light));\n"
-            + "    float fw = abs(n.x) + abs(n.y);\n"
-            + "    float k = 0.35 + 0.65 * c * c;\n"
-            + "    float drop = smoothstep(0.3, 0.8, n.y);\n"
-            + "    float d = -s;\n"
+            + "    float d = max(-s, 0.0);\n"
             + "    half a = mask.eval(p).a;\n"
-            // The lens: the slope bends what is behind towards the edge (as the icons' glass).
-            + "    float2 g = float2(dome(p).gb) * 2.0 - 1.0;\n"
-            + "    half3 b = content.eval(p - refr * g).rgb;\n"
-            // Candy: the wallpaper's colour lightened by the clock's (a screen), then made
-            // more vivid and brighter.
-            + "    half3 col = 1.0 - (1.0 - b) * (1.0 - half3(tone) * half(lift));\n"
+            // The lens: near the edge, what lies further in (n points out).
+            + "    float w = 1.0 - smoothstep(0.0, band, d);\n"
+            + "    half3 b = content.eval(p - n * (refr * w * w)).rgb;\n"
+            // The fill: the wallpaper at 0.94 plus light in the clock's colour, added.
+            + "    half3 col = b * 0.94 + half3(tone) * half(lift);\n"
             + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
-            + "    col = clamp((half3(l) + (col - half3(l)) * half(sat)) * half(bright),"
-            + " half3(0.0), half3(1.0));\n"
-            // The dome lit from above, its foot in shade; the depth at the bottom of each stroke.
-            + "    float top = clamp(g.y, 0.0, 1.0);\n"
-            + "    float foot = clamp(-g.y, 0.0, 1.0);\n"
-            + "    float t = mix(1.0, smoothstep(0.73 * unit, 2.2 * unit, d), drop * depth);\n"
-            + "    t *= 1.0 - 0.35 * depth * foot * foot;\n"
-            + "    float v = rim * (k * (0.33 * line(d, 0.5, 0.45, fw) + 0.06 * line(d, 2.2, 1.2, fw))"
-            + " + 0.22 * top * top);\n"
-            + "    half3 glass = clamp(col * half(t) + half3(v), half3(0.0), half3(1.0));\n"
-            + "    float glow = s > 0.0 ? 0.03 * k * rim\n"
-            + "        * (1.0 - smoothstep(1.2 * unit - 0.5, 1.2 * unit + 0.5, s)) : 0.0;\n"
-            + "    return half4(glass * a + half3(glow) * (1.0 - a), a);\n"
+            + "    col = (half3(l) + (col - half3(l)) * half(sat)) * half(bright);\n"
+            // The rim's light, from above (and less from below), fading inwards.
+            + "    float k = (0.13 + 0.87 * abs(n.y)) * (n.y > 0.0 ? 0.8 : 1.0);\n"
+            + "    float v = rim * k * 0.42 * exp(-d / (1.05 * unit));\n"
+            + "    half3 glass = clamp(col + half3(v), half3(0.0), half3(1.0));\n"
+            // The dark line just outside, over the wallpaper.
+            + "    float o = s > 0.0 ? shade * 0.22 * exp(-s / unit)\n"
+            + "        * (1.0 - smoothstep(3.0 * unit, 4.0 * unit, s)) : 0.0;\n"
+            + "    return half4(glass * a, a + half(o) * (1.0 - a));\n"
             + "}\n";
 
     /** The frost (sigma, dp) as set: 0..40, 16.3 measured on the iPhone. */
     private static float blurDp(int[] s) {
-        return s.length > C_BLUR ? Math.max(0, Math.min(40, s[C_BLUR])) : 12f;
+        return s.length > C_BLUR ? Math.max(0, Math.min(40, s[C_BLUR])) : 8f;
     }
 
     private static float setting(int[] s, int i, float fallback) {
         return s.length > i ? s[i] / 100f : fallback;
     }
 
-    /** The rim's light: from up and to the right, 35 degrees from the horizontal. */
-    private static final float LIGHT_X = 0.81915f;
-    private static final float LIGHT_Y = -0.57358f;
     /** The frosting's blur (sigma) on screen, and the depth the distance field keeps, in dp. */
     private static final float IOS26_RANGE_DP = 5f;
     /** The blur the distance field reads the outline through (dp): good to about 3.9 dp. */
@@ -259,7 +234,7 @@ final class LockGlass {
         }
     }
 
-    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 115, 100, 55, 12, 160, 60, 35, 100};
+    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 8, 100, 100, 15, 100};
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
@@ -759,12 +734,8 @@ final class LockGlass {
         private Bitmap sdf;
         private BitmapShader sdfShader;
         private float sdfRange;
-        /** The glyph as a dome of glass, for its lens (9.05): a map f times smaller. */
-        private BitmapShader domeShader;
-        private int domeF = 1;
-        private float domeSigma;
+        /** The glyph's average stroke width (glass px), for its lens. */
         private float stroke;
-        private final Matrix domeMatrix = new Matrix();
         /** The node shows the frosted picture (else the picture, blurred by the effect). */
         private boolean frostedUsed;
         private int heldW;
@@ -863,7 +834,6 @@ final class LockGlass {
                 maskShader.setLocalMatrix(null);
                 if (sdfShader != null) sdfShader.setLocalMatrix(null);
                 stretched = false;
-                placeDome();
                 effect(s, color);
             } else if (color != builtColor) {
                 if (!empty) {
@@ -947,7 +917,6 @@ final class LockGlass {
                 // A digit drawn empty (no glyph yet) gets no glass.
                 stroke = strokeWidth(mask);
                 empty = stroke < 0f;
-                domeShader = null;
                 if (empty) {
                     maskShader = null;
                     sdf = null;
@@ -969,7 +938,6 @@ final class LockGlass {
                 maskShader = null;
                 sdf = null;
                 sdfShader = null;
-                domeShader = null;
                 empty = true;
                 throw t;
             }
@@ -981,7 +949,6 @@ final class LockGlass {
             maskShader.setLocalMatrix(stretch);
             if (sdfShader != null) sdfShader.setLocalMatrix(stretch);
             stretched = true;
-            placeDome();
             effect(s, color);
             askSettle(view());
         }
@@ -1036,22 +1003,23 @@ final class LockGlass {
             RuntimeShader glass = ios26Shader();
             glass.setInputShader("mask", maskShader);
             glass.setInputBuffer("sdf", sdfShader);
-            glass.setInputBuffer("height", domeShader);
             float unit = density();
             glass.setFloatUniform("range", sdfRange);
             glass.setFloatUniform("unit", unit);
-            glass.setFloatUniform("light", LIGHT_X, LIGHT_Y);
             float sx = stretched ? width / (float) heldW : 1f;
-            float sy = stretched ? height / (float) heldH : 1f;
-            glass.setFloatUniform("hs", domeF * sx, domeF * sy);
             // The candy: the clock's colour, as One UI picks it from the wallpaper.
             glass.setFloatUniform("tone", Color.red(color) / 255f, Color.green(color) / 255f,
                     Color.blue(color) / 255f);
-            glass.setFloatUniform("lift", setting(s, C_LIFT, 0.55f));
-            glass.setFloatUniform("sat", setting(s, C_SATURATION, 1.6f));
-            glass.setFloatUniform("bright", setting(s, BRIGHT, 1.15f));
-            glass.setFloatUniform("refr", setting(s, C_REFRACTION, 1f) * 1.2f * domeSigma * sx);
-            glass.setFloatUniform("depth", setting(s, C_DEPTH, 0.6f));
+            glass.setFloatUniform("lift", setting(s, C_LIFT, 0.24f));
+            glass.setFloatUniform("sat", setting(s, C_SATURATION, 1f));
+            glass.setFloatUniform("bright", setting(s, BRIGHT, 1f));
+            // The lens: its width a share of the stroke (within the field's depth), its bend
+            // 1.5 strokes at 100 %.
+            float st = (stroke > 0f ? stroke : 10f * unit) * sx;
+            float lens = s.length > C_LENS ? Math.max(5, Math.min(80, s[C_LENS])) : 15;
+            glass.setFloatUniform("band", Math.min(0.95f * sdfRange * sx, st * lens / 100f));
+            glass.setFloatUniform("refr", setting(s, C_REFRACTION, 1f) * 1.5f * st);
+            glass.setFloatUniform("shade", setting(s, C_DEPTH, 1f));
             glass.setFloatUniform("rim", setting(s, C_RIM, 1f));
             RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
             frostedUsed = frosted != null;
@@ -1066,27 +1034,8 @@ final class LockGlass {
             node.setPosition(0, 0, width, height);
         }
 
-        /** The dome's map where the glass now is (its own scale, and the stretch if any). */
-        private void placeDome() {
-            if (domeShader == null) return;
-            domeMatrix.setScale(domeF, domeF);
-            if (stretched) domeMatrix.postConcat(stretch);
-            domeShader.setLocalMatrix(domeMatrix);
-        }
-
-        /** The glyph's distance field and dome, made now from the mask when it has none yet. */
+        /** The glyph's distance field, made now from the mask when it has none yet. */
         private void derived(int[] s) {
-            if (domeShader == null) {
-                // The lens as wide as the setting's share of the stroke, made on a map small
-                // enough that its blur is about 3 px.
-                float bevel = s.length > C_LENS ? Math.max(5, Math.min(80, s[C_LENS])) : 35;
-                float st = stroke > 0f ? stroke : strokeWidth(mask);
-                domeSigma = Math.max(1.5f * density(), st * bevel / 100f);
-                domeF = Math.max(1, Math.round(domeSigma / 3f));
-                Bitmap dome = GlyphSdf.height(mask, domeF, domeSigma / domeF);
-                domeShader = new BitmapShader(dome, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                placeDome();
-            }
             if (sdfShader == null) {
                 sdfRange = IOS26_RANGE_DP * density();
                 sdf = GlyphSdf.build(mask, sdfRange, IOS26_SDF_BLUR_DP * density());
