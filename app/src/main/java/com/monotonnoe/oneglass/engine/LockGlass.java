@@ -964,9 +964,9 @@ final class LockGlass {
                 into.scale(width / (float) v.getWidth(), height / (float) v.getHeight());
                 XposedBridge.invokeOriginalMethod(p.method, v, new Object[]{into});
                 // In the status: how much One UI scales the clock, and the glass's size.
-                state = state.replaceAll("; digit [0-9]+x[0-9]+ px for [0-9]+x[0-9]+", "")
+                state = state.replaceAll("; digit [0-9]+x[0-9]+ px for [0-9]+x[0-9]+ \\w+", "")
                         + "; digit " + width + "x" + height + " px for " + v.getWidth() + "x"
-                        + v.getHeight();
+                        + v.getHeight() + (ios26(s) ? " ios26" : " classic");
                 LockScreenDiag.report();
                 // The digit as drawn is the mask: its alpha is the glyph, and the glass reads
                 // only that, so the mask keeps one byte a pixel instead of four.
