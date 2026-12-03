@@ -152,6 +152,7 @@ final class LockGlass {
             + "uniform float band;\n"
             + "uniform float shade;\n"
             + "uniform float rim;\n"
+            + "uniform float hue;\n"
             + "half4 main(float2 p) {\n"
             + "    half4 f = sdf.eval(p);\n"
             + "    float s = (float(f.r) - 0.5) * 2.0 * range;\n"
@@ -161,14 +162,14 @@ final class LockGlass {
             + "    half a = mask.eval(p).a;\n"
             // The lens: near the edge, what lies further in (n points out).
             + "    float w = 1.0 - smoothstep(0.0, band, d);\n"
-            + "    half3 b = content.eval(p - n * (refr * w * w)).rgb;\n"
+            + "    half3 b = content.eval(p - n * (refr * w * w * w)).rgb;\n"
             // The fill: the wallpaper at 0.94 plus light in the clock's colour, added.
-            + "    half3 col = b * 0.94 + half3(tone) * half(lift);\n"
+            + "    half3 col = b * 0.94 + mix(half3(1.0), half3(tone), half(hue)) * half(lift);\n"
             + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
             + "    col = (half3(l) + (col - half3(l)) * half(sat)) * half(bright);\n"
             // The rim's light, from above (and less from below), fading inwards.
-            + "    float k = (0.13 + 0.87 * abs(n.y)) * (n.y > 0.0 ? 0.8 : 1.0);\n"
-            + "    float v = rim * k * 0.42 * exp(-d / (1.05 * unit));\n"
+            + "    float k = (0.3 + 0.7 * abs(n.y)) * (n.y > 0.0 ? 0.8 : 1.0);\n"
+            + "    float v = rim * k * (0.5 * exp(-d / (0.4 * unit)) + 0.16 * exp(-d / (1.6 * unit)));\n"
             + "    half3 glass = clamp(col + half3(v), half3(0.0), half3(1.0));\n"
             // The dark line just outside, over the wallpaper.
             + "    float o = s > 0.0 ? shade * 0.22 * exp(-s / unit)\n"
@@ -178,7 +179,7 @@ final class LockGlass {
 
     /** The frost (sigma, dp) as set: 0..40, 16.3 measured on the iPhone. */
     private static float blurDp(int[] s) {
-        return s.length > C_BLUR ? Math.max(0, Math.min(40, s[C_BLUR])) : 8f;
+        return s.length > C_BLUR ? Math.max(0, Math.min(40, s[C_BLUR])) : 6f;
     }
 
     private static float setting(int[] s, int i, float fallback) {
@@ -234,7 +235,7 @@ final class LockGlass {
         }
     }
 
-    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 8, 100, 100, 15, 100};
+    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 6, 100, 100, 15, 100};
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
@@ -478,6 +479,11 @@ final class LockGlass {
             if (refrost && pic != null) {
                 frosted = null;
                 frost(pic);
+            } else {
+                // Any other value: the digits' glass made again now (9.08: it waited for the
+                // digit to change, so the sliders seemed to do nothing).
+                generation++;
+                for (View v : DIGITS.keySet()) if (v != null) v.invalidate();
             }
             LockButtons.refresh();
         }
@@ -1018,7 +1024,10 @@ final class LockGlass {
             float st = (stroke > 0f ? stroke : 10f * unit) * sx;
             float lens = s.length > C_LENS ? Math.max(5, Math.min(80, s[C_LENS])) : 15;
             glass.setFloatUniform("band", Math.min(0.95f * sdfRange * sx, st * lens / 100f));
-            glass.setFloatUniform("refr", setting(s, C_REFRACTION, 1f) * 1.5f * st);
+            glass.setFloatUniform("refr", setting(s, C_REFRACTION, 1f) * 0.6f * st);
+            // The clock's colour in the glass's light: half of it, the rest white (all of it
+            // read as tinted plastic over a dark wallpaper).
+            glass.setFloatUniform("hue", 0.5f);
             glass.setFloatUniform("shade", setting(s, C_DEPTH, 1f));
             glass.setFloatUniform("rim", setting(s, C_RIM, 1f));
             RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
