@@ -76,12 +76,19 @@ final class LockGlass {
     static final int IOS26 = 30;
     static final int CLOCK_FONT = 31;
     /**
-     * 9.05: the clock glass's settings. [1] the lens's bend (%), [2] the frost (dp), [3] the
-     * colour's saturation (%), [4] how much the clock's colour lightens the glass (%), [5] the
-     * depth at the strokes' feet (%), [6] the lens's width (% of the stroke), [7] the rim's
-     * light (%), and [34] the brightness (%).
+     * The candy clock glass's settings (9.05; on their own indices from 9.06): [34] the
+     * brightness (%), [35] the lens's bend (%), [36] how much the clock's colour lightens the
+     * glass (%), [37] the frost (dp), [38] the colour's saturation (%), [39] the depth at the
+     * strokes' feet (%), [40] the lens's width (% of the stroke), [41] the rim's light (%).
      */
     static final int BRIGHT = 34;
+    static final int C_REFRACTION = 35;
+    static final int C_LIFT = 36;
+    static final int C_BLUR = 37;
+    static final int C_SATURATION = 38;
+    static final int C_DEPTH = 39;
+    static final int C_LENS = 40;
+    static final int C_RIM = 41;
     /**
      * Always iOS 26's glass (9.01): the older refracting bevel ([30] off) is gone. It still
      * came up for some (One UI 8.0 among them) where the switch arrived off.
@@ -193,7 +200,7 @@ final class LockGlass {
 
     /** The frost (sigma, dp) as set: 0..40, 16.3 measured on the iPhone. */
     private static float blurDp(int[] s) {
-        return s.length > BLUR ? Math.max(0, Math.min(40, s[BLUR])) : IOS26_BLUR_DP;
+        return s.length > C_BLUR ? Math.max(0, Math.min(40, s[C_BLUR])) : 12f;
     }
 
     private static float setting(int[] s, int i, float fallback) {
@@ -204,7 +211,6 @@ final class LockGlass {
     private static final float LIGHT_X = 0.81915f;
     private static final float LIGHT_Y = -0.57358f;
     /** The frosting's blur (sigma) on screen, and the depth the distance field keeps, in dp. */
-    private static final float IOS26_BLUR_DP = 16.3f;
     private static final float IOS26_RANGE_DP = 5f;
     /** The blur the distance field reads the outline through (dp): good to about 3.9 dp. */
     private static final float IOS26_SDF_BLUR_DP = 1.5f;
@@ -253,7 +259,7 @@ final class LockGlass {
         }
     }
 
-    static volatile int[] settings = {1, 100, 12, 160, 55, 60, 35, 100, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 115};
+    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 115, 100, 55, 12, 160, 60, 35, 100};
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
@@ -1041,12 +1047,12 @@ final class LockGlass {
             // The candy: the clock's colour, as One UI picks it from the wallpaper.
             glass.setFloatUniform("tone", Color.red(color) / 255f, Color.green(color) / 255f,
                     Color.blue(color) / 255f);
-            glass.setFloatUniform("lift", setting(s, TINT, 0.55f));
-            glass.setFloatUniform("sat", setting(s, SATURATION, 1.6f));
+            glass.setFloatUniform("lift", setting(s, C_LIFT, 0.55f));
+            glass.setFloatUniform("sat", setting(s, C_SATURATION, 1.6f));
             glass.setFloatUniform("bright", setting(s, BRIGHT, 1.15f));
-            glass.setFloatUniform("refr", setting(s, REFRACTION, 1f) * 1.2f * domeSigma * sx);
-            glass.setFloatUniform("depth", setting(s, FROST, 0.6f));
-            glass.setFloatUniform("rim", setting(s, HIGHLIGHT, 1f));
+            glass.setFloatUniform("refr", setting(s, C_REFRACTION, 1f) * 1.2f * domeSigma * sx);
+            glass.setFloatUniform("depth", setting(s, C_DEPTH, 0.6f));
+            glass.setFloatUniform("rim", setting(s, C_RIM, 1f));
             RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
             frostedUsed = frosted != null;
             if (frostedUsed) {
@@ -1073,7 +1079,7 @@ final class LockGlass {
             if (domeShader == null) {
                 // The lens as wide as the setting's share of the stroke, made on a map small
                 // enough that its blur is about 3 px.
-                float bevel = s.length > BEVEL ? Math.max(5, Math.min(80, s[BEVEL])) : 35;
+                float bevel = s.length > C_LENS ? Math.max(5, Math.min(80, s[C_LENS])) : 35;
                 float st = stroke > 0f ? stroke : strokeWidth(mask);
                 domeSigma = Math.max(1.5f * density(), st * bevel / 100f);
                 domeF = Math.max(1, Math.round(domeSigma / 3f));
