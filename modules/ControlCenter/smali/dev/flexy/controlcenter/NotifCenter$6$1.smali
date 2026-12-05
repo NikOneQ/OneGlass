@@ -51,7 +51,7 @@
         }
     .end annotation
 
-    .line 802
+    .line 806
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$6;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->val$a:Landroid/graphics/Bitmap;
@@ -70,7 +70,7 @@
 .method public run()V
     .registers 4
 
-    .line 805
+    .line 809
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$6;
 
     iget v0, v0, Ldev/flexy/controlcenter/NotifCenter$6;->val$g:I
@@ -111,7 +111,7 @@
 
     goto :goto_53
 
-    .line 806
+    .line 810
     :cond_25
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$6;
 
@@ -122,7 +122,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdSharp:Landroid/graphics/Bitmap;
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1302(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 807
+    .line 811
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$6;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$6;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -132,7 +132,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdMid:Landroid/graphics/Bitmap;
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1402(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 808
+    .line 812
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$6;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$6;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -142,7 +142,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdFull:Landroid/graphics/Bitmap;
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1502(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 809
+    .line 813
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$6;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$6;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -154,17 +154,17 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdAt:J
     invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->access$1602(Ldev/flexy/controlcenter/NotifCenter;J)J
 
-    .line 810
+    .line 814
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$6$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$6;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$6;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {v0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 811
+    .line 815
     return-void
 
-    .line 805
+    .line 809
     :cond_53
     :goto_53
     return-void

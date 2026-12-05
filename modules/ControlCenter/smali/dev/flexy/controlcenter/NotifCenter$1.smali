@@ -21,7 +21,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 250
+    .line 254
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -32,7 +32,7 @@
 .method public run()V
     .registers 3
 
-    .line 253
+    .line 257
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->self:Ljava/lang/ref/WeakReference;
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$000()Ljava/lang/ref/WeakReference;
 
@@ -44,7 +44,7 @@
 
     check-cast v0, Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 254
+    .line 258
     if-eqz v0, :cond_19
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->shown:Z
@@ -54,26 +54,26 @@
 
     if-eqz v1, :cond_19
 
-    .line 255
+    .line 259
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->reload()V
     invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$200(Ldev/flexy/controlcenter/NotifCenter;)V
 
-    .line 256
+    .line 260
     invoke-virtual {v0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
     goto :goto_1f
 
-    .line 257
+    .line 261
     :cond_19
     if-eqz v0, :cond_1f
 
-    .line 258
+    .line 262
     const/4 v1, 0x1
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->stale:Z
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$302(Ldev/flexy/controlcenter/NotifCenter;Z)Z
 
-    .line 260
+    .line 264
     :cond_1f
     :goto_1f
     return-void
