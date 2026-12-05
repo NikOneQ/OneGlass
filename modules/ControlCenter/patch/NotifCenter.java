@@ -213,11 +213,14 @@ final class NotifCenter extends View {
             0.321f, 0.321f};
     private static final float SCALE = 0.25f;
 
-    /** The opening, in ms (measured frame by frame on the concept's video). */
-    private static final float CLOCK_TAU = 128f;
-    private static final float DATE_AT = 100f;
-    private static final float DATE_TAU = 110f;
-    private static final float DATE_DX = 14f;
+    /**
+     * The opening, in ms (measured frame by frame on the concept's video). The time grows out of
+     * the status bar's clock (time constant 112 ms); the date fades in beside it from 80 ms
+     * (time constant 50 ms) and goes down with it, without sliding sideways.
+     */
+    private static final float CLOCK_TAU = 112f;
+    private static final float DATE_AT = 80f;
+    private static final float DATE_TAU = 50f;
     private static final float SPRING_W = 15.4f;
     private static final float SPRING_Z = 0.70f;
     private static final float DROP = 50f;
@@ -227,8 +230,9 @@ final class NotifCenter extends View {
     private static final float FADE_SEG = 70f;
     private static final float[] STARTS = {45f, 73f, 107f, 140f, 173f, 190f, 220f};
     private static final float STAGGER = 30f;
-    private static final float BLUR_MS = 120f;
-    private static final float DIM_TAU = 55f;
+    /** The background blurs in 150 ms and darkens in 120 (easing out). */
+    private static final float BLUR_MS = 150f;
+    private static final float DIM_MS = 120f;
     private static final float END = 1000f;
     /** How much of the opening a part-way drag allows: the opening follows the finger. */
     private static final float CAP = 800f;
@@ -850,7 +854,8 @@ final class NotifCenter extends View {
         if (full == null || mid == null || sharp == null) return;
         float in = clamp((now - bdAt) / 90f);
         float s = smooth(t / BLUR_MS);
-        float dim = 1f - (float) Math.exp(-t / DIM_TAU);
+        float rest = 1f - clamp(t / DIM_MS);
+        float dim = 1f - rest * rest;
         int save = in < 1f ? c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(in * 255))
                 : c.save();
         c.translate(-screenX, -screenY);
@@ -1305,7 +1310,7 @@ final class NotifCenter extends View {
 
     private void paint(Canvas c, float t, long now) {
         drawBackdrop(c, t, now);
-        drawStatus(c, clamp(t / 150f));
+        drawStatus(c, clamp(t / 50f));
         headerText(now);
         int save = c.save();
         if (scrollY > 0f) c.clipRect(0, statusBar - screenY, getWidth(), getHeight());
@@ -1413,11 +1418,9 @@ final class NotifCenter extends View {
         timeP.setColor(white(clamp(t / 50f)));
         c.drawText(timeText, ink - timeInkL * k, base, timeP);
         timeP.setTextSize(eSize);
-        float da = clamp((t - DATE_AT) / 150f) * DATE_ALPHA;
-        if (da <= 0f) return;
-        float dk = 1f - (float) Math.exp(-Math.max(0f, t - DATE_AT) / DATE_TAU);
-        if (t >= END) dk = 1f;
-        float x = ink + timeInkW * k + DATE_GAP * u - DATE_DX * u * (1f - dk);
+        if (t <= DATE_AT) return;
+        float da = (t >= END ? 1f : 1f - (float) Math.exp(-(t - DATE_AT) / DATE_TAU)) * DATE_ALPHA;
+        float x = ink + timeInkW * k + DATE_GAP * u;
         float mid = base - timeDigits * k / 2f;
         dateP.setColor(white(da));
         c.drawText(dateText, x - dateInkL, mid + dateDigits / 2f + 0.3f * u, dateP);
