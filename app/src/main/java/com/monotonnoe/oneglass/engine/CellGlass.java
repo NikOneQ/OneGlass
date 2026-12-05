@@ -400,6 +400,8 @@ final class CellGlass {
                 float milk = Math.max(0.0f, Math.min(1.0f, Config.dockMilk * (night ? 1.0f : DOCK_DAY_MILK)));
                 DOCK_TRAY.faceGain = Config.dockTrayGain * (1.0f - milk);
                 DOCK_TRAY.faceOffset = milk;
+                // 9.13: only the dock's own milkiness (the Home glass's is not laid over it too).
+                DOCK_TRAY.milk = 0.0f;
                 DOCK_TRAY.tint = 0;
                 try {
                     if (DOCK_TRAY.draw(canvas, viewGroup, TRAY_RECT, f2, 1.0f, (Config.dockBlur * f3) / max2)) {

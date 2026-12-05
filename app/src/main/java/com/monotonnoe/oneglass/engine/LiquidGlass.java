@@ -1880,6 +1880,8 @@ final class LiquidGlass {
         float zoom = LiquidGlass.DEPTH;
         float faceGain = LiquidGlass.DEPTH;
         float faceOffset = 0.0f;
+        /** 9.13: the milky layer over this glass (NaN: the Home screen glass's setting). */
+        float milk = Float.NaN;
         float lookPx = LiquidGlass.DEPTH;
         private float lastLookPx = LiquidGlass.DEPTH;
         float lensK = LiquidGlass.IOS_LENS_K;
@@ -2349,9 +2351,10 @@ final class LiquidGlass {
             }
             // The milky layer laid over the finished glass (its own setting): white of this
             // alpha over everything the shader drew inside the shape, the glass under it as is.
-            if (g[12] != Config.glassMilk) {
-                s.setFloatUniform("milk", Config.glassMilk);
-                g[12] = Config.glassMilk;
+            float milkHere = Float.isNaN(milk) ? Config.glassMilk : milk;
+            if (g[12] != milkHere) {
+                s.setFloatUniform("milk", milkHere);
+                g[12] = milkHere;
             }
             s.setFloatUniform("toContent", m9[Matrix.MSCALE_X], m9[Matrix.MSKEW_X],
                     m9[Matrix.MSKEW_Y], m9[Matrix.MSCALE_Y]);
