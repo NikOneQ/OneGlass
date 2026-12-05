@@ -728,6 +728,8 @@
     invoke-static {}, Ldev/flexy/controlcenter/CCHost;->apply()V
 
     .line 270
+    invoke-static {p0}, Ldev/flexy/controlcenter/NotifCenter;->attach(Landroid/view/ViewGroup;)V
+
     return-void
 
     .line 264

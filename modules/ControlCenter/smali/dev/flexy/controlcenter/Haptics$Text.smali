@@ -15,6 +15,10 @@
 
 
 # instance fields
+.field center:Ljava/lang/String;
+
+.field centerFooter:Ljava/lang/String;
+
 .field feelFooter:Ljava/lang/String;
 
 .field feelHeader:Ljava/lang/String;
@@ -50,7 +54,7 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 189
+    .line 202
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -59,7 +63,7 @@
 .method synthetic constructor <init>(Ldev/flexy/controlcenter/Haptics$1;)V
     .registers 2
 
-    .line 189
+    .line 202
     invoke-direct {p0}, Ldev/flexy/controlcenter/Haptics$Text;-><init>()V
 
     return-void

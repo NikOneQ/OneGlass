@@ -736,7 +736,7 @@
     iget-object v2, p1, Lde/robv/android/xposed/callbacks/XC_LoadPackage$LoadPackageParam;->classLoader:Ljava/lang/ClassLoader;
 
     .line 29
-    const-string v0, "Control Center 2.46 in System UI"
+    const-string v0, "Control Center 2.47 in System UI"
 
     invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
 
@@ -782,6 +782,8 @@
     .line 61
     :goto_35
     invoke-static {v2}, Ldev/flexy/controlcenter/QsQuiet;->installHooks(Ljava/lang/ClassLoader;)V
+
+    invoke-static {v2}, Ldev/flexy/controlcenter/NotifCenter;->installHooks(Ljava/lang/ClassLoader;)V
 
     .line 67
     :try_start_38

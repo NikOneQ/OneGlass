@@ -3,7 +3,7 @@
 .source "Haptics.java"
 
 # interfaces
-.implements Ljava/lang/Runnable;
+.implements Ldev/flexy/controlcenter/GlassToggle$Listener;
 
 
 # annotations
@@ -32,7 +32,7 @@
         }
     .end annotation
 
-    .line 150
+    .line 155
     iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$6;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$6;->val$p:Landroid/content/SharedPreferences;
@@ -44,17 +44,19 @@
 
 
 # virtual methods
-.method public run()V
-    .registers 3
+.method public onChanged(Z)V
+    .registers 5
 
-    .line 153
+    .line 158
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$6;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$6;->val$p:Landroid/content/SharedPreferences;
 
-    # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
+    const-string v2, "haptic_touch"
 
-    .line 154
+    # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
+    invoke-static {v0, v1, v2, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
+
+    .line 159
     return-void
 .end method

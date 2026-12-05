@@ -3,7 +3,7 @@
 .source "Haptics.java"
 
 # interfaces
-.implements Ldev/flexy/controlcenter/GlassSegmented$Listener;
+.implements Ldev/flexy/controlcenter/GlassToggle$Listener;
 
 
 # annotations
@@ -22,20 +22,24 @@
 
 .field final synthetic val$p:Landroid/content/SharedPreferences;
 
+.field final synthetic val$t:Ldev/flexy/controlcenter/Haptics$Text;
+
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;)V
-    .registers 3
+.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Landroid/content/SharedPreferences;Ldev/flexy/controlcenter/Haptics$Text;)V
+    .registers 4
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()V"
         }
     .end annotation
 
-    .line 115
+    .line 113
     iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$3;->val$p:Landroid/content/SharedPreferences;
+
+    iput-object p3, p0, Ldev/flexy/controlcenter/Haptics$3;->val$t:Ldev/flexy/controlcenter/Haptics$Text;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -44,20 +48,52 @@
 
 
 # virtual methods
-.method public onSelected(I)V
+.method public onChanged(Z)V
     .registers 5
 
-    .line 118
+    .line 116
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$3;->val$p:Landroid/content/SharedPreferences;
 
-    const-string v2, "haptic_style"
+    const-string v2, "haptic_on"
 
     # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
     invoke-static {v0, v1, v2, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
 
+    .line 117
+    # getter for: Ldev/flexy/controlcenter/Haptics;->mainValue:Ljava/lang/ref/WeakReference;
+    invoke-static {}, Ldev/flexy/controlcenter/Haptics;->access$100()Ljava/lang/ref/WeakReference;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Landroid/widget/TextView;
+
+    .line 118
+    if-eqz v0, :cond_21
+
+    iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$3;->val$t:Ldev/flexy/controlcenter/Haptics$Text;
+
+    if-eqz p1, :cond_1c
+
+    iget-object v1, v1, Ldev/flexy/controlcenter/Haptics$Text;->on:Ljava/lang/String;
+
+    goto :goto_1e
+
+    :cond_1c
+    iget-object v1, v1, Ldev/flexy/controlcenter/Haptics$Text;->off:Ljava/lang/String;
+
+    :goto_1e
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
     .line 119
+    :cond_21
+    if-eqz p1, :cond_2a
+
     iget-object p1, p0, Ldev/flexy/controlcenter/Haptics$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$3;->val$p:Landroid/content/SharedPreferences;
@@ -66,5 +102,6 @@
     invoke-static {p1, v0}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
 
     .line 120
+    :cond_2a
     return-void
 .end method

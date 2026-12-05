@@ -1279,6 +1279,8 @@
     invoke-static {v2}, Ldev/flexy/controlcenter/SystemBlur;->update(Z)V
 
     .line 290
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->update()V
+
     return-void
 
     .line 277
@@ -1573,6 +1575,8 @@
 
     .line 197
     :cond_30
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->update()V
+
     return-void
 
     .line 193

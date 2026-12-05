@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 83
+    .line 86
     iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$1;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,13 +43,13 @@
 .method public run()V
     .registers 3
 
-    .line 86
+    .line 89
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$1;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     const-string v1, "haptics"
 
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/SettingsActivity;->access$9001(Ldev/flexy/controlcenter/SettingsActivity;Ljava/lang/String;)V
 
-    .line 87
+    .line 90
     return-void
 .end method
