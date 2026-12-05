@@ -19,6 +19,10 @@
 
 .field item:Ldev/flexy/controlcenter/NotifCenter$Item;
 
+.field key:Ljava/lang/String;
+
+.field order:I
+
 .field stackItems:Ljava/util/List;
     .annotation system Ldalvik/annotation/Signature;
         value = {
@@ -38,7 +42,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 141
+    .line 282
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void

@@ -11,22 +11,25 @@ import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
-import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.session.MediaController;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.text.Layout;
@@ -34,6 +37,7 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
+import android.view.Display;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -41,11 +45,14 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
 import android.widget.OverScroller;
+import android.widget.TextView;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,17 +60,27 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * 2.47: an iOS 26 style Notification Center in place of One UI's notification panel (the
- * shade's left side): the time and date, a "Priority | Recent" switch and a button that clears
- * all, the playing media as a live activity, then the notifications as glass cards. Priority
- * puts them in iOS's order (live activities, calls, time sensitive, communication) with the
- * rest in a stack at the end; Recent lists them all, newest first.
+ * An iOS 26 Notification Center in place of One UI's notification panel (the shade's left
+ * side), drawn from the "Hierarchy" concept: the time and date, a "Priority | Recent" switch and
+ * a button that clears all, the playing media as a live activity, then the notifications as
+ * glass cards. Priority puts them in iOS's order (live activities, calls, time sensitive,
+ * communication) with the rest in a stack at the end; Recent lists them all, newest first.
+ *
+ * <p>2.49 copies the concept's numbers (measured on its 2560 px picture and on the video of it
+ * opening, in points of a 393 pt wide phone): the place and size of every element, the glass
+ * (a 22% grey over the blurred screen, a black hairline and a light line inside it lit from
+ * above and below, corners of 23 pt), SF Pro's weights and sizes, the background (the screen
+ * blurred by 9.5 pt and dimmed to 64%), and the opening: the clock flies from the status bar
+ * into the header, the date slides out after it, then every row drops in from above on a spring
+ * (damping 0.70, 15.4 rad/s), one after another. The background is our own capture of the
+ * screen under the shade, blurred here, with One UI's own as the fallback.
  *
  * <p>The notifications are System UI's own: its {@code NotificationListener} (a system
  * notification listener) is caught when it connects and asked for them whenever the panel opens
@@ -83,6 +100,7 @@ final class NotifCenter extends View {
 
     /** SecPanelSplitHelper.currentState of the notification shade (PanelTransitionState). */
     private static final int SHADE_STATE = 1;
+    private static final int TYPE_STATUS_BAR = 2000;
     private static final int G_LIVE = 0;
     private static final int G_CALL = 1;
     private static final int G_TIME = 2;
@@ -96,6 +114,125 @@ final class NotifCenter extends View {
     private static final int R_STACK = 4;
     private static final int R_EMPTY = 5;
 
+    // ---- the concept's design, in points (pt) of a 393 pt wide phone; y from the screen's top
+
+    private static final float MARGIN_L = 13.33f;
+    private static final float MARGIN_R = 13.67f;
+    private static final float MAX_COLUMN = 520f;
+
+    /** The time: SF Pro Display Semibold; its ink starts 16.05 pt into the column. */
+    private static final float TIME_PT = 35.06f;
+    private static final float TIME_INK_X = 16.05f;
+    private static final float TIME_BASE = 94.0f;
+    /** The date: SF Pro Display Semibold, 21.75 pt after the time, centred on it. */
+    private static final float DATE_PT = 23.36f;
+    private static final float DATE_GAP = 21.75f;
+    private static final float DATE_ALPHA = 0.9f;
+
+    /** The switch: a light track, a white pill, black SF Pro Text Medium labels. */
+    private static final float SEG_X = 0.17f;
+    private static final float SEG_TOP = 119.0f;
+    private static final float SEG_H = 31.3f;
+    private static final float SEG_END = 47.67f;
+    private static final float PILL_X = 2.1f;
+    private static final float PILL_Y = 2.3f;
+    private static final float PILL_SHORT = 1.9f;
+    private static final float LABEL_PT = 13f;
+    private static final float LABEL_BASE = 20.75f;
+    private static final float X_RADIUS = 17f;
+    private static final float X_CX = 17.37f;
+    private static final float X_INK = 11.45f;
+    /** The × is drawn with round-capped lines this thick (SF Symbols' regular xmark). */
+    private static final float X_STROKE = 1.38f;
+
+    private static final float CONTENT_TOP = 166.62f;
+    private static final float GROUP_GAP = 30.6f;
+    private static final float ITEM_GAP = 7.3f;
+
+    /** A notification: 65.27 pt for one line of text, corners of 23 pt. */
+    private static final float CARD_H = 65.27f;
+    private static final float CARD_R = 23f;
+    private static final float LINE = 17.9f;
+    private static final float ICON = 37.4f;
+    private static final float ICON_X = 14.14f;
+    private static final float TEXT_X = 61.9f;
+    private static final float TEXT_PT = 14.3f;
+    private static final float TITLE_BASE = 29.5f;
+    private static final float BODY_BASE = 46.65f;
+    private static final float WHEN_RIGHT = 15.4f;
+    private static final float SECONDARY = 0.6f;
+
+    /** A stack: the cards behind are smaller and show their lower part. */
+    private static final float[] STACK_DY = {32.33f, 61.62f, 68.68f};
+    private static final float[] STACK_SCALE = {0.95f, 0.90f, 0.85f};
+
+    /** The media: 157 pt tall, corners of 24 pt. */
+    private static final float MEDIA_H = 156.98f;
+    private static final float MEDIA_R = 24f;
+    private static final float ART = 58.8f;
+    private static final float ART_X = 12.87f;
+    private static final float ART_Y = 12.88f;
+    private static final float ART_R = 9.6f;
+    private static final float SONG_X = 80.53f;
+    private static final float SONG_PT = 17f;
+    private static final float SONG_BASE = 37.58f;
+    private static final float ARTIST_BASE = 58.98f;
+    private static final float WAVE_RIGHT = 24.69f;
+    private static final float WAVE_Y = 26.74f;
+    private static final float[] WAVE = {5.0f, 13.0f, 21.0f, 10.7f, 17.0f, 7.0f};
+    private static final float BAR_L = 54.07f;
+    private static final float BAR_R = 53.77f;
+    private static final float BAR_Y = 86.7f;
+    private static final float BAR_H = 7f;
+    private static final float CLOCK_PT = 12.5f;
+    private static final float CLOCK_L = 18.34f;
+    private static final float CLOCK_R = 16.05f;
+    private static final float CLOCK_Y = 86.2f;
+    private static final float CONTROLS_Y = 126.7f;
+    private static final float STAR_X = 29.17f;
+    private static final float SKIP_DX = 73.6f;
+    private static final float AIRPLAY_R = 25.17f;
+
+    /** The glass: a 22% grey, a black hairline outside, a light line inside it. */
+    private static final int CARD_FILL = 0x389D9D9D;
+    /** The player's glass is lighter: 21% of a light grey (fitted on the concept). */
+    private static final int MEDIA_FILL = 0x36D2D2D2;
+    private static final float EDGE_DARK = 0.85f;
+    private static final float EDGE_LIT = 0.75f;
+    private static final float EDGE_IN = 1.0f;
+    private static final float TRACK_FILL = 0.27f;
+    private static final float X_FILL = 0.5f;
+
+    /**
+     * The background: the screen blurred by 9.5 pt and dimmed, lightly at the top (93% left) and
+     * more towards the middle (68% from three quarters down), fitted on the concept's video.
+     */
+    private static final float BLUR_PT = 9.5f;
+    private static final float[] DIM_AT = {0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.73f, 1f};
+    private static final float[] DIM_BY = {0.073f, 0.136f, 0.189f, 0.233f, 0.269f, 0.295f, 0.313f,
+            0.321f, 0.321f};
+    private static final float SCALE = 0.25f;
+
+    /** The opening, in ms (measured frame by frame on the concept's video). */
+    private static final float CLOCK_TAU = 128f;
+    private static final float DATE_AT = 100f;
+    private static final float DATE_TAU = 110f;
+    private static final float DATE_DX = 14f;
+    private static final float SPRING_W = 15.4f;
+    private static final float SPRING_Z = 0.70f;
+    private static final float DROP = 50f;
+    /** A row shows 30 ms after it starts to drop, then fades in (time constant 50 ms, 70 for the tabs). */
+    private static final float HIDDEN = 30f;
+    private static final float FADE = 50f;
+    private static final float FADE_SEG = 70f;
+    private static final float[] STARTS = {45f, 73f, 107f, 140f, 173f, 190f, 220f};
+    private static final float STAGGER = 30f;
+    private static final float BLUR_MS = 120f;
+    private static final float DIM_TAU = 55f;
+    private static final float END = 1000f;
+    /** How much of the opening a part-way drag allows: the opening follows the finger. */
+    private static final float CAP = 800f;
+
     private static volatile NotificationListenerService listener;
     private static WeakReference<NotifCenter> self = new WeakReference<>(null);
     private static WeakReference<ViewGroup> host = new WeakReference<>(null);
@@ -105,6 +242,10 @@ final class NotifCenter extends View {
     private static boolean observing;
     private static boolean hooked;
     private static boolean loggedShow;
+    private static boolean registered;
+    private static final Set<String> SAID = new HashSet<>();
+    private static HandlerThread workerThread;
+    private static Handler worker;
     private static int tab;
     private static final Runnable CHANGED = new Runnable() {
         @Override
@@ -140,6 +281,8 @@ final class NotifCenter extends View {
 
     static final class Row {
         int type;
+        String key;
+        int order;
         float y;
         float h;
         Item item;
@@ -151,6 +294,10 @@ final class NotifCenter extends View {
     private final Map<String, Bitmap> icons = new HashMap<>();
     private final Map<String, Float> swipe = new HashMap<>();
     private final Set<String> gone = new HashSet<>();
+    /** Each row's place on screen as it springs to where the layout puts it: y, speed, alpha. */
+    private final Map<String, float[]> moving = new HashMap<>();
+    /** Where the cards of a stack are drawn, so that they spring out of it when it opens. */
+    private final Map<String, Float> stackedAt = new HashMap<>();
     private boolean shown;
     private boolean stale = true;
     private boolean laidOut;
@@ -162,9 +309,35 @@ final class NotifCenter extends View {
     private float maxScroll;
     private float u = 2.75f;
     private float left;
+    private float right;
     private float cw;
-    private float contentTop;
     private float statusBar;
+    private final int[] loc = new int[2];
+    private int screenX;
+    private int screenY;
+    private int screenW;
+    private int screenH;
+
+    // the opening
+    private float t;
+    private long lastFrame;
+    private long lastStep;
+
+    // the status bar's clock, where the time flies from (view coordinates)
+    private boolean clockFound;
+    private float clockInkLeft;
+    private float clockBase;
+    private float clockSize;
+
+    // the background
+    private int gen;
+    private Bitmap bdSharp;
+    private Bitmap bdMid;
+    private Bitmap bdFull;
+    private long bdAt;
+    private LinearGradient dimShader;
+    private int dimFor;
+    private final Matrix dimAt = new Matrix();
 
     private final OverScroller scroller;
     private VelocityTracker velocity;
@@ -178,20 +351,38 @@ final class NotifCenter extends View {
     private String dragKey;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dark = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint lit = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final TextPaint timeP = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint dateP = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint labelP = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint title = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint body = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final TextPaint big = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint song = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint artist = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint clockP = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Path clip = new Path();
     private final RectF rect = new RectF();
-    private float shadowFor = -1f;
-    private float rimFor = -1f;
-    private float rimH = -1f;
+    private final Rect bounds = new Rect();
+    private final Map<Long, LinearGradient> litShaders = new HashMap<>();
+    private final Matrix matrix = new Matrix();
+    private String timeText = "";
+    private String dateText = "";
+    private long textAt;
+    private float timeInkL;
+    private float timeInkW;
+    private float timeDigits;
+    private float dateInkL;
+    private float dateDigits;
+    private float fontsFor = -1f;
+    private float lineExtra;
+    private Bitmap artFor;
+    private BitmapShader artShader;
+    private float artSize;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -212,6 +403,30 @@ final class NotifCenter extends View {
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         tabPos = tab;
+        dark.setStyle(Paint.Style.STROKE);
+        lit.setStyle(Paint.Style.STROKE);
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeCap(Paint.Cap.ROUND);
+        registerSymbols();
+    }
+
+    /** SF Symbols the module's table does not have (their code points in SF Pro). */
+    private static void registerSymbols() {
+        if (registered) return;
+        registered = true;
+        try {
+            Symbols.add("nc.star", "star.fill", 0x1002C3);
+            Symbols.add("nc.xmark", "xmark", 0x100184);
+        } catch (Throwable t) {
+            say("notification center: symbols", t);
+        }
+    }
+
+    private static void say(String what, Throwable t) {
+        synchronized (SAID) {
+            if (!SAID.add(what)) return;
+        }
+        XLog.e(what, t);
     }
 
     // ---- System UI's hooks
@@ -415,7 +630,13 @@ final class NotifCenter extends View {
             scroller.forceFinished(true);
             swipe.clear();
             gone.clear();
+            moving.clear();
+            stackedAt.clear();
             tabPos = tab;
+            t = 0f;
+            lastFrame = 0L;
+            lastStep = 0L;
+            textAt = 0L;
             reload();
             float z = 0f;
             ViewParent p = getParent();
@@ -429,16 +650,24 @@ final class NotifCenter extends View {
             setTranslationZ(z + 2f);
             setVisibility(VISIBLE);
             hideOneUi(true);
+            locate();
+            findStatusClock();
+            capture();
             MAIN.removeCallbacks(tick);
             MAIN.post(tick);
             if (!loggedShow) {
                 loggedShow = true;
                 XLog.i("notification center shown: " + items.size() + " notifications, "
                         + (stack.get() != null ? "One UI's list hidden" : "no One UI list found")
-                        + (listener == null ? ", no listener yet" : ""));
+                        + (listener == null ? ", no listener yet" : "")
+                        + (clockFound ? ", clock found" : ", no status bar clock"));
             }
         } else if (!want && shown) {
             shown = false;
+            gen++;
+            bdSharp = null;
+            bdMid = null;
+            bdFull = null;
             setVisibility(GONE);
             hideOneUi(false);
             MAIN.removeCallbacks(tick);
@@ -448,6 +677,210 @@ final class NotifCenter extends View {
             }
         }
         if (shown) invalidate();
+    }
+
+    // ---- where things are on the screen
+
+    /** Where this view is on the screen (each frame: One UI may move the panel). */
+    private void place() {
+        try {
+            getLocationOnScreen(loc);
+            screenX = loc[0];
+            screenY = loc[1];
+        } catch (Throwable t) {
+            screenX = 0;
+            screenY = 0;
+        }
+    }
+
+    private void locate() {
+        place();
+        Display d = getDisplay();
+        if (d != null) {
+            Point p = new Point();
+            d.getRealSize(p);
+            screenW = p.x;
+            screenH = p.y;
+        }
+        if (screenW <= 0) screenW = getWidth();
+        if (screenH <= 0) screenH = getHeight();
+        if (statusBar <= 0f) {
+            try {
+                int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                statusBar = id != 0 ? getResources().getDimensionPixelSize(id) : 0f;
+            } catch (Throwable t) {
+                statusBar = 0f;
+            }
+        }
+    }
+
+    /** The status bar's clock (another window of System UI): where the time flies from. */
+    private void findStatusClock() {
+        clockFound = false;
+        try {
+            Class<?> g = Class.forName("android.view.WindowManagerGlobal");
+            Object wmg = g.getMethod("getInstance").invoke(null);
+            Field f = g.getDeclaredField("mRoots");
+            f.setAccessible(true);
+            List<Object> roots = new ArrayList<>((List<?>) f.get(wmg));
+            int id = id(this, "clock");
+            View mine = getRootView();
+            for (Object r : roots) {
+                Object o = r.getClass().getMethod("getView").invoke(r);
+                if (!(o instanceof View) || o == mine) continue;
+                View root = (View) o;
+                ViewGroup.LayoutParams lp = root.getLayoutParams();
+                if (!(lp instanceof WindowManager.LayoutParams)
+                        || ((WindowManager.LayoutParams) lp).type != TYPE_STATUS_BAR) {
+                    continue;
+                }
+                View v = find(root, id);
+                if (!(v instanceof TextView) || !v.isShown()) continue;
+                TextView tv = (TextView) v;
+                CharSequence text = tv.getText();
+                if (text == null || text.length() == 0) continue;
+                int[] at = new int[2];
+                tv.getLocationOnScreen(at);
+                String s = text.toString();
+                tv.getPaint().getTextBounds(s, 0, s.length(), bounds);
+                Layout l = tv.getLayout();
+                float lineLeft = l != null ? l.getLineLeft(0) : 0f;
+                clockInkLeft = at[0] - screenX + tv.getTotalPaddingLeft() + lineLeft
+                        + bounds.left;
+                clockBase = at[1] - screenY + tv.getBaseline();
+                clockSize = tv.getTextSize() * tv.getScaleY();
+                clockFound = clockSize > 0f;
+                return;
+            }
+        } catch (Throwable t) {
+            say("notification center: status bar clock", t);
+        }
+    }
+
+    // ---- the background: the screen under the shade, captured and blurred here
+
+    private static Handler worker() {
+        if (worker == null) {
+            workerThread = new HandlerThread("notification center backdrop");
+            workerThread.start();
+            worker = new Handler(workerThread.getLooper());
+        }
+        return worker;
+    }
+
+    private void capture() {
+        final int g = ++gen;
+        bdSharp = null;
+        bdMid = null;
+        bdFull = null;
+        Display d = getDisplay();
+        if (d == null || screenW <= 0 || screenH <= 0) return;
+        final int display = d.getDisplayId();
+        final int qw = Math.max(2, Math.round(screenW * SCALE));
+        final int qh = Math.max(2, Math.round(screenH * SCALE));
+        final float sigma = BLUR_PT * Math.min(screenW, screenH) / 393f * SCALE;
+        worker().post(new Runnable() {
+            @Override
+            public void run() {
+                Bitmap shot = null;
+                Bitmap mid = null;
+                Bitmap full = null;
+                try {
+                    shot = software(Backdrop.semScreenshot(display, TYPE_STATUS_BAR, qw, qh),
+                            qw, qh);
+                    if (shot != null && black(shot)) shot = null;
+                    if (shot != null) {
+                        mid = Backdrop.cpuBlur(shot, sigma * 0.5f);
+                        full = Backdrop.cpuBlur(shot, sigma);
+                    }
+                } catch (Throwable t) {
+                    say("notification center: backdrop", t);
+                }
+                final Bitmap a = shot;
+                final Bitmap b = mid;
+                final Bitmap c = full;
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (g != gen || !shown || a == null || b == null || c == null) return;
+                        bdSharp = a;
+                        bdMid = b;
+                        bdFull = c;
+                        bdAt = SystemClock.uptimeMillis();
+                        invalidate();
+                    }
+                });
+            }
+        });
+    }
+
+    private static Bitmap software(Bitmap b, int w, int h) {
+        if (b == null || b.getWidth() < 2 || b.getHeight() < 2) return null;
+        Bitmap s = b;
+        if (b.getConfig() == Bitmap.Config.HARDWARE) {
+            s = b.copy(Bitmap.Config.ARGB_8888, false);
+            b.recycle();
+            if (s == null) return null;
+        }
+        if (s.getWidth() != w || s.getHeight() != h) {
+            Bitmap scaled = Bitmap.createScaledBitmap(s, w, h, true);
+            if (scaled != s) s.recycle();
+            s = scaled;
+        }
+        return s;
+    }
+
+    /** A secure window (or a failed capture) comes back black: then One UI's background. */
+    private static boolean black(Bitmap b) {
+        int w = b.getWidth();
+        int h = b.getHeight();
+        for (int y = 1; y < 8; y++) {
+            for (int x = 1; x < 8; x++) {
+                int c = b.getPixel(x * (w - 1) / 8, y * (h - 1) / 8);
+                if ((c & 0xF0F0F0) != 0) return false;
+            }
+        }
+        return true;
+    }
+
+    private void drawBackdrop(Canvas c, float t, long now) {
+        Bitmap full = bdFull;
+        Bitmap mid = bdMid;
+        Bitmap sharp = bdSharp;
+        if (full == null || mid == null || sharp == null) return;
+        float in = clamp((now - bdAt) / 90f);
+        float s = smooth(t / BLUR_MS);
+        float dim = 1f - (float) Math.exp(-t / DIM_TAU);
+        int save = in < 1f ? c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(in * 255))
+                : c.save();
+        c.translate(-screenX, -screenY);
+        c.scale(screenW / (float) full.getWidth(), screenH / (float) full.getHeight());
+        bmp.setAlpha(255);
+        if (s < 0.5f) {
+            c.drawBitmap(sharp, 0, 0, bmp);
+            bmp.setAlpha(Math.round(255 * s * 2f));
+            if (s > 0f) c.drawBitmap(mid, 0, 0, bmp);
+        } else {
+            c.drawBitmap(mid, 0, 0, bmp);
+            bmp.setAlpha(Math.round(255 * (s - 0.5f) * 2f));
+            c.drawBitmap(full, 0, 0, bmp);
+        }
+        bmp.setAlpha(255);
+        c.restoreToCount(save);
+        if (dimShader == null || dimFor != screenH) {
+            int[] colors = new int[DIM_BY.length];
+            for (int i = 0; i < colors.length; i++) colors[i] = argb(DIM_BY[i], 0, 0, 0);
+            dimShader = new LinearGradient(0f, 0f, 0f, screenH, colors, DIM_AT,
+                    Shader.TileMode.CLAMP);
+            dimFor = screenH;
+        }
+        dimAt.setTranslate(-screenX, -screenY);
+        dimShader.setLocalMatrix(dimAt);
+        fill.setShader(dimShader);
+        fill.setColor(0xFF000000);
+        fill.setAlpha(Math.round(255 * dim * in));
+        c.drawRect(0, 0, getWidth(), getHeight(), fill);
+        fill.setShader(null);
     }
 
     // ---- reading the notifications
@@ -570,19 +1003,36 @@ final class NotifCenter extends View {
         }
     }
 
+    /** The app's icon in iOS's shape: an adaptive icon's layers fill the squircle. */
     private Bitmap icon(String pkg) {
         if (icons.containsKey(pkg)) return icons.get(pkg);
         Bitmap b = null;
         try {
             Drawable d = getContext().getPackageManager().getApplicationIcon(pkg);
-            int s = Math.max(16, Math.round(38f * u * 1.5f));
+            int s = Math.max(16, Math.round(ICON * u * 1.5f));
             b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
-            Path p = new Path();
-            p.addRoundRect(0, 0, s, s, s * 0.225f, s * 0.225f, Path.Direction.CW);
+            Path p = ContinuousCorners.path(new Path(), new RectF(0, 0, s, s), s * 0.2237f);
             c.clipPath(p);
-            d.setBounds(0, 0, s, s);
-            d.draw(c);
+            if (d instanceof AdaptiveIconDrawable) {
+                AdaptiveIconDrawable a = (AdaptiveIconDrawable) d;
+                int out = Math.round(s / 4f);
+                Drawable bg = a.getBackground();
+                Drawable fg = a.getForeground();
+                if (bg != null) {
+                    bg.setBounds(-out, -out, s + out, s + out);
+                    bg.draw(c);
+                } else {
+                    c.drawColor(0xFFFFFFFF);
+                }
+                if (fg != null) {
+                    fg.setBounds(-out, -out, s + out, s + out);
+                    fg.draw(c);
+                }
+            } else {
+                d.setBounds(0, 0, s, s);
+                d.draw(c);
+            }
         } catch (Throwable t) {
             b = null;
         }
@@ -598,26 +1048,19 @@ final class NotifCenter extends View {
         int w = getWidth();
         int h = getHeight();
         if (w <= 0 || h <= 0) return;
-        float base = Math.min(w, h);
-        u = base / 393f;
-        cw = Math.min(w - 28f * u, 520f * u);
-        left = (w - cw) / 2f;
-        if (statusBar <= 0f) {
-            try {
-                int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
-                statusBar = id != 0 ? getResources().getDimensionPixelSize(id) : 24f * u;
-            } catch (Throwable t) {
-                statusBar = 24f * u;
-            }
-        }
+        u = Math.min(screenW > 0 ? screenW : w, screenH > 0 ? screenH : h) / 393f;
+        float avail = w - (MARGIN_L + MARGIN_R) * u;
+        cw = Math.min(avail, MAX_COLUMN * u);
+        left = MARGIN_L * u + (avail - cw) / 2f;
+        right = left + cw;
         fonts();
-        float y = statusBar + 6f * u;
-        y = add(R_HEADER, y, 46f * u, null) + 21f * u;
-        y = add(R_SEG, y, 30f * u, null) + 18f * u;
-        contentTop = y;
+        add(R_HEADER, "header", -1, sy(TIME_BASE - 36f), 44f * u, null);
+        add(R_SEG, "seg", 0, sy(SEG_TOP), SEG_H * u, null);
+        float y = sy(CONTENT_TOP);
+        int order = 1;
         boolean any = false;
         if (Media.has()) {
-            y = add(R_MEDIA, y, 156f * u, null);
+            y = add(R_MEDIA, "media", order++, y, MEDIA_H * u, null);
             any = true;
         }
         List<Item> live = new ArrayList<>();
@@ -625,8 +1068,8 @@ final class NotifCenter extends View {
         for (Item it : live) measure(it);
         if (tab == 1) {
             for (int i = 0; i < live.size(); i++) {
-                y += any ? (i == 0 ? 32f * u : 8.5f * u) : 0f;
-                y = add(R_CARD, y, live.get(i).h, live.get(i));
+                y += any ? (i == 0 ? GROUP_GAP : ITEM_GAP) * u : 0f;
+                y = add(R_CARD, live.get(i).key, order++, y, live.get(i).h, live.get(i));
                 any = true;
             }
         } else {
@@ -635,34 +1078,45 @@ final class NotifCenter extends View {
                 for (Item it : live) if (it.group == g) in.add(it);
                 if (in.isEmpty()) continue;
                 if (g == G_REST && in.size() > 1 && !stackOpen) {
-                    y += any ? 32f * u : 0f;
+                    y += any ? GROUP_GAP * u : 0f;
                     Row r = new Row();
                     r.type = R_STACK;
+                    r.key = "stack:" + in.get(0).key;
+                    r.order = order++;
                     r.y = y;
                     r.item = in.get(0);
                     r.stackItems = in;
-                    r.h = in.get(0).h + Math.min(2, in.size() - 1) * 31f * u;
+                    int behind = Math.min(3, in.size() - 1);
+                    r.h = in.get(0).h + STACK_DY[behind - 1] * u;
                     rows.add(r);
                     y += r.h;
                     any = true;
                     continue;
                 }
                 for (int i = 0; i < in.size(); i++) {
-                    y += any ? (i == 0 ? 32f * u : 8.5f * u) : 0f;
-                    y = add(R_CARD, y, in.get(i).h, in.get(i));
+                    y += any ? (i == 0 ? GROUP_GAP : ITEM_GAP) * u : 0f;
+                    y = add(R_CARD, in.get(i).key, order++, y, in.get(i).h, in.get(i));
                     any = true;
                 }
             }
         }
-        if (!any) y = add(R_EMPTY, y + 40f * u, 40f * u, null);
+        if (!any) y = add(R_EMPTY, "empty", order, y + 34f * u, 40f * u, null);
         y += 48f * u;
         maxScroll = Math.max(0f, y - h);
         scrollY = Math.max(0f, Math.min(maxScroll, scrollY));
+        settleRows();
     }
 
-    private float add(int type, float y, float h, Item it) {
+    /** A screen y in points, in this view's coordinates. */
+    private float sy(float pt) {
+        return pt * u - screenY;
+    }
+
+    private float add(int type, String key, int order, float y, float h, Item it) {
         Row r = new Row();
         r.type = type;
+        r.key = key;
+        r.order = order;
         r.y = y;
         r.h = h;
         r.item = it;
@@ -670,13 +1124,83 @@ final class NotifCenter extends View {
         return y + h;
     }
 
+    /** New rows start where they are (or where their stack was); gone rows are forgotten. */
+    private void settleRows() {
+        boolean opening = t < END;
+        Set<String> keys = new HashSet<>();
+        for (Row r : rows) {
+            keys.add(r.key);
+            float[] m = moving.get(r.key);
+            if (m != null) continue;
+            if (opening) {
+                moving.put(r.key, new float[]{r.y, 0f, 1f});
+            } else {
+                Float from = stackedAt.get(r.key);
+                moving.put(r.key, from != null ? new float[]{from, 0f, 1f}
+                        : new float[]{r.y, 0f, 0f});
+            }
+        }
+        for (Iterator<String> i = moving.keySet().iterator(); i.hasNext(); ) {
+            if (!keys.contains(i.next())) i.remove();
+        }
+    }
+
+    /** One step of every row's spring toward its place; true while any still moves. */
+    private boolean stepRows(long now) {
+        float dt = lastStep == 0L ? 0f : Math.min(0.032f, (now - lastStep) / 1000f);
+        lastStep = now;
+        boolean busy = false;
+        float w = 16f;
+        float z = 0.86f;
+        for (Row r : rows) {
+            float[] m = moving.get(r.key);
+            if (m == null) continue;
+            if (t < END) {
+                m[0] = r.y;
+                m[1] = 0f;
+                m[2] = 1f;
+                continue;
+            }
+            if (dt > 0f) {
+                float acc = -w * w * (m[0] - r.y) - 2f * z * w * m[1];
+                m[1] += acc * dt;
+                m[0] += m[1] * dt;
+                if (m[2] < 1f) m[2] = Math.min(1f, m[2] + dt / 0.22f);
+            }
+            if (Math.abs(m[0] - r.y) < 0.4f && Math.abs(m[1]) < 6f) {
+                m[0] = r.y;
+                m[1] = 0f;
+            }
+            if (m[0] != r.y || m[2] < 1f) busy = true;
+        }
+        return busy;
+    }
+
     private void fonts() {
-        title.setTypeface(face(600, 15f));
-        title.setTextSize(15f * u);
-        body.setTypeface(face(400, 15f));
-        body.setTextSize(15f * u);
-        small.setTypeface(face(400, 14f));
-        small.setTextSize(14f * u);
+        if (fontsFor == u) return;
+        fontsFor = u;
+        timeP.setTypeface(face(590, TIME_PT));
+        timeP.setTextSize(TIME_PT * u);
+        dateP.setTypeface(face(590, DATE_PT));
+        dateP.setTextSize(DATE_PT * u);
+        labelP.setTypeface(face(510, LABEL_PT));
+        labelP.setTextSize(LABEL_PT * u);
+        title.setTypeface(face(590, TEXT_PT));
+        title.setTextSize(TEXT_PT * u);
+        body.setTypeface(face(400, TEXT_PT));
+        body.setTextSize(TEXT_PT * u);
+        small.setTypeface(face(400, TEXT_PT));
+        small.setTextSize(TEXT_PT * u);
+        song.setTypeface(face(590, SONG_PT));
+        song.setTextSize(SONG_PT * u);
+        artist.setTypeface(face(400, SONG_PT));
+        artist.setTextSize(SONG_PT * u);
+        clockP.setTypeface(face(400, CLOCK_PT));
+        clockP.setTextSize(CLOCK_PT * u);
+        // iOS's line pitch (17.9 pt), whatever the font's own leading.
+        Paint.FontMetrics fm = body.getFontMetrics();
+        lineExtra = LINE * u - (fm.descent - fm.ascent);
+        textAt = 0L;
     }
 
     private static Typeface face(int weight, float size) {
@@ -690,7 +1214,7 @@ final class NotifCenter extends View {
     }
 
     private void measure(Item it) {
-        float textW = cw - 61f * u - 14f * u;
+        float textW = cw - TEXT_X * u - WHEN_RIGHT * u;
         String time = when(it.when);
         float timeW = small.measureText(time) + 8f * u;
         it.titleShown = TextUtils.ellipsize(it.title != null ? it.title : "", title,
@@ -703,11 +1227,12 @@ final class NotifCenter extends View {
                     .setMaxLines(2)
                     .setEllipsize(TextUtils.TruncateAt.END)
                     .setIncludePad(false)
+                    .setLineSpacing(lineExtra, 1f)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                     .build();
             lines = Math.max(1, it.body.getLineCount());
         }
-        it.h = 63f * u + (it.text != null ? (lines - 1) * 18f * u : 0f);
+        it.h = (CARD_H + (lines - 1) * LINE) * u;
     }
 
     private String when(long t) {
@@ -720,6 +1245,28 @@ final class NotifCenter extends View {
         return DateFormat.getTimeFormat(getContext()).format(new Date(t));
     }
 
+    /** The header's words and their ink, once a second at most. */
+    private void headerText(long now) {
+        if (now - textAt < 1000L && !timeText.isEmpty()) return;
+        textAt = now;
+        Date d = new Date();
+        timeText = new java.text.SimpleDateFormat(
+                DateFormat.is24HourFormat(getContext()) ? "H:mm" : "h:mm", Locale.getDefault())
+                .format(d);
+        dateText = new java.text.SimpleDateFormat(
+                DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMdEEE"),
+                Locale.getDefault()).format(d);
+        timeP.getTextBounds(timeText, 0, timeText.length(), bounds);
+        timeInkL = bounds.left;
+        timeInkW = bounds.width();
+        timeP.getTextBounds("0123456789", 0, 10, bounds);
+        timeDigits = -bounds.top;
+        dateP.getTextBounds(dateText, 0, dateText.length(), bounds);
+        dateInkL = bounds.left;
+        dateP.getTextBounds("0123456789", 0, 10, bounds);
+        dateDigits = -bounds.top;
+    }
+
     // ---- drawing
 
     @Override
@@ -727,45 +1274,111 @@ final class NotifCenter extends View {
         super.onSizeChanged(w, h, ow, oh);
         laidOut = false;
         icons.clear();
+        litShaders.clear();
+        if (isAttachedToWindow()) locate();
     }
 
     @Override
     protected void onDraw(Canvas c) {
         if (!shown) return;
+        long now = SystemClock.uptimeMillis();
+        float dt = lastFrame == 0L ? 0f : Math.min(48f, now - lastFrame);
+        lastFrame = now;
+        float cap = progress >= 0.999f ? Float.MAX_VALUE : progress * CAP;
+        t = Math.min(Math.min(t + dt, END), cap);
+        int oldY = screenY;
+        if (screenW <= 0) locate();
+        else place();
+        if (screenY != oldY) laidOut = false;
         if (stale) reload();
         if (!laidOut) layoutRows();
-        float e = progress;
+        boolean busy = stepRows(now);
+        paint(c, t, now);
+        boolean opening = t < END && t < cap;
+        boolean arriving = bdFull != null && now - bdAt < 120L;
+        if (opening || busy || arriving) {
+            postInvalidateOnAnimation();
+        } else if (Media.has() && Media.playing()) {
+            postInvalidateDelayed(33);
+        }
+    }
+
+    private void paint(Canvas c, float t, long now) {
+        drawBackdrop(c, t, now);
+        drawStatus(c, clamp(t / 150f));
+        headerText(now);
+        int save = c.save();
+        if (scrollY > 0f) c.clipRect(0, statusBar - screenY, getWidth(), getHeight());
+        c.translate(0f, -scrollY);
+        stackedAt.clear();
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
-            float top = r.y - scrollY;
-            if (top > getHeight() || top + r.h + 40f * u < 0) continue;
-            float k = Math.max(0f, Math.min(1f, e * 1.3f - Math.min(i, 8) * 0.04f));
-            float a = EASE.getInterpolation(k);
+            float[] m = moving.get(r.key);
+            float y = m != null ? m[0] : r.y;
+            float fade = m != null ? m[2] : 1f;
+            if (r.type == R_HEADER) {
+                drawHeader(c, t);
+                continue;
+            }
+            float top = y - scrollY;
+            if (top > getHeight() || top + r.h + 80f * u < 0) continue;
+            float tt = t - start(r.order);
+            float tau = r.type == R_SEG ? FADE_SEG : FADE;
+            float a = t >= END ? fade
+                    : fade * (tt <= HIDDEN ? 0f : 1f - (float) Math.exp(-(tt - HIDDEN) / tau));
             if (a <= 0.003f) continue;
-            int save = c.save();
-            c.translate(0f, (1f - a) * 34f * u);
+            float drop = t >= END ? 0f : spring(tt) * DROP * u;
+            int s2 = c.save();
+            c.translate(0f, drop);
             switch (r.type) {
-                case R_HEADER:
-                    drawHeader(c, top, a);
-                    break;
                 case R_SEG:
-                    drawSeg(c, top, a);
+                    drawSeg(c, y, a);
                     break;
                 case R_MEDIA:
-                    drawMedia(c, top, a);
+                    drawMedia(c, y, a, now);
                     break;
                 case R_CARD:
-                    drawCard(c, r.item, left + offset(r.item), top, cw, a, true);
+                    drawCard(c, r.item, left + offset(r.item), y, cw, a);
                     break;
                 case R_STACK:
-                    drawStack(c, r, top, a);
+                    drawStack(c, r, y, a);
                     break;
                 default:
-                    drawEmpty(c, top, a);
+                    drawEmpty(c, y, a);
                     break;
             }
-            c.restoreToCount(save);
+            c.restoreToCount(s2);
         }
+        c.restoreToCount(save);
+    }
+
+    /**
+     * When row {@code order} starts to drop in (seg 0, then the media and the cards). Rows
+     * below the ninth start with it: they are off the screen, and all settle before the end.
+     */
+    private static float start(int order) {
+        if (order < 0) return 0f;
+        int o = Math.min(order, 8);
+        if (o < STARTS.length) return STARTS[o];
+        return STARTS[STARTS.length - 1] + (o - STARTS.length + 1) * STAGGER;
+    }
+
+    /** A damped spring from -1 to 0 (0.70, 15.4 rad/s): about 2% past the end, back by 0.6 s. */
+    private static float spring(float ms) {
+        if (ms <= 0f) return -1f;
+        double s = ms / 1000.0;
+        double wd = SPRING_W * Math.sqrt(1.0 - SPRING_Z * SPRING_Z);
+        double e = Math.exp(-SPRING_Z * SPRING_W * s);
+        return (float) (-e * (Math.cos(wd * s) + SPRING_Z * SPRING_W / wd * Math.sin(wd * s)));
+    }
+
+    private static float smooth(float x) {
+        float k = clamp(x);
+        return k * k * (3f - 2f * k);
+    }
+
+    private static float clamp(float x) {
+        return x < 0f ? 0f : (x > 1f ? 1f : x);
     }
 
     private float offset(Item it) {
@@ -773,247 +1386,386 @@ final class NotifCenter extends View {
         return f != null ? f : 0f;
     }
 
-    private void drawHeader(Canvas c, float top, float a) {
-        Date now = new Date();
-        String time = new java.text.SimpleDateFormat(
-                DateFormat.is24HourFormat(getContext()) ? "H:mm" : "h:mm", Locale.getDefault())
-                .format(now);
-        String date = new java.text.SimpleDateFormat(
-                DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMdEEE"),
-                Locale.getDefault()).format(now);
-        float base = top + 40f * u;
-        big.setTypeface(face(700, 34f));
-        big.setTextSize(34f * u);
-        big.setColor(white(a));
-        float x = left + 14f * u;
-        c.drawText(time, x, base, big);
-        x += big.measureText(time) + 16f * u;
-        big.setTypeface(face(600, 25f));
-        big.setTextSize(25f * u);
-        big.setColor(white(0.86f * a));
-        c.drawText(date, x, base, big);
+    /** The time flies from the status bar's clock into the header; the date slides out of it. */
+    private void drawHeader(Canvas c, float t) {
+        float p = 1f - (float) Math.exp(-t / CLOCK_TAU);
+        if (t >= END) p = 1f;
+        float eSize = TIME_PT * u;
+        float eInk = left + TIME_INK_X * u;
+        float eBase = sy(TIME_BASE);
+        float sSize;
+        float sInk;
+        float sBase;
+        if (clockFound) {
+            sSize = clockSize;
+            sInk = clockInkLeft;
+            sBase = clockBase;
+        } else {
+            sSize = 15.3f * u;
+            sInk = 17f * u - screenX;
+            sBase = (statusBar > 0f ? statusBar / 2f : 15f * u) + 5.4f * u - screenY;
+        }
+        float size = sSize + (eSize - sSize) * p;
+        float k = size / eSize;
+        float ink = sInk + (eInk - sInk) * p;
+        float base = sBase + (eBase - sBase) * p;
+        timeP.setTextSize(size);
+        timeP.setColor(white(clamp(t / 50f)));
+        c.drawText(timeText, ink - timeInkL * k, base, timeP);
+        timeP.setTextSize(eSize);
+        float da = clamp((t - DATE_AT) / 150f) * DATE_ALPHA;
+        if (da <= 0f) return;
+        float dk = 1f - (float) Math.exp(-Math.max(0f, t - DATE_AT) / DATE_TAU);
+        if (t >= END) dk = 1f;
+        float x = ink + timeInkW * k + DATE_GAP * u - DATE_DX * u * (1f - dk);
+        float mid = base - timeDigits * k / 2f;
+        dateP.setColor(white(da));
+        c.drawText(dateText, x - dateInkL, mid + dateDigits / 2f + 0.3f * u, dateP);
+    }
+
+    /** The status bar on the right: iOS's signal bars, Wi-Fi and battery. */
+    private void drawStatus(Canvas c, float a) {
+        if (a <= 0f) return;
+        Controls.State s = Controls.now;
+        if (s == null) return;
+        float r = screenW - screenX;
+        float cy = (statusBar > 0f ? statusBar / 2f : 16f * u) - screenY;
+        fill.setShader(null);
+        // battery
+        float bR = r - 40.19f * u;
+        float bL = bR - 25.94f * u;
+        float bh = 13.35f * u;
+        float bt = cy - bh / 2f;
+        float br = 4.3f * u;
+        int level = s.battery < 0 ? 100 : Math.min(100, s.battery);
+        fill.setColor(white(0.35f * a));
+        rect.set(bL, bt, bR, bt + bh);
+        c.drawRoundRect(rect, br, br, fill);
+        int save = c.save();
+        path.reset();
+        path.addRoundRect(rect, br, br, Path.Direction.CW);
+        c.clipPath(path);
+        int col = s.charging ? 0xFF34C759 : (s.powerSave ? 0xFFFFCC00
+                : (level <= 20 ? 0xFFFF3B30 : 0xFFFFFFFF));
+        fill.setColor(withAlpha(col, a));
+        c.drawRect(bL, bt, bL + (bR - bL) * level / 100f, bt + bh, fill);
+        c.restoreToCount(save);
+        fill.setColor(white((level >= 98 ? 1f : 0.45f) * a));
+        rect.set(bR + 0.76f * u, cy - 2.48f * u, bR + 3.05f * u, cy + 2.48f * u);
+        c.drawRoundRect(rect, 1.2f * u, 1.2f * u, fill);
+        // Wi-Fi
+        if (s.wifiConnected && !s.airplane) {
+            float wcx = r - 83.31f * u;
+            float ww = 19.08f * u;
+            float wh = 14.11f * u;
+            int lv = s.wifiLevel >= 3 ? 3 : Math.max(1, s.wifiLevel);
+            if (lv < 3) {
+                Glyphs.drawInkFit(c, "wifi", wcx, cy, ww, wh, white(0.3f * a));
+                int sv = c.save();
+                path.reset();
+                path.addCircle(wcx, cy + wh / 2f, (lv == 1 ? 6.5f : 11.5f) * u,
+                        Path.Direction.CW);
+                c.clipPath(path);
+                Glyphs.drawInkFit(c, "wifi", wcx, cy, ww, wh, white(a));
+                c.restoreToCount(sv);
+            } else {
+                Glyphs.drawInkFit(c, "wifi", wcx, cy, ww, wh, white(a));
+            }
+        }
+        // the signal: four bars, or the plane
+        if (s.airplane) {
+            Glyphs.drawInkFit(c, "airplane", r - 110.4f * u, cy, 17f * u, 13.35f * u, white(a));
+        } else if (s.hasSim) {
+            int on = Math.max(0, Math.min(4, s.inService ? s.cellLevel : 0));
+            float[] hs = {6.49f, 8.78f, 11.06f, 13.35f};
+            float bottom = cy + 6.68f * u;
+            for (int i = 0; i < 4; i++) {
+                float x0 = r - (120.32f - 5.47f * i) * u;
+                fill.setColor(white((i < on ? 1f : 0.3f) * a));
+                rect.set(x0, bottom - hs[i] * u, x0 + 3.43f * u, bottom);
+                c.drawRoundRect(rect, 1.0f * u, 1.0f * u, fill);
+            }
+        }
     }
 
     private void drawSeg(Canvas c, float top, float a) {
-        float sw = cw - 46f * u;
-        float h = 30f * u;
-        rect.set(left, top, left + sw, top + h);
-        glass(c, rect, h / 2f, a, 0.24f, false);
-        float half = (sw - 4f * u) / 2f;
-        float px = left + 2f * u + tabPos * half;
-        rect.set(px, top + 2f * u, px + half, top + h - 2f * u);
+        float tl = left + SEG_X * u;
+        float tr = right - SEG_END * u;
+        float h = SEG_H * u;
         fill.setShader(null);
-        fill.setColor(argb(0.95f * a, 255, 255, 255));
+        fill.setColor(white(TRACK_FILL * a));
+        rect.set(tl, top, tr, top + h);
         c.drawRoundRect(rect, h / 2f, h / 2f, fill);
-        big.setTypeface(face(600, 14f));
-        big.setTextSize(14f * u);
+        float pw = ((tr - tl) - 2f * PILL_X * u) / 2f - PILL_SHORT * u;
+        float span = (tr - tl) - 2f * PILL_X * u - pw;
+        float px = tl + PILL_X * u + tabPos * span;
+        float ph = h - 2f * PILL_Y * u;
+        fill.setColor(white(0.97f * a));
+        rect.set(px, top + PILL_Y * u, px + pw, top + PILL_Y * u + ph);
+        c.drawRoundRect(rect, ph / 2f, ph / 2f, fill);
         String[] labels = {Lang.t("Приоритет", "Priority"), Lang.t("Недавние", "Recent")};
         for (int i = 0; i < 2; i++) {
             float sel = 1f - Math.min(1f, Math.abs(tabPos - i));
-            int dark = 0xFF000000;
-            int light = 0xFFFFFFFF;
-            big.setColor(withAlpha(blend(light, dark, sel), (sel > 0.5f ? 0.88f : 0.92f) * a));
-            float cx = left + 2f * u + half * i + half / 2f;
-            float tw = big.measureText(labels[i]);
-            c.drawText(labels[i], cx - tw / 2f, top + h / 2f + 5f * u, big);
+            labelP.setColor(argb((0.82f + 0.18f * sel) * a, 0, 0, 0));
+            float cx = tl + PILL_X * u + i * span + pw / 2f;
+            String s = ell(labels[i], labelP, pw - 12f * u);
+            c.drawText(s, cx - labelP.measureText(s) / 2f, top + LABEL_BASE * u, labelP);
         }
-        float cx = left + cw - 16f * u;
+        float cx = right - X_CX * u;
         float cy = top + h / 2f;
-        float r = 16f * u;
+        float r = X_RADIUS * u;
         rect.set(cx - r, cy - r, cx + r, cy + r);
-        glass(c, rect, r, a, 0.26f, false);
-        try {
-            Glyphs.drawFit(c, "xmark", cx, cy, 13f * u, white(0.92f * a));
-        } catch (Throwable t) {
-            rim.setShader(null);
-        }
+        glass(c, rect, r, a, white(X_FILL));
+        float sw = X_STROKE * u;
+        float d = (X_INK * u - sw) / 2f;
+        line.setStrokeWidth(sw);
+        line.setColor(argb(a, 0, 0, 0));
+        c.drawLine(cx - d, cy - d, cx + d, cy + d, line);
+        c.drawLine(cx - d, cy + d, cx + d, cy - d, line);
     }
 
     private void drawEmpty(Canvas c, float top, float a) {
-        big.setTypeface(face(500, 17f));
-        big.setTextSize(17f * u);
-        big.setColor(white(0.62f * a));
+        artist.setColor(white(0.62f * a));
         String s = Lang.t("Нет уведомлений", "No Notifications");
-        c.drawText(s, getWidth() / 2f - big.measureText(s) / 2f, top + 24f * u, big);
+        c.drawText(s, getWidth() / 2f - artist.measureText(s) / 2f, top + 24f * u, artist);
     }
 
-    /** The glass of a card: its shadow, a light frost, a sheen at the top, a lit rim. */
-    private void glass(Canvas c, RectF r, float radius, float a, float frost, boolean shade) {
-        path.reset();
-        path.addRoundRect(r, radius, radius, Path.Direction.CW);
-        if (shade) {
-            if (shadowFor != u) {
-                shadowFor = u;
-                shadow.setMaskFilter(new BlurMaskFilter(14f * u, BlurMaskFilter.Blur.NORMAL));
-            }
-            int save = c.save();
-            c.clipOutPath(path);
-            shadow.setColor(argb(0.22f * a, 0, 0, 0));
-            c.drawRoundRect(r.left, r.top + 5f * u, r.right, r.bottom + 5f * u, radius, radius,
-                    shadow);
-            c.restoreToCount(save);
-        }
+    /** The glass of a card: a grey over the blurred screen, a dark hairline, a lit line. */
+    private void glass(Canvas c, RectF r, float radius, float a, int color) {
         fill.setShader(null);
-        fill.setColor(argb(frost * a, 255, 255, 255));
-        c.drawPath(path, fill);
-        sheen.setShader(new LinearGradient(0, r.top, 0, r.top + Math.min(r.height(), 40f * u),
-                argb(0.10f * a, 255, 255, 255), 0, Shader.TileMode.CLAMP));
-        c.drawPath(path, sheen);
-        rim.setStyle(Paint.Style.STROKE);
-        rim.setStrokeWidth(Math.max(1f, 1.1f * u));
-        rim.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
-                new int[]{argb(0.62f * a, 255, 255, 255), argb(0.10f * a, 255, 255, 255),
-                        argb(0.06f * a, 255, 255, 255), argb(0.40f * a, 255, 255, 255)},
-                new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
-        float in = rim.getStrokeWidth() / 2f;
-        c.drawRoundRect(r.left + in, r.top + in, r.right - in, r.bottom - in, radius - in,
-                radius - in, rim);
+        fill.setColor(withAlpha(color, (color >>> 24) / 255f * a));
+        c.drawRoundRect(r, radius, radius, fill);
+        edges(c, r, radius, a);
     }
 
-    private void drawCard(Canvas c, Item it, float x, float y, float w, float a, boolean shade) {
+    private void edges(Canvas c, RectF r, float radius, float a) {
+        float px = 1f;
+        float h = px / 2f;
+        dark.setStrokeWidth(px);
+        dark.setColor(argb(EDGE_DARK * a, 0, 0, 0));
+        c.drawRoundRect(r.left + h, r.top + h, r.right - h, r.bottom - h,
+                Math.max(0f, radius - h), Math.max(0f, radius - h), dark);
+        float in = EDGE_IN * u;
+        float rr = Math.max(0f, radius - in);
+        float y0 = r.top + in;
+        float y1 = r.bottom - in;
+        LinearGradient g = litShader(y1 - y0, rr);
+        if (g == null) return;
+        matrix.setTranslate(0f, y0);
+        g.setLocalMatrix(matrix);
+        lit.setShader(g);
+        lit.setStrokeWidth(Math.max(1f, 0.42f * u));
+        lit.setAlpha(Math.round(255 * clamp(a)));
+        c.drawRoundRect(r.left + in, y0, r.right - in, y1, rr, rr, lit);
+        lit.setShader(null);
+    }
+
+    /**
+     * The light line's brightness down a card: full where the edge faces up, about 3/4 where it
+     * faces down, none on the sides (measured around the concept's cards by the edge's angle).
+     */
+    private LinearGradient litShader(float h, float rr) {
+        if (h <= 0f) return null;
+        long key = ((long) Math.round(h * 4f) << 24) | Math.round(rr * 4f);
+        LinearGradient g = litShaders.get(key);
+        if (g != null) return g;
+        float[] topAt = {0f, 0.076f, 0.293f, 0.617f, 0.70f};
+        float[] topV = {1f, 0.88f, 0.46f, 0.02f, 0f};
+        float[] botV = {0.77f, 0.36f, 0.15f, 0f, 0f};
+        int n = topAt.length;
+        int[] colors = new int[n * 2];
+        float[] pos = new float[n * 2];
+        float half = 0.5f;
+        for (int i = 0; i < n; i++) {
+            pos[i] = Math.min(half, topAt[i] * rr / h);
+            colors[i] = white(EDGE_LIT * topV[i]);
+            int j = n * 2 - 1 - i;
+            pos[j] = Math.max(half, 1f - topAt[i] * rr / h);
+            colors[j] = white(EDGE_LIT * botV[i]);
+        }
+        for (int i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1]);
+        g = new LinearGradient(0f, 0f, 0f, h, colors, pos, Shader.TileMode.CLAMP);
+        litShaders.put(key, g);
+        return g;
+    }
+
+    private void drawCard(Canvas c, Item it, float x, float y, float w, float a) {
         float h = it.h;
         rect.set(x, y, x + w, y + h);
-        glass(c, rect, 24f * u, a, 0.20f, shade);
-        float is = 38f * u;
-        float iy = h <= 64f * u ? y + (h - is) / 2f : y + 12.5f * u;
+        glass(c, rect, CARD_R * u, a, CARD_FILL);
+        float is = ICON * u;
+        float iy = y + (h - is) / 2f + 0.5f * u;
         if (it.icon != null) {
-            rect.set(x + 13f * u, iy, x + 13f * u + is, iy + is);
+            rect.set(x + ICON_X * u, iy, x + ICON_X * u + is, iy + is);
             bmp.setAlpha(Math.round(255 * a));
             c.drawBitmap(it.icon, null, rect, bmp);
+            bmp.setAlpha(255);
         }
-        float tx = x + 61f * u;
-        float base = y + 27.5f * u;
+        float tx = x + TEXT_X * u;
+        float base = y + TITLE_BASE * u;
         title.setColor(white(a));
         c.drawText(it.titleShown != null ? it.titleShown : "", tx, base, title);
         String time = when(it.when);
-        small.setColor(white(0.6f * a));
-        c.drawText(time, x + w - 14f * u - small.measureText(time), base, small);
+        small.setColor(white(SECONDARY * a));
+        small.getTextBounds(time, 0, time.length(), bounds);
+        c.drawText(time, x + w - WHEN_RIGHT * u - bounds.right, base, small);
         if (it.body != null) {
-            body.setColor(white(0.92f * a));
+            body.setColor(white(a));
             int save = c.save();
-            c.translate(tx, y + 45.5f * u - it.body.getLineBaseline(0));
+            c.translate(tx, y + BODY_BASE * u - it.body.getLineBaseline(0));
             it.body.draw(c);
             c.restoreToCount(save);
         }
     }
 
+    /** A stack: the cards behind, smaller and lower, show only below the ones in front. */
     private void drawStack(Canvas c, Row r, float top, float a) {
         Item first = r.item;
-        int behind = Math.min(2, r.stackItems.size() - 1);
+        int behind = Math.min(3, r.stackItems.size() - 1);
         float x0 = left + offset(first);
+        float bottom0 = top + first.h;
+        float cx = left + cw / 2f;
+        stackedAt.put(first.key, top);
         for (int k = behind; k >= 1; k--) {
             Item it = r.stackItems.get(k);
+            float s = STACK_SCALE[k - 1];
+            float bk = bottom0 + STACK_DY[k - 1] * u;
+            stackedAt.put(it.key, bk - it.h);
             int save = c.save();
             clip.reset();
-            clip.addRoundRect(x0, top, x0 + cw, top + first.h, 24f * u, 24f * u,
+            clip.addRoundRect(x0, top, x0 + cw, bottom0, CARD_R * u, CARD_R * u,
                     Path.Direction.CW);
-            if (k == 2) {
-                float s1 = 1f - 0.05f;
-                float w1 = cw * s1;
-                clip.addRoundRect(left + (cw - w1) / 2f, top + 31f * u, left + (cw + w1) / 2f,
-                        top + 31f * u + first.h, 24f * u, 24f * u, Path.Direction.CW);
+            for (int j = 1; j < k; j++) {
+                Item f = r.stackItems.get(j);
+                float sj = STACK_SCALE[j - 1];
+                float bj = bottom0 + STACK_DY[j - 1] * u;
+                float wj = cw * sj;
+                clip.addRoundRect(cx - wj / 2f, bj - f.h * sj, cx + wj / 2f, bj,
+                        CARD_R * u * sj, CARD_R * u * sj, Path.Direction.CW);
             }
             c.clipOutPath(clip);
-            float s = 1f - 0.05f * k;
-            float w = cw * s;
-            float yk = top + 31f * u * k + first.h - it.h;
-            drawCard(c, it, left + (cw - w) / 2f, yk, w, a * (k == 1 ? 0.85f : 0.7f), false);
+            c.scale(s, s, cx, bk);
+            drawCard(c, it, left, bk - it.h, cw, a);
             c.restoreToCount(save);
         }
-        drawCard(c, first, x0, top, cw, a, true);
+        drawCard(c, first, x0, top, cw, a);
     }
 
-    private void drawMedia(Canvas c, float y, float a) {
+    private void drawMedia(Canvas c, float y, float a, long now) {
         float x = left;
         float w = cw;
-        rect.set(x, y, x + w, y + 156f * u);
-        glass(c, rect, 24f * u, a, 0.20f, true);
+        rect.set(x, y, x + w, y + MEDIA_H * u);
+        glass(c, rect, MEDIA_R * u, a, MEDIA_FILL);
         Bitmap art = Media.art();
-        float as = 59f * u;
-        rect.set(x + 12f * u, y + 12f * u, x + 12f * u + as, y + 12f * u + as);
+        float as = ART * u;
+        rect.set(x + ART_X * u, y + ART_Y * u, x + ART_X * u + as, y + ART_Y * u + as);
         if (art != null && !art.isRecycled()) {
-            BitmapShader sh = new BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            Matrix m = new Matrix();
+            if (art != artFor || artShader == null) {
+                artFor = art;
+                artShader = new BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            }
             float sc = Math.max(as / art.getWidth(), as / art.getHeight());
-            m.setScale(sc, sc);
-            m.postTranslate(rect.left + (as - art.getWidth() * sc) / 2f,
+            matrix.setScale(sc, sc);
+            matrix.postTranslate(rect.left + (as - art.getWidth() * sc) / 2f,
                     rect.top + (as - art.getHeight() * sc) / 2f);
-            sh.setLocalMatrix(m);
-            fill.setShader(sh);
+            artShader.setLocalMatrix(matrix);
+            fill.setShader(artShader);
             fill.setColor(argb(a, 255, 255, 255));
-            c.drawRoundRect(rect, 12f * u, 12f * u, fill);
+            c.drawRoundRect(rect, ART_R * u, ART_R * u, fill);
             fill.setShader(null);
         } else {
             fill.setShader(null);
-            fill.setColor(argb(0.18f * a, 255, 255, 255));
-            c.drawRoundRect(rect, 12f * u, 12f * u, fill);
+            fill.setColor(white(0.18f * a));
+            c.drawRoundRect(rect, ART_R * u, ART_R * u, fill);
+            Glyphs.drawInkFit(c, "music.note", rect.centerX(), rect.centerY(), 22f * u,
+                    26f * u, white(0.7f * a));
         }
-        float tx = x + 79f * u;
-        float tw = w - 79f * u - 46f * u;
-        big.setTypeface(face(600, 16f));
-        big.setTextSize(16f * u);
-        big.setColor(white(a));
-        String t = Media.title();
-        c.drawText(ell(t, big, tw), tx, y + 37f * u, big);
-        big.setTypeface(face(400, 16f));
-        big.setColor(white(0.6f * a));
-        String ar = Media.artist();
-        c.drawText(ell(ar, big, tw), tx, y + 59f * u, big);
-        if (Media.playing()) {
-            try {
-                Glyphs.drawFit(c, "waveform", x + w - 26f * u, y + 27f * u, 22f * u,
-                        argb(a, 48, 209, 88));
-            } catch (Throwable ignored) {
-                // No symbol.
-            }
-        }
+        float tx = x + SONG_X * u;
+        float tw = w - SONG_X * u - 50f * u;
+        song.setColor(white(a));
+        String t = ell(Media.title(), song, tw);
+        song.getTextBounds(t, 0, t.length(), bounds);
+        c.drawText(t, tx - bounds.left, y + SONG_BASE * u, song);
+        artist.setColor(white(0.62f * a));
+        String ar = ell(Media.artist(), artist, tw);
+        artist.getTextBounds(ar, 0, ar.length(), bounds);
+        c.drawText(ar, tx - bounds.left, y + ARTIST_BASE * u, artist);
+        if (Media.playing()) wave(c, x + w - WAVE_RIGHT * u, y + WAVE_Y * u, a, now);
         long dur = Media.duration();
         long pos = Math.max(0L, Math.min(dur, Media.position()));
-        float bx0 = x + 54f * u;
-        float bx1 = x + w - 54f * u;
-        float by = y + 86f * u;
-        fill.setColor(argb(0.25f * a, 255, 255, 255));
-        c.drawRoundRect(bx0, by - 3f * u, bx1, by + 3f * u, 3f * u, 3f * u, fill);
+        float bx0 = x + BAR_L * u;
+        float bx1 = x + w - BAR_R * u;
+        float by = y + BAR_Y * u;
+        float bh = BAR_H * u;
+        fill.setColor(white(0.25f * a));
+        c.drawRoundRect(bx0, by - bh / 2f, bx1, by + bh / 2f, bh / 2f, bh / 2f, fill);
         if (dur > 0) {
-            fill.setColor(argb(0.62f * a, 255, 255, 255));
-            c.drawRoundRect(bx0, by - 3f * u, bx0 + (bx1 - bx0) * pos / (float) dur,
-                    by + 3f * u, 3f * u, 3f * u, fill);
+            float px = bx0 + (bx1 - bx0) * pos / (float) dur;
+            int save = c.save();
+            c.clipRect(bx0, by - bh, px, by + bh);
+            fill.setColor(white(0.85f * a));
+            c.drawRoundRect(bx0, by - bh / 2f, bx1, by + bh / 2f, bh / 2f, bh / 2f, fill);
+            c.restoreToCount(save);
         }
-        small.setTextSize(12f * u);
-        small.setColor(white(0.6f * a));
-        String l = dur > 0 ? clock(pos) : "";
-        String rr = dur > 0 ? "-" + clock(dur - pos) : "";
-        c.drawText(l, x + 16f * u, by + 4.5f * u, small);
-        c.drawText(rr, x + w - 14f * u - small.measureText(rr), by + 4.5f * u, small);
-        small.setTextSize(14f * u);
-        float cy = y + 125f * u;
+        clockP.setColor(white(0.62f * a));
+        String l = dur > 0 ? clock(pos) : "--:--";
+        String rr = dur > 0 ? "-" + clock(dur - pos) : "--:--";
+        clockP.getTextBounds("0123456789", 0, 10, bounds);
+        float cb = y + CLOCK_Y * u - bounds.top / 2f;
+        clockP.getTextBounds(l, 0, l.length(), bounds);
+        c.drawText(l, x + CLOCK_L * u - bounds.left, cb, clockP);
+        clockP.getTextBounds(rr, 0, rr.length(), bounds);
+        c.drawText(rr, x + w - CLOCK_R * u - bounds.right, cb, clockP);
+        float cy = y + CONTROLS_Y * u;
         float mid = x + w / 2f;
-        int col = white(0.95f * a);
-        star(c, x + 29f * u, cy, 11f * u, col);
-        try {
-            Glyphs.drawFit(c, "backward.fill", mid - 73f * u, cy, 30f * u, col);
-            Glyphs.drawFit(c, Media.playing() ? "pause.fill" : "play.fill", mid, cy, 30f * u, col);
-            Glyphs.drawFit(c, "forward.fill", mid + 73f * u, cy, 30f * u, col);
-            Glyphs.drawFit(c, "airplay.audio", x + w - 26f * u, cy, 24f * u, col);
-        } catch (Throwable ignored) {
-            // No symbols.
+        int col = white(a);
+        if (!Symbols.drawInk(c, "nc.star", x + STAR_X * u, cy, 22f * u, 21.6f * u, col)) {
+            star(c, x + STAR_X * u, cy, 11.4f * u, col);
+        }
+        Glyphs.drawInkFit(c, "backward", mid - SKIP_DX * u, cy, 34.5f * u, 20f * u, col);
+        if (Media.playing()) {
+            Glyphs.drawInkFit(c, "pause", mid, cy, 22.3f * u, 30.1f * u, col);
+        } else {
+            Glyphs.drawInkFit(c, "play", mid, cy, 26f * u, 30.1f * u, col);
+        }
+        Glyphs.drawInkFit(c, "forward", mid + SKIP_DX * u, cy, 34.5f * u, 20f * u, col);
+        Glyphs.drawInkFit(c, "airplay.audio", x + w - AIRPLAY_R * u, cy, 21f * u, 20.6f * u,
+                col);
+    }
+
+    /** The playing waveform: six pale bars that breathe. */
+    private void wave(Canvas c, float cx, float cy, float a, long now) {
+        float pitch = 3.2f * u;
+        float bw = 2.0f * u;
+        float x0 = cx - (pitch * 5f + bw) / 2f;
+        fill.setShader(null);
+        fill.setColor(withAlpha(0xFFDAFFF4, a));
+        double s = now / 1000.0;
+        for (int i = 0; i < WAVE.length; i++) {
+            double k = 0.78 + 0.27 * Math.sin(s * (7.1 + i * 1.3) + i * 1.9);
+            float h = Math.max(bw, (float) (WAVE[i] * k) * u);
+            float bx = x0 + i * pitch;
+            rect.set(bx, cy - h / 2f, bx + bw, cy + h / 2f);
+            c.drawRoundRect(rect, bw / 2f, bw / 2f, fill);
         }
     }
 
     private void star(Canvas c, float cx, float cy, float r, int color) {
         clip.reset();
         for (int i = 0; i < 10; i++) {
-            double t = -Math.PI / 2 + i * Math.PI / 5;
+            double a = -Math.PI / 2 + i * Math.PI / 5;
             float rr = i % 2 == 0 ? r : r * 0.45f;
-            float px = cx + (float) Math.cos(t) * rr;
-            float py = cy + (float) Math.sin(t) * rr;
+            float px = cx + (float) Math.cos(a) * rr;
+            float py = cy + (float) Math.sin(a) * rr;
             if (i == 0) clip.moveTo(px, py);
             else clip.lineTo(px, py);
         }
         clip.close();
         fill.setShader(null);
         fill.setColor(color);
+        fill.setPathEffect(new android.graphics.CornerPathEffect(r * 0.18f));
         c.drawPath(clip, fill);
+        fill.setPathEffect(null);
     }
 
     private static String clock(long ms) {
@@ -1037,16 +1789,6 @@ final class NotifCenter extends View {
 
     private static int withAlpha(int c, float a) {
         return (c & 0xFFFFFF) | (Math.max(0, Math.min(255, Math.round(a * 255f))) << 24);
-    }
-
-    private static int blend(int a, int b, float t) {
-        int out = 0;
-        for (int s = 0; s <= 16; s += 8) {
-            int x = (a >>> s) & 255;
-            int y = (b >>> s) & 255;
-            out |= Math.round(x + (y - x) * t) << s;
-        }
-        return out | 0xFF000000;
     }
 
     // ---- touch
@@ -1148,7 +1890,9 @@ final class NotifCenter extends View {
 
     private Row rowAt(float y) {
         for (Row r : rows) {
-            if (y >= r.y && y <= r.y + r.h) return r;
+            float[] m = moving.get(r.key);
+            float ry = m != null ? m[0] : r.y;
+            if (y >= ry && y <= ry + r.h) return r;
         }
         return null;
     }
@@ -1204,14 +1948,16 @@ final class NotifCenter extends View {
             Launch.collapse();
             return;
         }
-        float ry = cy - r.y;
+        float[] m = moving.get(r.key);
+        float ry = cy - (m != null ? m[0] : r.y);
         switch (r.type) {
             case R_SEG: {
-                float sw = cw - 46f * u;
-                if (x >= left + cw - 34f * u) {
+                float tl = left + SEG_X * u;
+                float tr = right - SEG_END * u;
+                if (x >= right - X_CX * u - X_RADIUS * u - 6f * u) {
                     clearAll();
-                } else if (x >= left && x <= left + sw) {
-                    setTab(x < left + sw / 2f ? 0 : 1);
+                } else if (x >= tl && x <= tr) {
+                    setTab(x < (tl + tr) / 2f ? 0 : 1);
                 }
                 return;
             }
@@ -1222,15 +1968,9 @@ final class NotifCenter extends View {
                 open(r.item);
                 return;
             case R_STACK:
-                if (ry <= r.item.h) {
-                    stackOpen = true;
-                    laidOut = false;
-                    invalidate();
-                } else {
-                    stackOpen = true;
-                    laidOut = false;
-                    invalidate();
-                }
+                stackOpen = true;
+                laidOut = false;
+                invalidate();
                 return;
             case R_HEADER:
             case R_EMPTY:
@@ -1248,8 +1988,8 @@ final class NotifCenter extends View {
         final float from = tabPos;
         final float to = t;
         tabAnim = ValueAnimator.ofFloat(0f, 1f);
-        tabAnim.setDuration(320);
-        tabAnim.setInterpolator(EASE);
+        tabAnim.setDuration(380);
+        tabAnim.setInterpolator(new PathInterpolator(0.3f, 0f, 0f, 1f));
         tabAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {
@@ -1284,13 +2024,13 @@ final class NotifCenter extends View {
         float w = cw;
         float mid = w / 2f;
         if (y >= 100f * u) {
-            if (Math.abs(x - (mid - 73f * u)) < 30f * u) {
+            if (Math.abs(x - (mid - SKIP_DX * u)) < 30f * u) {
                 Media.previous();
             } else if (Math.abs(x - mid) < 30f * u) {
                 Media.playPause();
-            } else if (Math.abs(x - (mid + 73f * u)) < 30f * u) {
+            } else if (Math.abs(x - (mid + SKIP_DX * u)) < 30f * u) {
                 Media.next();
-            } else if (x > w - 56f * u) {
+            } else if (x > w - 52f * u) {
                 try {
                     Launch.mediaOutput(Media.packageName());
                 } catch (Throwable t) {
