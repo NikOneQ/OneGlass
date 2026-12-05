@@ -76,10 +76,11 @@ final class LockGlass {
     static final int IOS26 = 30;
     static final int CLOCK_FONT = 31;
     /**
-     * The candy clock glass's settings (9.05; on their own indices from 9.06): [34] the
-     * brightness (%), [35] the lens's bend (%), [36] how much the clock's colour lightens the
-     * glass (%), [37] the frost (dp), [38] the colour's saturation (%), [39] the depth at the
-     * strokes' feet (%), [40] the lens's width (% of the stroke), [41] the rim's light (%).
+     * The candy clock glass's settings (9.05 to 9.08): [34] the brightness (%), [35] the lens's
+     * bend (%), [36] how much the clock's colour lightened the glass (%), [37] the frost (dp),
+     * [38] the saturation (%), [39] the edge's shadow (%), [40] the lens's width (% of the
+     * stroke), [41] the rim's light (%). Launchers still send them; 9.09's glass reads its own
+     * ({@link #G_BRIGHTNESS} to {@link #G_RIM}).
      */
     static final int BRIGHT = 34;
     static final int C_REFRACTION = 35;
@@ -90,6 +91,25 @@ final class LockGlass {
     static final int C_LENS = 40;
     static final int C_RIM = 41;
     /**
+     * The clock glass fitted on iOS 26 (9.09), on indices of their own: old launchers send the
+     * candy values above, which meant other things. [42] brightness (%), [43] refraction (% of
+     * the fit), [44] light (% of white, added), [45] frost (% of the stroke, sigma), [46]
+     * saturation (%), [47] the dark edge (%), [48] the lens's width (% of the stroke), [49] the
+     * rim's light and glow (%). The app sends them here itself ({@link #EXTRA_CLOCK_GLASS}), and
+     * System UI reads them from the app's settings when it starts: the launcher need not run
+     * the new module to bring them.
+     */
+    static final int G_BRIGHTNESS = 42;
+    static final int G_REFRACTION = 43;
+    static final int G_LIGHT = 44;
+    static final int G_FROST = 45;
+    static final int G_SATURATION = 46;
+    static final int G_RING = 47;
+    static final int G_LENS = 48;
+    static final int G_RIM = 49;
+    /** The app's own clock glass values ([42] to [49]), sent straight to System UI. */
+    static final String EXTRA_CLOCK_GLASS = "clock_glass";
+    /**
      * Always iOS 26's glass (9.01): the older refracting bevel ([30] off) is gone. It still
      * came up for some (One UI 8.0 among them) where the switch arrived off.
      */
@@ -98,98 +118,132 @@ final class LockGlass {
     }
 
     /**
-     * iOS 26's lock screen clock: thick frosted glass with a bright rim. Fitted on an iPhone's
-     * screenshot (10:46 over a black wallpaper with glowing lines, the wallpaper registered
-     * under it) and an iPad's (15:13 over the user's purple wallpaper). Its inside is the
-     * wallpaper blurred by 16 pt (sigma) at 0.89 plus the glass's own light ({@link #veil}), so
-     * no line of the wallpaper shows through (1.4 levels rms over 71 000 pixels).
-     *
-     * <p>Its edge: a bright rim right at the outline (0.5 pt in, 0.45 pt wide, +0.33), the
-     * bevel's soft light inside it (2.2 pt in, 1.2 pt wide, +0.06) and a faint glow just out.
-     * iOS lights the rim from the device's tilt, so it moves: the iPhone's lit only the edges
-     * facing 60 degrees up from the right and the opposite ones, the iPad's the sides most
-     * (+60 over the fill on the left, +49 right, +31 to +35 on those diagonals, +9 on top,
-     * none at the bottom, 1 300 edge points). Here the rim runs all round, as on the iPad,
-     * brightest on the edges facing 35 degrees up from the right and the opposite ones
-     * (0.35 + 0.65 cos^2 of the angle); without it the One UI digits had no rim on their
-     * sides. The depth stays at the bottom: there the bevel stops letting the wallpaper through
-     * between 2.2 and 0.73 pt from the outline, so over a bright wallpaper a dark band runs
-     * inside the rim (127, 89, 152 down the foot of the iPhone's 1).
-     *
-     * <p>9.07, measured on the user's iPhone screenshot (9:41 over the beige iOS 26
-     * wallpaper, 1.145 px a pt), to a tenth of a pixel:
+     * iOS 26's lock screen clock (9.09), measured from scratch on an iPhone screenshot (16:47
+     * over a burgundy wallpaper, 1080 px wide, 2.69 px a pt) with the clean wallpaper itself:
+     * registered under the clock to 1.5 levels (an affine map and a quadratic warp), the colours
+     * of the screenshot's Display P3 matched (3 levels), the digits cut out where the two differ,
+     * and every part of the glass fitted by least squares on 53 000 of their pixels, as the
+     * function below. Lengths of the glass's volume are shares of the clock's stroke (twice a
+     * glyph's area over its outline: 52 px there), its hairlines in points (dp here).
      * <ul>
-     * <li>the fill is the wallpaper blurred by about 8 pt (sigma: a sharp edge of the wallpaper
-     * spreads over 24 px, 10 to 90 %, under the 1) at 0.94, plus 0.24 of light in the clock's
-     * colour, added: (0.944, 0.943, 0.923) b + (0.253, 0.237, 0.230), 7.7 levels rms. A screen
-     * blend fits twice as badly (17). Adding keeps the wallpaper's colour as vivid as it was,
-     * so the glass looks lighter and still coloured: the candy;</li>
-     * <li>a lens along the edge, about 0.15 of the stroke wide, bends in what lies further in,
-     * about 1.5 strokes away (the 1's left edge shows the wallpaper beyond its right side:
-     * +38 where that is brighter, -69 where darker, the right edge the other way);</li>
-     * <li>light on the rim, from above and below: +96 levels on the top edge, +77 on the
-     * bottom, +11 to +15 on the sides (12 angles round the colon's dot, close to
-     * 0.13 + 0.87 |n.y|), fading inwards by e every 1.05 pt (+64, +26, +12, +8, +4 a pixel);</li>
-     * <li>a dark line just outside: the wallpaper at 0.865 on the first pixel (0.87 pt), then
-     * 0.94, gone by 3 pt.</li>
+     * <li>the fill: the wallpaper blurred by a gaussian of 0.50 strokes (26 px; in the picture's
+     * own gamma, a linear blur fits three times worse), saturated by 1.41 and lifted by 0.294 of
+     * white, added (gain 0.983): 1.3 levels rms deeper than 16 px into the strokes, so no line
+     * of the wallpaper shows through, only its colours;</li>
+     * <li>the lens: near the outline the glass shows what lies further in, by Kyant's circle
+     * map: {@code A (1 - sqrt(1 - (1 - depth / h)^2))} with A = 3.72 strokes (194 px) and
+     * h = 0.276 strokes (14.4 px). Measured depth by depth on the stems before any model (the
+     * shift that matches best: 112, 80, 68, 56, 44, 32, 24, 16, 12, 8, 4, 4, 0 px going in a
+     * pixel at a time), the circle map follows it within 4 px;</li>
+     * <li>the rim: light added along the outline, 0.48 pt in, a gaussian 0.35 pt wide, 0.41 on
+     * the edges facing up and 0.40 down (times the normal's vertical part to the 1.61), 0.14 all
+     * round; the colon's dots show it best (+111 levels on top and bottom, +45 to +74 on the
+     * diagonals, +10 on the sides);</li>
+     * <li>a glow under the top and bottom edges: 0.25 up, 0.27 down (the normal's vertical part
+     * to the 5.75: only those edges), fading inwards by e every 0.086 strokes;</li>
+     * <li>a dark edge: everything at the outline, glass and wallpaper, darkened by 0.357 at its
+     * middle, 0.13 pt in, a gaussian 0.6 pt wide: a dark line round each glyph.</li>
      * </ul>
-     * Each has its setting ({@link #C_REFRACTION} to {@link #C_RIM}, {@link #BRIGHT}).
-     *
-     * <p>Lengths are in points, taken as dp here; the glyph's distance field ({@link GlyphSdf})
-     * gives each pixel's depth and the outline's normal.
+     * The model drawn over the same wallpaper and digits matches the screenshot to 6 levels rms,
+     * nearly all of it on the outline's few pixels. Each part has its setting ({@link #G_LENS}
+     * and the others).
      */
     private static final String IOS26_SHADER = ""
             + "uniform shader content;\n"
             + "uniform shader mask;\n"
             + "uniform shader sdf;\n"
             + "uniform float range;\n"
-            + "uniform float unit;\n"
-            + "uniform float3 tone;\n"
+            + "uniform float4 box;\n"
+            + "uniform float lensH;\n"
+            + "uniform float lensA;\n"
+            + "uniform float gain;\n"
             + "uniform float lift;\n"
             + "uniform float sat;\n"
-            + "uniform float bright;\n"
-            + "uniform float refr;\n"
-            + "uniform float band;\n"
-            + "uniform float shade;\n"
-            + "uniform float rim;\n"
-            + "uniform float hue;\n"
+            + "uniform float rimUp;\n"
+            + "uniform float rimDown;\n"
+            + "uniform float rimAll;\n"
+            + "uniform float rimPow;\n"
+            + "uniform float rimAt;\n"
+            + "uniform float rimW;\n"
+            + "uniform float glowUp;\n"
+            + "uniform float glowDown;\n"
+            + "uniform float glowPow;\n"
+            + "uniform float glowL;\n"
+            + "uniform float ring;\n"
+            + "uniform float ringAt;\n"
+            + "uniform float ringW;\n"
             + "half4 main(float2 p) {\n"
+            // Only the digit's own pixels: the margin round it is for the lens to read from.
+            + "    if (p.x < box.x || p.y < box.y || p.x > box.z || p.y > box.w) return half4(0.0);\n"
             + "    half4 f = sdf.eval(p);\n"
-            + "    float s = (float(f.r) - 0.5) * 2.0 * range;\n"
-            + "    float2 n = float2(f.gb) * 2.0 - 1.0;\n"
-            + "    n = length(n) > 0.05 ? normalize(n) : float2(0.0, -1.0);\n"
-            + "    float d = max(-s, 0.0);\n"
+            + "    float e = (0.5 - float(f.r)) * 2.0 * range;\n"
+            + "    float2 g = float2(f.gb) * 2.0 - 1.0;\n"
+            + "    float gl = length(g);\n"
+            + "    float2 n = gl > 0.05 ? g / gl : float2(0.0, -1.0);\n"
             + "    half a = mask.eval(p).a;\n"
-            // The lens: near the edge, what lies further in (n points out).
-            + "    float w = 1.0 - smoothstep(0.0, band, d);\n"
-            + "    half3 b = content.eval(p - n * (refr * w * w * w)).rgb;\n"
-            // The fill: the wallpaper at 0.94 plus light in the clock's colour, added.
-            + "    half3 col = b * 0.94 + mix(half3(1.0), half3(tone), half(hue)) * half(lift);\n"
-            + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
-            + "    col = (half3(l) + (col - half3(l)) * half(sat)) * half(bright);\n"
-            // The rim's light, from above (and less from below), fading inwards.
-            + "    float k = (0.3 + 0.7 * abs(n.y)) * (n.y > 0.0 ? 0.8 : 1.0);\n"
-            + "    float v = rim * k * (0.5 * exp(-d / (0.4 * unit)) + 0.16 * exp(-d / (1.6 * unit)));\n"
-            + "    half3 glass = clamp(col + half3(v), half3(0.0), half3(1.0));\n"
-            // The dark line just outside, over the wallpaper.
-            + "    float o = s > 0.0 ? shade * 0.22 * exp(-s / unit)\n"
-            + "        * (1.0 - smoothstep(3.0 * unit, 4.0 * unit, s)) : 0.0;\n"
-            + "    return half4(glass * a, a + half(o) * (1.0 - a));\n"
+            // The lens: what lies further in, up to lensA away at the outline (g points out).
+            + "    float t = 1.0 - clamp(e / lensH, 0.0, 1.0);\n"
+            + "    float u = lensA * (1.0 - sqrt(max(1.0 - t * t, 0.0)));\n"
+            + "    float2 q = clamp(p - g * u, float2(0.5), box.xy + box.zw - 0.5);\n"
+            + "    half3 b = content.eval(q).rgb;\n"
+            // The fill: saturated, then white light added.
+            + "    half l = dot(b, half3(0.2126, 0.7152, 0.0722));\n"
+            + "    half3 col = (half3(l) + (b - half3(l)) * half(sat)) * half(gain) + half(lift);\n"
+            // The rim and the glow under the top and bottom edges.
+            + "    float up = max(-n.y, 0.0);\n"
+            + "    float dn = max(n.y, 0.0);\n"
+            + "    float r = (e - rimAt) / rimW;\n"
+            + "    float rim = (rimUp * pow(up, rimPow) + rimDown * pow(dn, rimPow) + rimAll)\n"
+            + "        * exp(-r * r);\n"
+            + "    float glow = (glowUp * pow(up, glowPow) + glowDown * pow(dn, glowPow))\n"
+            + "        * exp(-max(e, 0.0) / glowL);\n"
+            + "    half3 glass = clamp(col + half3(rim + glow), half3(0.0), half3(1.0));\n"
+            // The dark edge, over the glass and the wallpaper alike.
+            + "    float k = (e - ringAt) / ringW;\n"
+            + "    half dk = half(ring * exp(-k * k));\n"
+            + "    return half4(glass * a * (1.0 - dk), 1.0 - (1.0 - a) * (1.0 - dk));\n"
             + "}\n";
 
-    /** The frost (sigma, dp) as set: 0..40, 16.3 measured on the iPhone. */
-    private static float blurDp(int[] s) {
-        return s.length > C_BLUR ? Math.max(0, Math.min(40, s[C_BLUR])) : 6f;
-    }
+    /** iOS 26's values, fitted (see {@link #IOS26_SHADER}); lengths in strokes or dp. */
+    private static final float FIT_LENS_A = 3.72f;
+    private static final float FIT_LENS_H = 0.276f;
+    private static final float FIT_GAIN = 0.983f;
+    private static final float FIT_RIM_UP = 0.4145f;
+    private static final float FIT_RIM_DOWN = 0.3995f;
+    private static final float FIT_RIM_ALL = 0.139f;
+    private static final float FIT_RIM_POW = 1.607f;
+    private static final float FIT_RIM_AT_DP = 0.485f;
+    private static final float FIT_RIM_W_DP = 0.347f;
+    private static final float FIT_GLOW_UP = 0.247f;
+    private static final float FIT_GLOW_DOWN = 0.272f;
+    private static final float FIT_GLOW_POW = 5.75f;
+    private static final float FIT_GLOW_L = 0.0863f;
+    private static final float FIT_RING = 0.357f;
+    private static final float FIT_RING_AT_DP = 0.131f;
+    private static final float FIT_RING_W_DP = 0.597f;
 
+    /** A setting in hundredths, or {@code fallback} when an older sender left it out. */
     private static float setting(int[] s, int i, float fallback) {
         return s.length > i ? s[i] / 100f : fallback;
     }
 
-    /** The frosting's blur (sigma) on screen, and the depth the distance field keeps, in dp. */
+    /** The frost's sigma, a share of the clock's stroke: 0.50 fitted. */
+    private static float frostShare(int[] s) {
+        return Math.max(0f, Math.min(1.5f, setting(s, G_FROST, 0.5f)));
+    }
+
+    /** The frost's sigma before any digit is measured (dp): about 0.5 of a usual stroke. */
+    private static final float FROST_FALLBACK_DP = 6f;
+    /** The least depth the distance field keeps, and blur it reads the outline through (dp). */
     private static final float IOS26_RANGE_DP = 5f;
-    /** The blur the distance field reads the outline through (dp): good to about 3.9 dp. */
     private static final float IOS26_SDF_BLUR_DP = 1.5f;
+    /**
+     * The clock's stroke on screen (px): the median of its digits' (0 before any is measured).
+     * The frost and the lens follow it, so they keep iOS's proportions at any clock size.
+     */
+    private static float clockStroke;
+    /** The stroke the frosted copy was made for (px on screen, 0 for the fallback). */
+    private static float frostStroke;
 
     private static final Map<View, Digit> DIGITS = new WeakHashMap<>();
     private static final Map<Class<?>, Boolean> IS_DIGIT = new WeakHashMap<>();
@@ -202,6 +256,17 @@ final class LockGlass {
      * thread when the picture changes; until then the clock blurs the picture on the GPU.
      */
     private static volatile Bitmap frosted;
+    /**
+     * The frosted copy as a paint that fills any area, its edge pixels repeated past the
+     * screen's: the lens reads up to a few strokes beyond a digit, off the screen too.
+     */
+    private static volatile Paint frostedFill;
+
+    private static Paint frostPaint(Bitmap f) {
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        p.setShader(new BitmapShader(f, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        return p;
+    }
     private static final Matrix FROSTED_TO_SCREEN = new Matrix();
     private static int frostRequest;
     private static RuntimeShader ios26Shader;
@@ -235,7 +300,7 @@ final class LockGlass {
         }
     }
 
-    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 6, 100, 100, 15, 100};
+    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 6, 100, 100, 15, 100, 100, 100, 29, 50, 141, 100, 28, 100};
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
@@ -321,6 +386,7 @@ final class LockGlass {
         app.registerReceiver(receiver, new IntentFilter(ACTION_PICTURE),
                 Context.RECEIVER_EXPORTED);
         app.sendBroadcast(new Intent(ACTION_REQUEST).setPackage(Settings.LAUNCHER));
+        readAppClock();
         XLog.i("lock glass listening");
         try {
             android.app.WallpaperManager.getInstance(app).addOnColorsChangedListener(
@@ -468,23 +534,15 @@ final class LockGlass {
             LockWidgetGlass.onSettings();
         }
         int[] s = intent.getIntArrayExtra(EXTRA_SETTINGS);
-        if (s != null && s.length >= 12) {
-            // An older launcher side sends only the clock's: the rest keep their values.
+        int[] own = intent.getIntArrayExtra(EXTRA_CLOCK_GLASS);
+        if (own != null && own.length > 0) appClock = own.clone();
+        if ((s != null && s.length >= 12) || own != null) {
             int[] merged = settings.clone();
-            System.arraycopy(s, 0, merged, 0, Math.min(s.length, merged.length));
-            boolean refrost = blurDp(merged) != blurDp(settings);
-            settings = merged;
-            // Another frost: the frosted copy is made again (the GPU blurs meanwhile).
-            Bitmap pic = picture;
-            if (refrost && pic != null) {
-                frosted = null;
-                frost(pic);
-            } else {
-                // Any other value: the digits' glass made again now (9.08: it waited for the
-                // digit to change, so the sliders seemed to do nothing).
-                generation++;
-                for (View v : DIGITS.keySet()) if (v != null) v.invalidate();
+            // An older launcher side sends only the clock's: the rest keep their values.
+            if (s != null && s.length >= 12) {
+                System.arraycopy(s, 0, merged, 0, Math.min(s.length, merged.length));
             }
+            applySettings(withAppClock(merged));
             LockButtons.refresh();
         }
         byte[] jpeg = intent.getByteArrayExtra(EXTRA_JPEG);
@@ -517,8 +575,104 @@ final class LockGlass {
         LockScreenDiag.report();
     }
 
+    /**
+     * The clock glass's values as the app last gave them ([42] to [49]): straight from its
+     * settings screen, or read from its settings when System UI starts. They win over the
+     * launcher's, which may run an older module that sends none of them.
+     */
+    private static volatile int[] appClock;
+
+    /** {@code merged} with the app's own clock glass values over it, when there are any. */
+    private static int[] withAppClock(int[] merged) {
+        int[] own = appClock;
+        if (own != null) {
+            System.arraycopy(own, 0, merged, G_BRIGHTNESS,
+                    Math.min(own.length, merged.length - G_BRIGHTNESS));
+        }
+        return merged;
+    }
+
+    /** New values: the frost made again if it changed, the digits' glass made again now. */
+    private static void applySettings(int[] merged) {
+        boolean refrost = frostShare(merged) != frostShare(settings);
+        settings = merged;
+        Bitmap pic = picture;
+        if (refrost && pic != null) {
+            // Another frost: the frosted copy is made again (the GPU blurs meanwhile).
+            frosted = null;
+            frostedFill = null;
+            frost(pic);
+        }
+        // The digits' glass made again now (9.08: it waited for the digit to change, so the
+        // sliders seemed to do nothing).
+        generation++;
+        for (View v : DIGITS.keySet()) if (v != null) v.invalidate();
+    }
+
+    /**
+     * The app's clock glass values, read from its settings provider (System UI starting: the
+     * launcher may be an older module's, which knows nothing of them). Off the main thread.
+     */
+    private static void readAppClock() {
+        new Thread(() -> {
+            int[] v = new int[Settings.CLOCK_GLASS_COUNT];
+            int found = 0;
+            try (android.database.Cursor c = app.getContentResolver().query(Settings.URI, null,
+                    null, null, null)) {
+                while (c != null && c.moveToNext()) {
+                    String key = c.getString(0);
+                    for (int i = 0; i < v.length; i++) {
+                        if (Settings.GLASS_KEYS[Settings.CLOCK_GLASS + i].equals(key)) {
+                            v[i] = c.getInt(1);
+                            found++;
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                XLog.e("lock glass: the clock's values from the app", t);
+            }
+            if (found < v.length) return;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                // The app sent newer ones meanwhile.
+                if (appClock != null) return;
+                appClock = v;
+                applySettings(withAppClock(settings.clone()));
+            });
+        }, "OneGlassClockValues").start();
+    }
+
+    /**
+     * A digit measured its stroke: the clock's (the median of its digits') is worked out again.
+     * When it moved by more than 8 % the digits make their glass again, and the frost follows
+     * it when it moved by more than 15 % from the one it was made for.
+     */
+    private static void strokeMeasured() {
+        java.util.ArrayList<Float> all = new java.util.ArrayList<>();
+        for (Digit d : DIGITS.values()) if (d != null && d.strokeScreen > 0f) all.add(d.strokeScreen);
+        if (all.isEmpty()) return;
+        java.util.Collections.sort(all);
+        float median = all.get(all.size() / 2);
+        float was = clockStroke;
+        if (was > 0f && Math.abs(median - was) <= 0.08f * was) return;
+        clockStroke = median;
+        Bitmap pic = picture;
+        if (pic != null && (frostStroke <= 0f || Math.abs(median - frostStroke) > 0.15f * frostStroke)) {
+            frost(pic);
+        }
+        if (was > 0f) {
+            generation++;
+            for (View v : DIGITS.keySet()) if (v != null) v.invalidate();
+        }
+    }
+
     private static float density() {
         return app != null ? app.getResources().getDisplayMetrics().density : 2.75f;
+    }
+
+    /** The frost's sigma on screen (px) for a clock of {@code stroke} px (0: not measured). */
+    private static float frostSigma(int[] s, float stroke) {
+        return stroke > 0f ? frostShare(s) * stroke
+                : FROST_FALLBACK_DP * density() * frostShare(s) / 0.5f;
     }
 
     /** Makes the frosted copy of {@code b} in the background, then redraws the digits. */
@@ -528,7 +682,9 @@ final class LockGlass {
         synchronized (PICTURE_TO_SCREEN) {
             scale = PICTURE_TO_SCREEN.mapRadius(1f);
         }
-        float sigma = Math.max(0.5f, blurDp(settings)) * density() / Math.max(0.01f, scale);
+        float stroke = clockStroke;
+        frostStroke = stroke;
+        float sigma = Math.max(0.5f, frostSigma(settings, stroke)) / Math.max(0.01f, scale);
         new Thread(() -> {
             Bitmap made = null;
             try {
@@ -550,6 +706,7 @@ final class LockGlass {
                     }
                 }
                 frosted = f;
+                frostedFill = f != null ? frostPaint(f) : null;
                 generation++;
                 for (View v : DIGITS.keySet()) v.invalidate();
             });
@@ -740,10 +897,21 @@ final class LockGlass {
         private Bitmap sdf;
         private BitmapShader sdfShader;
         private float sdfRange;
-        /** The glyph's average stroke width (glass px), for its lens. */
+        /** The glyph's average stroke width (glass px), and on screen (px; 0 when empty). */
         private float stroke;
-        /** The node shows the frosted picture (else the picture, blurred by the effect). */
-        private boolean frostedUsed;
+        float strokeScreen;
+        /** Glass px per screen px (about 1: the glass is made at the size it shows). */
+        private float glassPerScreen = 1f;
+        /**
+         * The margin round the digit (glass px) the node also covers with the frosted picture:
+         * the lens reads up to its bend away, past the digit's own view.
+         */
+        private int margin;
+        private final Matrix place = new Matrix();
+        /** The frosted picture the node shows (null: the picture, blurred by the effect). */
+        private Paint fill;
+        /** The lens width the distance field was made deep enough for (glass px). */
+        private float fieldH;
         private int heldW;
         private int heldH;
         private String heldText;
@@ -797,7 +965,11 @@ final class LockGlass {
             }
             out[0] = Math.max(1, Math.round(vw * rx));
             out[1] = Math.max(1, Math.round(vh * ry));
+            screenScale = Math.max(1e-3f, (float) Math.sqrt(sx * sy));
         }
+
+        /** The view's scale on screen at the last {@link #resolution}. */
+        private float screenScale = 1f;
 
         private final int[] sized = new int[2];
 
@@ -834,11 +1006,18 @@ final class LockGlass {
                     stretchMasks(s, color);
                 }
             } else if (generation != builtGeneration) {
-                build(v, p, s, color);
+                if (empty) {
+                    build(v, p, s, color);
+                } else {
+                    // New settings, picture or frost: the same masks. The distance field is
+                    // made again only when the lens needs it deeper or much shallower (it is
+                    // the CPU work), the effect always.
+                    float h = lensWidth(s);
+                    if (sdfShader == null || Math.abs(h - fieldH) > 0.1f * fieldH) field(s);
+                    effect(s, color);
+                }
             } else if (!empty && (width != effectW || height != effectH)) {
                 // Back at the masks' own size (the transition undone): unstretched.
-                maskShader.setLocalMatrix(null);
-                if (sdfShader != null) sdfShader.setLocalMatrix(null);
                 stretched = false;
                 effect(s, color);
             } else if (color != builtColor) {
@@ -923,19 +1102,23 @@ final class LockGlass {
                 // A digit drawn empty (no glyph yet) gets no glass.
                 stroke = strokeWidth(mask);
                 empty = stroke < 0f;
+                glassPerScreen = width / (v.getWidth() * screenScale);
+                strokeScreen = empty ? 0f : stroke / glassPerScreen;
                 if (empty) {
                     maskShader = null;
                     sdf = null;
                     sdfShader = null;
                     return;
                 }
-                maskShader = new BitmapShader(mask, Shader.TileMode.CLAMP,
-                        Shader.TileMode.CLAMP);
+                // Nothing past the glyph's own bitmap: the node reaches further (the margin).
+                maskShader = new BitmapShader(mask, Shader.TileMode.DECAL,
+                        Shader.TileMode.DECAL);
+                // Read at texel centres (the same as nearest) except while stretched.
+                maskShader.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
                 // iOS 26's edges come from the glyph's distance field.
-                sdfRange = IOS26_RANGE_DP * density();
-                sdf = GlyphSdf.build(mask, sdfRange, IOS26_SDF_BLUR_DP * density());
-                sdfShader = new BitmapShader(sdf, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                field(s);
                 effect(s, color);
+                strokeMeasured();
             } catch (Throwable t) {
                 // Nothing half built: the next draw starts over.
                 heldW = 0;
@@ -952,8 +1135,6 @@ final class LockGlass {
         /** The masks of {@code heldW}x{@code heldH} stretched to the view's size for now. */
         private void stretchMasks(int[] s, int color) {
             stretch.setScale(width / (float) heldW, height / (float) heldH);
-            maskShader.setLocalMatrix(stretch);
-            if (sdfShader != null) sdfShader.setLocalMatrix(stretch);
             stretched = true;
             effect(s, color);
             askSettle(view());
@@ -1007,56 +1188,100 @@ final class LockGlass {
             effectH = height;
             derived(s);
             RuntimeShader glass = ios26Shader();
+            // Depths (the field's distances: lens width, rim, glow, ring) are in the masks' px;
+            // the lens's bend moves the picture in the node's, the masks stretched by sx.
+            float unit = density() * glassPerScreen;
+            float sx = stretched ? width / (float) heldW : 1f;
+            float held = clockStrokeHere();
+            float st = held * sx;
+            float lensA = FIT_LENS_A * Math.max(0f, setting(s, G_REFRACTION, 1f)) * st;
+            // The node reaches the lens's bend past the view (at most its size again each way).
+            margin = (int) Math.min(Math.ceil(lensA) + 2, Math.max(width, height));
+            // The masks are made at heldW x heldH: stretched to the view's size meanwhile, and
+            // moved by the margin into the node's own coordinates. Set before the shaders are
+            // handed over: the effect keeps them as they are now.
+            place.reset();
+            if (stretched) place.setScale(width / (float) heldW, height / (float) heldH);
+            place.postTranslate(margin, margin);
+            maskShader.setLocalMatrix(place);
+            sdfShader.setLocalMatrix(place);
             glass.setInputShader("mask", maskShader);
             glass.setInputBuffer("sdf", sdfShader);
-            float unit = density();
             glass.setFloatUniform("range", sdfRange);
-            glass.setFloatUniform("unit", unit);
-            float sx = stretched ? width / (float) heldW : 1f;
-            // The candy: the clock's colour, as One UI picks it from the wallpaper.
-            glass.setFloatUniform("tone", Color.red(color) / 255f, Color.green(color) / 255f,
-                    Color.blue(color) / 255f);
-            glass.setFloatUniform("lift", setting(s, C_LIFT, 0.24f));
-            glass.setFloatUniform("sat", setting(s, C_SATURATION, 1f));
-            glass.setFloatUniform("bright", setting(s, BRIGHT, 1f));
-            // The lens: its width a share of the stroke (within the field's depth), its bend
-            // 1.5 strokes at 100 %.
-            float st = (stroke > 0f ? stroke : 10f * unit) * sx;
-            float lens = s.length > C_LENS ? Math.max(5, Math.min(80, s[C_LENS])) : 15;
-            glass.setFloatUniform("band", Math.min(0.95f * sdfRange * sx, st * lens / 100f));
-            glass.setFloatUniform("refr", setting(s, C_REFRACTION, 1f) * 0.6f * st);
-            // The clock's colour in the glass's light: half of it, the rest white (all of it
-            // read as tinted plastic over a dark wallpaper).
-            glass.setFloatUniform("hue", 0.5f);
-            glass.setFloatUniform("shade", setting(s, C_DEPTH, 1f));
-            glass.setFloatUniform("rim", setting(s, C_RIM, 1f));
+            glass.setFloatUniform("box", margin, margin, margin + width, margin + height);
+            // No deeper than the field reaches: past it the outline's direction is lost.
+            glass.setFloatUniform("lensH", Math.min(lensWidth(s), sdfRange));
+            glass.setFloatUniform("lensA", lensA);
+            glass.setFloatUniform("gain", FIT_GAIN * setting(s, G_BRIGHTNESS, 1f));
+            glass.setFloatUniform("lift", setting(s, G_LIGHT, 0.294f));
+            glass.setFloatUniform("sat", setting(s, G_SATURATION, 1.41f));
+            float rim = setting(s, G_RIM, 1f);
+            glass.setFloatUniform("rimUp", FIT_RIM_UP * rim);
+            glass.setFloatUniform("rimDown", FIT_RIM_DOWN * rim);
+            glass.setFloatUniform("rimAll", FIT_RIM_ALL * rim);
+            glass.setFloatUniform("rimPow", FIT_RIM_POW);
+            glass.setFloatUniform("rimAt", FIT_RIM_AT_DP * unit);
+            glass.setFloatUniform("rimW", Math.max(0.6f, FIT_RIM_W_DP * unit));
+            glass.setFloatUniform("glowUp", FIT_GLOW_UP * rim);
+            glass.setFloatUniform("glowDown", FIT_GLOW_DOWN * rim);
+            glass.setFloatUniform("glowPow", FIT_GLOW_POW);
+            glass.setFloatUniform("glowL", Math.max(0.5f, FIT_GLOW_L * held));
+            glass.setFloatUniform("ring", Math.min(1f, FIT_RING * setting(s, G_RING, 1f)));
+            glass.setFloatUniform("ringAt", FIT_RING_AT_DP * unit);
+            glass.setFloatUniform("ringW", Math.max(0.7f, FIT_RING_W_DP * unit));
             RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
-            frostedUsed = frosted != null;
-            if (frostedUsed) {
+            // The fill kept with the effect: record() draws what this effect was made for.
+            fill = frosted != null ? frostedFill : null;
+            if (fill != null) {
                 node.setRenderEffect(shade);
             } else {
-                // No frosted copy yet: the GPU blurs the picture by the same sigma.
-                float radius = Math.max(0f, (blurDp(s) * unit - 0.5f) / 0.57735f);
+                // No frosted copy yet: the GPU blurs the picture by the same sigma (node px).
+                float sigma = frostSigma(s, clockStroke) * glassPerScreen * sx;
+                float radius = Math.max(0f, (sigma - 0.5f) / 0.57735f);
                 node.setRenderEffect(RenderEffect.createChainEffect(shade,
                         RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)));
             }
-            node.setPosition(0, 0, width, height);
+            node.setPosition(-margin, -margin, width + margin, height + margin);
         }
 
         /** The glyph's distance field, made now from the mask when it has none yet. */
         private void derived(int[] s) {
-            if (sdfShader == null) {
-                sdfRange = IOS26_RANGE_DP * density();
-                sdf = GlyphSdf.build(mask, sdfRange, IOS26_SDF_BLUR_DP * density());
-                sdfShader = new BitmapShader(sdf, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                if (stretched) sdfShader.setLocalMatrix(stretch);
-            }
+            if (sdfShader == null) field(s);
+        }
+
+        /** The clock's stroke in this digit's glass px (its own until the clock's is known). */
+        private float clockStrokeHere() {
+            float c = clockStroke;
+            return c > 0f ? c * glassPerScreen : stroke;
+        }
+
+        /** The lens's width (glass px): a share of the clock's stroke. */
+        private float lensWidth(int[] s) {
+            float share = s.length > G_LENS ? Math.max(5, Math.min(60, s[G_LENS])) / 100f
+                    : FIT_LENS_H;
+            return Math.max(1f, share * clockStrokeHere());
+        }
+
+        /**
+         * The glyph's distance field, deep enough for the lens (a quarter more than its width)
+         * and read through a blur that keeps it true that far (the field holds to about 2.6
+         * times the blur).
+         */
+        private void field(int[] s) {
+            float unit = density() * glassPerScreen;
+            float h = lensWidth(s);
+            fieldH = h;
+            sdfRange = Math.max(IOS26_RANGE_DP * unit, 1.25f * h);
+            float sigma = Math.max(IOS26_SDF_BLUR_DP * unit, 0.42f * h);
+            sdf = GlyphSdf.build(mask, sdfRange, sigma);
+            sdfShader = new BitmapShader(sdf, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            sdfShader.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
         }
 
         /** Records the picture under the digit, for where it is now on screen. */
         private boolean record() {
             Bitmap pic = picture;
-            Bitmap frost = frostedUsed ? frosted : null;
+            Paint frost = fill;
             View view = view();
             if (pic == null || view == null || view.getWidth() <= 0 || view.getHeight() <= 0) {
                 return false;
@@ -1065,15 +1290,17 @@ final class LockGlass {
             view.transformMatrixToGlobal(toWindow);
             toWindow.getValues(recorded);
             if (!toWindow.invert(fromWindow)) return false;
-            RecordingCanvas rc = node.beginRecording(width, height);
+            RecordingCanvas rc = node.beginRecording(width + 2 * margin, height + 2 * margin);
             try {
+                rc.translate(margin, margin);
                 rc.scale(width / (float) view.getWidth(), height / (float) view.getHeight());
                 rc.concat(fromWindow);
                 if (frost != null) {
                     synchronized (FROSTED_TO_SCREEN) {
                         rc.concat(FROSTED_TO_SCREEN);
                     }
-                    rc.drawBitmap(frost, 0f, 0f, BITMAP_PAINT);
+                    // The whole node, past the screen's edge too (the copy's edge repeated).
+                    rc.drawPaint(frost);
                     return true;
                 }
                 synchronized (PICTURE_TO_SCREEN) {

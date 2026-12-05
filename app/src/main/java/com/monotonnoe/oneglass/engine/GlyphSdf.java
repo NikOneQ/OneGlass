@@ -17,11 +17,14 @@ import android.graphics.Bitmap;
  * into little squares; it also took longer than all the rest.
  *
  * <p>Encoded as Kyant's texture is, opaque so nothing is premultiplied: red = 0.5 + distance
- * / (2 * range), clamped to {@code range} px either side, and green and blue the outline's
- * outward normal (0.5 + 0.5 * n), worked out here in floating point: from 8 bits of distance
- * a shader's own differences gave normals a few degrees off, which shows on the rim (its light
- * depends steeply on the edge's direction). Read as raw data
- * ({@code RuntimeShader#setInputBuffer}): no colour management may touch it.
+ * / (2 * range), clamped to {@code range} px either side, and green and blue the distance's
+ * gradient (0.5 + 0.5 * g), worked out here in floating point: from 8 bits of distance a
+ * shader's own differences gave normals a few degrees off, which shows on the rim (its light
+ * depends steeply on the edge's direction). The gradient is the outward normal where the
+ * outline is near and alone; it shrinks to nothing on the middle line of a stroke thinner than
+ * the field reaches (9.09), so the lens, which bends along it, fades out there instead of
+ * tearing the stroke in two. Read as raw data ({@code RuntimeShader#setInputBuffer}): no
+ * colour management may touch it.
  */
 final class GlyphSdf {
     private GlyphSdf() {
@@ -54,20 +57,23 @@ final class GlyphSdf {
             }
         }
         float k = 0.5f / range;
-        int flat = 0xFF000000 | (code(0.5f) << 8) | code(0f);
         for (int y = 0; y < h; y++) {
             int row = y * w;
             int up = Math.max(0, y - 1) * w;
             int down = Math.min(h - 1, y + 1) * w;
             for (int x = 0; x < w; x++) {
                 int i = row + x;
-                float gx = s[row + Math.min(w - 1, x + 1)] - s[row + Math.max(0, x - 1)];
-                float gy = s[down + x] - s[up + x];
+                float gx = 0.5f * (s[row + Math.min(w - 1, x + 1)] - s[row + Math.max(0, x - 1)]);
+                float gy = 0.5f * (s[down + x] - s[up + x]);
                 float len = (float) Math.sqrt(gx * gx + gy * gy);
+                // A distance changes by at most a pixel a pixel: longer is the clamp's step.
+                if (len > 1f) {
+                    gx /= len;
+                    gy /= len;
+                }
                 int dist = code(0.5f + s[i] * k) << 16;
-                // No gradient (far from the outline, nothing drawn there): facing up.
-                px[i] = len > 1e-3f ? 0xFF000000 | dist | (code(0.5f + 0.5f * gx / len) << 8)
-                        | code(0.5f + 0.5f * gy / len) : flat | dist;
+                // No gradient (far from the outline, nothing drawn there): (0.5, 0.5).
+                px[i] = 0xFF000000 | dist | (code(0.5f + 0.5f * gx) << 8) | code(0.5f + 0.5f * gy);
             }
         }
         Bitmap sdf = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);

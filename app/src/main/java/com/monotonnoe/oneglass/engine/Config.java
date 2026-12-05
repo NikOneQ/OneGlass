@@ -11,7 +11,7 @@ import java.util.Properties;
  */
 final class Config {
     /** The module version, as reported by the launcher (keep in step with build-apk.sh). */
-    static final String VERSION = "9.08";
+    static final String VERSION = "9.09";
     /** Lock screen bottom buttons: symbols chosen for the left and right ones (0 = One UI's). */
     static int lockLeftSymbol;
     static int lockRightSymbol;
@@ -123,6 +123,11 @@ final class Config {
     static int clockBrightness = 100;
     /** The candy clock glass: refraction, lift, frost (dp), saturation, depth, lens, rim. */
     static final int[] clockCandy = {100, 24, 6, 100, 100, 15, 100};
+    /**
+     * The clock's glass fitted on iOS 26 (9.09): brightness, refraction, light, frost (% of the
+     * stroke), saturation, dark edge, lens width (% of the stroke), rim; LockLink's [42] to [49].
+     */
+    static final int[] clockGlass = {100, 100, 29, 50, 141, 100, 28, 100};
     /** Notification badges as iOS's: a white disc with a black count (BadgeColors). */
     static boolean iosBadges = true;
     /**

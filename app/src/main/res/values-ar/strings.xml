@@ -232,10 +232,10 @@
     <string name="home_parallax">اختلاف المنظر</string>
     <string name="home_parallax_sub">تطفو الأيقونات فوق الخلفية عند إمالة الهاتف</string>
     <string name="group_clock_glass">زجاج الساعة</string>
-    <string name="clock_glass_hint">زجاج سميك كالحلوى كما في iOS 26: الخلفية مموهة ومضاءة بلون الساعة.</string>
+    <string name="clock_glass_hint">زجاج ساعة iOS 26، مقيس من لقطة شاشة لآيفون فوق خلفيتها: الخلفية مموهة وأكثر حيوية وإضاءة، وعدسة على طول الحواف، وحافة ضوء رفيعة وحد داكن. التمويه والعدسة يتبعان سماكة خط الأرقام (بالنسبة المئوية).</string>
     <string name="clock_saturation_label">التشبع</string>
     <string name="clock_brightness_label">السطوع</string>
-    <string name="clock_lift_label">لون الساعة</string>
+    <string name="clock_lift_label">الإضاءة</string>
     <string name="clock_refraction_label">الانكسار</string>
     <string name="clock_bevel_label">عرض العدسة</string>
     <string name="clock_depth_label">ظل الحافة</string>

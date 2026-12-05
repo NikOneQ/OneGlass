@@ -232,10 +232,10 @@
     <string name="home_parallax">Параллакс</string>
     <string name="home_parallax_sub">Иконки парят над обоями при наклоне телефона</string>
     <string name="group_clock_glass">Стекло часов</string>
-    <string name="clock_glass_hint">Толстое стекло-леденец, как в iOS 26: размытые обои, подсвеченные цветом часов.</string>
+    <string name="clock_glass_hint">Стекло часов iOS 26, измеренное по скриншоту iPhone вместе с его обоями: обои матовые, ярче и светлее, линза вдоль краёв, тонкий световой ободок и тёмная кромка. Матовость и линза — в процентах от толщины штриха цифр.</string>
     <string name="clock_saturation_label">Насыщенность</string>
     <string name="clock_brightness_label">Яркость</string>
-    <string name="clock_lift_label">Цвет часов</string>
+    <string name="clock_lift_label">Свет</string>
     <string name="clock_refraction_label">Преломление</string>
     <string name="clock_bevel_label">Ширина линзы</string>
     <string name="clock_depth_label">Тень у края</string>

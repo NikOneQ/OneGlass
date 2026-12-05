@@ -232,10 +232,10 @@
     <string name="home_parallax">Paralaks</string>
     <string name="home_parallax_sub">Ikon melayang di atas wallpaper saat ponsel dimiringkan</string>
     <string name="group_clock_glass">Kaca jam</string>
-    <string name="clock_glass_hint">Kaca tebal seperti permen, seperti iOS 26: wallpaper diburamkan dan diterangi warna jam.</string>
+    <string name="clock_glass_hint">Kaca jam iOS 26, diukur dari tangkapan layar iPhone di atas wallpaper-nya sendiri: wallpaper buram, lebih hidup dan terang, lensa di sepanjang tepi, garis cahaya tipis dan tepi gelap. Keburaman dan lensa mengikuti tebal goresan angka (dalam persen).</string>
     <string name="clock_saturation_label">Saturasi</string>
     <string name="clock_brightness_label">Kecerahan</string>
-    <string name="clock_lift_label">Warna jam</string>
+    <string name="clock_lift_label">Cahaya</string>
     <string name="clock_refraction_label">Refraksi</string>
     <string name="clock_bevel_label">Lebar lensa</string>
     <string name="clock_depth_label">Bayangan tepi</string>

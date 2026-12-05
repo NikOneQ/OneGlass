@@ -232,10 +232,10 @@
     <string name="home_parallax">Paralaje</string>
     <string name="home_parallax_sub">Los iconos flotan sobre el fondo al inclinar el teléfono</string>
     <string name="group_clock_glass">Cristal del reloj</string>
-    <string name="clock_glass_hint">Cristal grueso como un caramelo, como en iOS 26: el fondo difuminado e iluminado con el color del reloj.</string>
+    <string name="clock_glass_hint">El cristal del reloj de iOS 26, medido en una captura de iPhone sobre su propio fondo: el fondo esmerilado, más vivo e iluminado, una lente en los bordes, un fino borde de luz y un contorno oscuro. El esmerilado y la lente siguen el trazo de las cifras (en porcentaje).</string>
     <string name="clock_saturation_label">Saturación</string>
     <string name="clock_brightness_label">Brillo</string>
-    <string name="clock_lift_label">Color del reloj</string>
+    <string name="clock_lift_label">Luz</string>
     <string name="clock_refraction_label">Refracción</string>
     <string name="clock_bevel_label">Ancho de la lente</string>
     <string name="clock_depth_label">Sombra del borde</string>

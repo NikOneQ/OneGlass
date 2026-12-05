@@ -234,10 +234,10 @@
     <string name="home_parallax">Parallax</string>
     <string name="home_parallax_sub">Icons float over the wallpaper as you tilt the phone</string>
     <string name="group_clock_glass">Clock Glass</string>
-    <string name="clock_glass_hint">Thick candy glass, as iOS 26 draws it: the wallpaper blurred and lit in the clock\'s colour.</string>
+    <string name="clock_glass_hint">The glass of iOS 26\'s clock, measured on an iPhone screenshot over its own wallpaper: the wallpaper frosted, more vivid and lit, a lens along the edges, a fine rim of light and a dark edge. Frost and lens follow the digits\' stroke (a percentage of it).</string>
     <string name="clock_saturation_label">Saturation</string>
     <string name="clock_brightness_label">Brightness</string>
-    <string name="clock_lift_label">Clock Colour</string>
+    <string name="clock_lift_label">Light</string>
     <string name="clock_refraction_label">Refraction</string>
     <string name="clock_bevel_label">Lens Width</string>
     <string name="clock_depth_label">Edge Shadow</string>

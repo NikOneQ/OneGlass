@@ -119,7 +119,7 @@ public final class SettingsActivity extends Activity implements Intro.Host {
     private GlassSlider tintedSlider;
     private TextView transferFooter;
     private Ui ui;
-    private static final int[] CLOCK = {11, 12, 13, 14, 15, 16, 17, 18, 34, 35, 36, 37, 67, 68, 87, 88, 89, 90, 91, 92, 93, 94};
+    private static final int[] CLOCK = {11, 12, 13, 14, 15, 16, 17, 18, 34, 35, 36, 37, 67, 68, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102};
     private static final int PERCENT = 0;
     private static final int[] TINT_COLORS = {PERCENT, 9342611, 689407, 6184166, 12540658, 16725855, 16752394, 16766474, 3199320, 6607615};
     private static final int[] RIM_COLOR_NAMES = {R.string.rim_white, R.string.rim_cool, R.string.rim_warm, R.string.rim_lilac, R.string.rim_pink, R.string.rim_mint};
@@ -767,16 +767,16 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         slider(section2.card, R.string.lock_notif_shade, 47, PERCENT);
         slider(section2.card, R.string.lock_notif_blur, 48, 2);
         slider(section2.card, R.string.lock_notif_refraction, 52, PERCENT);
-        // 9.05: the clock's glass, as iOS 26's candy.
+        // 9.09: the clock's glass as iOS 26 draws it, fitted on an iPhone's screenshot.
         Rows.Section clock = this.rows.section(linearLayout, getString(R.string.group_clock_glass), getString(R.string.clock_glass_hint));
-        slider(clock.card, R.string.clock_saturation_label, Settings.CANDY_SATURATION, PERCENT);
-        slider(clock.card, R.string.clock_brightness_label, Settings.CLOCK_BRIGHTNESS, PERCENT);
-        slider(clock.card, R.string.clock_lift_label, Settings.CANDY_LIFT, PERCENT);
-        slider(clock.card, R.string.clock_refraction_label, Settings.CANDY_REFRACTION, PERCENT);
-        slider(clock.card, R.string.clock_bevel_label, Settings.CANDY_LENS, PERCENT);
-        slider(clock.card, R.string.clock_depth_label, Settings.CANDY_DEPTH, PERCENT);
-        slider(clock.card, R.string.clock_highlight_label, Settings.CANDY_RIM, PERCENT);
-        slider(clock.card, R.string.clock_blur_label, Settings.CANDY_BLUR, DP);
+        slider(clock.card, R.string.clock_blur_label, Settings.CG_FROST, PERCENT);
+        slider(clock.card, R.string.clock_saturation_label, Settings.CG_SATURATION, PERCENT);
+        slider(clock.card, R.string.clock_lift_label, Settings.CG_LIGHT, PERCENT);
+        slider(clock.card, R.string.clock_brightness_label, Settings.CG_BRIGHTNESS, PERCENT);
+        slider(clock.card, R.string.clock_refraction_label, Settings.CG_REFRACTION, PERCENT);
+        slider(clock.card, R.string.clock_bevel_label, Settings.CG_LENS, PERCENT);
+        slider(clock.card, R.string.clock_highlight_label, Settings.CG_RIM, PERCENT);
+        slider(clock.card, R.string.clock_depth_label, Settings.CG_RING, PERCENT);
         Rows.Section section3 = this.rows.section(linearLayout, getString(R.string.font), getString(R.string.font_hint));
         this.fontTitleValue = this.rows.valueRow(section3.card, getString(R.string.font_title), "", true, SettingsActivity$$Lambda$20.lambdaFactory$(this)).value;
         this.fontTextValue = this.rows.valueRow(section3.card, getString(R.string.font_text), "", true, SettingsActivity$$Lambda$21.lambdaFactory$(this)).value;
@@ -970,8 +970,24 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         }
         putInt.apply();
         sendBroadcast(putExtra);
+        sendClockGlass();
         sendToPhotoTile();
         announceSymbols();
+    }
+
+    /**
+     * The clock glass's values straight to System UI (9.09): through the launcher they came
+     * only once it ran this module's code, which needs it restarted.
+     */
+    private void sendClockGlass() {
+        int[] clock = new int[Settings.CLOCK_GLASS_COUNT];
+        System.arraycopy(this.glass, Settings.CLOCK_GLASS, clock, 0, clock.length);
+        try {
+            sendBroadcast(new Intent(LockGlass.ACTION_PICTURE).setPackage(LockScreenDiag.SYSTEMUI)
+                    .putExtra(LockGlass.EXTRA_CLOCK_GLASS, clock));
+        } catch (Throwable th) {
+            // System UI listens again when it starts, reading the values itself.
+        }
     }
 
     private void announceSymbols() {

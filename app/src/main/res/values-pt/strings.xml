@@ -232,10 +232,10 @@
     <string name="home_parallax">Paralaxe</string>
     <string name="home_parallax_sub">Os ícones flutuam sobre o papel de parede ao inclinar o telefone</string>
     <string name="group_clock_glass">Vidro do relógio</string>
-    <string name="clock_glass_hint">Vidro grosso como um doce, como no iOS 26: o fundo desfocado e iluminado com a cor do relógio.</string>
+    <string name="clock_glass_hint">O vidro do relógio do iOS 26, medido numa captura de iPhone sobre o seu próprio fundo: o fundo fosco, mais vivo e iluminado, uma lente nas bordas, um fino contorno de luz e uma borda escura. O fosco e a lente seguem o traço dos números (em percentagem).</string>
     <string name="clock_saturation_label">Saturação</string>
     <string name="clock_brightness_label">Brilho</string>
-    <string name="clock_lift_label">Cor do relógio</string>
+    <string name="clock_lift_label">Luz</string>
     <string name="clock_refraction_label">Refração</string>
     <string name="clock_bevel_label">Largura da lente</string>
     <string name="clock_depth_label">Sombra da borda</string>
