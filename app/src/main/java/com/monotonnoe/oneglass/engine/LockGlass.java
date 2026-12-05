@@ -208,6 +208,14 @@ final class LockGlass {
 
     /** iOS 26's values, fitted (see {@link #IOS26_SHADER}); lengths in strokes or dp. */
     private static final float FIT_LENS_A = 3.72f;
+    /**
+     * 9.15: the glass's depth a little more than the fit, as asked: the lens bends 25 % more
+     * over a 20 % wider band, and the dark edge and the glow under the edges are 25 % stronger.
+     * The settings' sliders still scale each from there.
+     */
+    private static final float DEPTH_BEND = 1.25f;
+    private static final float DEPTH_BAND = 1.2f;
+    private static final float DEPTH_SHADE = 1.25f;
     private static final float FIT_LENS_H = 0.276f;
     private static final float FIT_GAIN = 0.983f;
     private static final float FIT_RIM_UP = 0.4145f;
@@ -1368,7 +1376,7 @@ final class LockGlass {
             float sx = stretched ? width / (float) heldW : 1f;
             float held = clockStrokeHere();
             float st = held * sx;
-            float lensA = FIT_LENS_A * Math.max(0f, setting(s, G_REFRACTION, 1f)) * st;
+            float lensA = DEPTH_BEND * FIT_LENS_A * Math.max(0f, setting(s, G_REFRACTION, 1f)) * st;
             // The node reaches the lens's bend past the view (at most its size again each way).
             margin = (int) Math.min(Math.ceil(lensA) + 2, Math.max(width, height));
             // The masks are made at heldW x heldH: stretched to the view's size meanwhile, and
@@ -1396,11 +1404,11 @@ final class LockGlass {
             glass.setFloatUniform("rimPow", FIT_RIM_POW);
             glass.setFloatUniform("rimAt", FIT_RIM_AT_DP * unit);
             glass.setFloatUniform("rimW", Math.max(0.6f, FIT_RIM_W_DP * unit));
-            glass.setFloatUniform("glowUp", FIT_GLOW_UP * rim);
-            glass.setFloatUniform("glowDown", FIT_GLOW_DOWN * rim);
+            glass.setFloatUniform("glowUp", DEPTH_SHADE * FIT_GLOW_UP * rim);
+            glass.setFloatUniform("glowDown", DEPTH_SHADE * FIT_GLOW_DOWN * rim);
             glass.setFloatUniform("glowPow", FIT_GLOW_POW);
             glass.setFloatUniform("glowL", Math.max(0.5f, FIT_GLOW_L * held));
-            glass.setFloatUniform("ring", Math.min(1f, FIT_RING * setting(s, G_RING, 1f)));
+            glass.setFloatUniform("ring", Math.min(1f, DEPTH_SHADE * FIT_RING * setting(s, G_RING, 1f)));
             glass.setFloatUniform("ringAt", FIT_RING_AT_DP * unit);
             glass.setFloatUniform("ringW", Math.max(0.7f, FIT_RING_W_DP * unit));
             RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
@@ -1433,7 +1441,7 @@ final class LockGlass {
         private float lensWidth(int[] s) {
             float share = s.length > G_LENS ? Math.max(5, Math.min(60, s[G_LENS])) / 100f
                     : FIT_LENS_H;
-            return Math.max(1f, share * clockStrokeHere());
+            return Math.max(1f, DEPTH_BAND * share * clockStrokeHere());
         }
 
         /**
