@@ -81,6 +81,8 @@ final class NotifCenter extends View {
     private static final Rect NOTHING = new Rect();
     private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
 
+    /** SecPanelSplitHelper.currentState of the notification shade (PanelTransitionState). */
+    private static final int SHADE_STATE = 1;
     private static final int G_LIVE = 0;
     private static final int G_CALL = 1;
     private static final int G_TIME = 2;
@@ -329,7 +331,9 @@ final class NotifCenter extends View {
         try {
             NotifCenter v = self.get();
             if (v == null) return;
-            boolean want = enabled && ControlCenter.splitState == 3
+            // SecPanelSplitHelper's states: 0 quick settings, 1 the notification shade,
+            // 2 sliding between them, 3 both in one panel (no split: left to One UI).
+            boolean want = enabled && ControlCenter.splitState == SHADE_STATE
                     && ControlCenter.expansion > 0f && !CCHost.lockScreenUp()
                     && v.isAttachedToWindow();
             v.show(want, ControlCenter.expansion);
@@ -429,7 +433,8 @@ final class NotifCenter extends View {
             MAIN.post(tick);
             if (!loggedShow) {
                 loggedShow = true;
-                XLog.i("notification center shown: " + items.size() + " notifications"
+                XLog.i("notification center shown: " + items.size() + " notifications, "
+                        + (stack.get() != null ? "One UI's list hidden" : "no One UI list found")
                         + (listener == null ? ", no listener yet" : ""));
             }
         } else if (!want && shown) {
