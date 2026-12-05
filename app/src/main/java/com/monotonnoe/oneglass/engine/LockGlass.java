@@ -306,13 +306,8 @@ final class LockGlass {
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
-    /**
-     * Bumped when every digit must draw its masks again (9.10): the font's stencil cut learned
-     * from a digit in pieces (a digit in one piece fills its cuts only with it), or the switch.
-     */
+    /** Bumped when every digit must draw its masks again (the stencil switch). */
     private static int maskGeneration;
-    /** The stencil cut (share of the stroke) the masks were last made with (0: none). */
-    private static float maskCut;
     private static boolean drawnReported;
     static volatile String state = "waiting for the picture from the Home screen";
 
@@ -686,61 +681,144 @@ final class LockGlass {
     }
 
     /**
-     * The font's stencil cut as the clock's digits in pieces show it: the mean of their cuts,
-     * each a share of its own stroke (0: no digit on screen is in pieces).
+     * {@code mask} with its stencil cuts healed ({@link StencilHeal}), or {@code mask} itself
+     * when it has none. The outline is the digit's own text path when it is what was drawn
+     * (exact), else traced from the mask. Into {@code found}: the knife's width (px, 0 for
+     * none) and 1 when the exact outline was used.
      */
-    private static float stencilShare() {
-        float sum = 0f;
-        int count = 0;
-        for (Map.Entry<View, Digit> e : DIGITS.entrySet()) {
-            View v = e.getKey();
-            Digit d = e.getValue();
-            if (v == null || d == null || d.cutShare <= 0f || !v.isAttachedToWindow()) continue;
-            sum += d.cutShare;
-            count++;
-        }
-        return count > 0 ? sum / count : 0f;
-    }
-
-    /**
-     * A digit noted the cut its glyph shows: when the clock's moved (found, gone, or by more
-     * than a quarter), every digit makes its masks again, those in one piece with it.
-     */
-    private static void cutMeasured() {
-        float share = stencilShare();
-        float was = maskCut;
-        if ((share > 0f) == (was > 0f) && Math.abs(share - was) <= 0.25f * Math.max(share, was)) {
-            return;
-        }
-        maskCut = share;
-        maskGeneration++;
-        for (View v : DIGITS.keySet()) if (v != null) v.invalidate();
-    }
-
-    /**
-     * {@code mask} with its stencil cuts filled ({@link StencilBridge}), or {@code mask} itself
-     * when it has none; {@code known}: the font's cut (px) other digits showed. Into
-     * {@code found[0]}: the cut this glyph shows (px, 0 for none).
-     */
-    private static Bitmap bridged(Bitmap mask, float stroke, float known, float[] found) {
+    private static Bitmap healed(View v, Bitmap mask, float stroke, float[] found) {
         int w = mask.getWidth();
         int h = mask.getHeight();
         int[] px = new int[w * h];
         mask.getPixels(px, 0, w, 0, 0, w, h);
         int[] a = new int[px.length];
-        for (int i = 0; i < px.length; i++) a[i] = px[i] >>> 24;
-        found[0] = StencilBridge.bridge(a, w, h, stroke, known);
-        boolean changed = false;
+        int peak = 0;
         for (int i = 0; i < px.length; i++) {
-            if (a[i] != px[i] >>> 24) {
-                changed = true;
-                px[i] = a[i] << 24;
-            }
+            a[i] = px[i] >>> 24;
+            peak = Math.max(peak, a[i]);
         }
-        if (!changed) return mask;
+        found[0] = 0f;
+        found[1] = 0f;
+        if (peak < 32) return mask;
+        java.util.List<float[]> outline = null;
+        try {
+            if (v instanceof TextView) outline = outline((TextView) v, a, w, h, peak);
+        } catch (Throwable t) {
+            outline = null;
+        }
+        StencilHeal.Cuts cuts = outline != null
+                ? StencilHeal.find(outline, stroke, false)
+                : StencilHeal.find(StencilHeal.trace(a, w, h, peak * 0.5f, 0.25f), stroke, true);
+        found[0] = cuts.width();
+        found[1] = outline != null ? 1f : 0f;
+        if (!StencilHeal.draw(a, w, h, cuts, peak)) return mask;
+        for (int i = 0; i < px.length; i++) px[i] = a[i] << 24;
         Bitmap whole = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
         whole.setPixels(px, 0, w, 0, 0, w, h);
         return whole;
+    }
+
+    /**
+     * The digit's glyph outline where it was drawn into the mask (closed polylines, mask px):
+     * its text's path with its own paint, scaled to the glass, placed by the drawn glyph's
+     * centre of mass. Null when that path is not what was drawn (drawn some other way).
+     */
+    private static java.util.List<float[]> outline(TextView tv, int[] a, int w, int h, int peak) {
+        String text = String.valueOf(tv.getText());
+        if (text.isEmpty() || tv.getWidth() <= 0 || tv.getHeight() <= 0) return null;
+        Paint paint = tv.getPaint();
+        android.graphics.Path path = new android.graphics.Path();
+        paint.getTextPath(text, 0, text.length(), 0f, 0f, path);
+        if (paint.getStyle() != Paint.Style.FILL) {
+            android.graphics.Path filled = new android.graphics.Path();
+            paint.getFillPath(path, filled);
+            path = filled;
+        }
+        Matrix scale = new Matrix();
+        scale.setScale(w / (float) tv.getWidth(), h / (float) tv.getHeight());
+        path.transform(scale);
+        double ma = 0;
+        double mx = 0;
+        double my = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int v = a[y * w + x];
+                ma += v;
+                mx += v * (x + 0.5);
+                my += v * (y + 0.5);
+            }
+        }
+        if (ma <= 0) return null;
+        mx /= ma;
+        my /= ma;
+        Bitmap drawn = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
+        Canvas canvas = new Canvas(drawn);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int[] px = new int[w * h];
+        android.graphics.RectF bounds = new android.graphics.RectF();
+        path.computeBounds(bounds, true);
+        float dx = (float) mx - bounds.centerX();
+        float dy = (float) my - bounds.centerY();
+        float mismatch = 1f;
+        try {
+            for (int pass = 0; pass < 3; pass++) {
+                drawn.eraseColor(0);
+                canvas.save();
+                canvas.translate(dx, dy);
+                canvas.drawPath(path, fill);
+                canvas.restore();
+                drawn.getPixels(px, 0, w, 0, 0, w, h);
+                double ra = 0;
+                double rx = 0;
+                double ry = 0;
+                double diff = 0;
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        int i = y * w + x;
+                        int v = px[i] >>> 24;
+                        ra += v;
+                        rx += v * (x + 0.5);
+                        ry += v * (y + 0.5);
+                        diff += Math.abs(a[i] / (double) peak - v / 255.0);
+                    }
+                }
+                if (ra <= 0) return null;
+                mismatch = (float) (diff / (ma / peak));
+                if (pass < 2) {
+                    dx += (float) (mx - rx / ra);
+                    dy += (float) (my - ry / ra);
+                }
+            }
+        } finally {
+            drawn.recycle();
+        }
+        if (mismatch > 0.04f) return null;
+        path.offset(dx, dy);
+        float[] f = path.approximate(0.02f);
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        float[] buf = new float[f.length / 3 * 2 + 2];
+        int n = 0;
+        for (int i = 0; i < f.length; i += 3) {
+            float x = f[i + 1];
+            float y = f[i + 2];
+            boolean jump = i > 0 && f[i] == f[i - 3] && (x != f[i - 2] || y != f[i - 1]);
+            if (jump) {
+                n = contour(buf, n, out);
+            }
+            if (n > 0 && buf[2 * n - 2] == x && buf[2 * n - 1] == y) continue;
+            buf[2 * n] = x;
+            buf[2 * n + 1] = y;
+            n++;
+        }
+        contour(buf, n, out);
+        return out.isEmpty() ? null : out;
+    }
+
+    /** The {@code n} points in {@code buf} as one closed contour into {@code out}; returns 0. */
+    private static int contour(float[] buf, int n, java.util.List<float[]> out) {
+        if (n > 1 && buf[0] == buf[2 * n - 2] && buf[1] == buf[2 * n - 1]) n--;
+        if (n >= 3) out.add(StencilHeal.simplify(java.util.Arrays.copyOf(buf, 2 * n), 0.01f));
+        return 0;
     }
 
     /** The frost's sigma on screen (px) for a clock of {@code stroke} px (0: not measured). */
@@ -974,11 +1052,9 @@ final class LockGlass {
         /** The glyph's average stroke width (glass px), and on screen (px; 0 when empty). */
         private float stroke;
         float strokeScreen;
-        /** The stencil cut its glyph shows, a share of its stroke (0: in one piece; 9.10). */
-        float cutShare;
         /** The {@link #maskGeneration} its masks were made for. */
         private int builtMask = -1;
-        private final float[] cutFound = new float[1];
+        private final float[] cutFound = new float[2];
         /** Glass px per screen px (about 1: the glass is made at the size it shows). */
         private float glassPerScreen = 1f;
         /**
@@ -1186,23 +1262,19 @@ final class LockGlass {
                 empty = stroke < 0f;
                 builtMask = maskGeneration;
                 if (!empty && bridgeCuts(s)) {
-                    // 9.10: a stencil font's cuts filled, so the digit is one body of glass
-                    // (each piece got a rim and a dark edge of its own: the digit looked broken).
-                    float known = stencilShare() * stroke;
-                    Bitmap whole = bridged(mask, stroke, known, cutFound);
-                    cutShare = cutFound[0] / stroke;
+                    // 9.11: a stencil font's cuts healed along the glyph's own outline, so the
+                    // digit is one body of glass with no step at its joints.
+                    Bitmap whole = healed(v, mask, stroke, cutFound);
                     if (whole != mask) {
                         mask.recycle();
                         mask = whole;
                         stroke = strokeWidth(mask);
                     }
-                    cutMeasured();
-                    float share = stencilShare();
-                    state = state.replaceAll("; stencil font, cuts [0-9]+ % of the stroke", "")
-                            + (share > 0f ? "; stencil font, cuts " + Math.round(share * 100f)
-                            + " % of the stroke" : "");
-                } else {
-                    cutShare = 0f;
+                    if (cutFound[0] > 0f) {
+                        state = state.replaceAll("; stencil font, cuts [0-9]+ % of the stroke[^;]*", "")
+                                + "; stencil font, cuts " + Math.round(100f * cutFound[0] / stroke)
+                                + " % of the stroke" + (cutFound[1] > 0f ? " (outline)" : " (traced)");
+                    }
                 }
                 glassPerScreen = width / (v.getWidth() * screenScale);
                 strokeScreen = empty ? 0f : stroke / glassPerScreen;
