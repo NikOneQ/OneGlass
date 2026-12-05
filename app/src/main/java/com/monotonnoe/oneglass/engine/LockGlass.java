@@ -107,7 +107,9 @@ final class LockGlass {
     static final int G_RING = 47;
     static final int G_LENS = 48;
     static final int G_RIM = 49;
-    /** The app's own clock glass values ([42] to [49]), sent straight to System UI. */
+    /** [50] a stencil font's cuts filled (1, 9.10; 0: the pieces kept, as the font cuts them). */
+    static final int G_BRIDGE = 50;
+    /** The app's own clock glass values ([42] to [50]), sent straight to System UI. */
     static final String EXTRA_CLOCK_GLASS = "clock_glass";
     /**
      * Always iOS 26's glass (9.01): the older refracting bevel ([30] off) is gone. It still
@@ -300,10 +302,17 @@ final class LockGlass {
         }
     }
 
-    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 6, 100, 100, 15, 100, 100, 100, 29, 50, 141, 100, 28, 100};
+    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 6, 100, 100, 15, 100, 100, 100, 29, 50, 141, 100, 28, 100, 1};
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
+    /**
+     * Bumped when every digit must draw its masks again (9.10): the font's stencil cut learned
+     * from a digit in pieces (a digit in one piece fills its cuts only with it), or the switch.
+     */
+    private static int maskGeneration;
+    /** The stencil cut (share of the stroke) the masks were last made with (0: none). */
+    private static float maskCut;
     private static boolean drawnReported;
     static volatile String state = "waiting for the picture from the Home screen";
 
@@ -595,6 +604,8 @@ final class LockGlass {
     /** New values: the frost made again if it changed, the digits' glass made again now. */
     private static void applySettings(int[] merged) {
         boolean refrost = frostShare(merged) != frostShare(settings);
+        // The stencil switch changes the masks themselves: every digit draws them again.
+        if (bridgeCuts(merged) != bridgeCuts(settings)) maskGeneration++;
         settings = merged;
         Bitmap pic = picture;
         if (refrost && pic != null) {
@@ -667,6 +678,69 @@ final class LockGlass {
 
     private static float density() {
         return app != null ? app.getResources().getDisplayMetrics().density : 2.75f;
+    }
+
+    /** Whether a stencil font's cuts are filled (9.10; on unless switched off). */
+    private static boolean bridgeCuts(int[] s) {
+        return s.length <= G_BRIDGE || s[G_BRIDGE] != 0;
+    }
+
+    /**
+     * The font's stencil cut as the clock's digits in pieces show it: the mean of their cuts,
+     * each a share of its own stroke (0: no digit on screen is in pieces).
+     */
+    private static float stencilShare() {
+        float sum = 0f;
+        int count = 0;
+        for (Map.Entry<View, Digit> e : DIGITS.entrySet()) {
+            View v = e.getKey();
+            Digit d = e.getValue();
+            if (v == null || d == null || d.cutShare <= 0f || !v.isAttachedToWindow()) continue;
+            sum += d.cutShare;
+            count++;
+        }
+        return count > 0 ? sum / count : 0f;
+    }
+
+    /**
+     * A digit noted the cut its glyph shows: when the clock's moved (found, gone, or by more
+     * than a quarter), every digit makes its masks again, those in one piece with it.
+     */
+    private static void cutMeasured() {
+        float share = stencilShare();
+        float was = maskCut;
+        if ((share > 0f) == (was > 0f) && Math.abs(share - was) <= 0.25f * Math.max(share, was)) {
+            return;
+        }
+        maskCut = share;
+        maskGeneration++;
+        for (View v : DIGITS.keySet()) if (v != null) v.invalidate();
+    }
+
+    /**
+     * {@code mask} with its stencil cuts filled ({@link StencilBridge}), or {@code mask} itself
+     * when it has none; {@code known}: the font's cut (px) other digits showed. Into
+     * {@code found[0]}: the cut this glyph shows (px, 0 for none).
+     */
+    private static Bitmap bridged(Bitmap mask, float stroke, float known, float[] found) {
+        int w = mask.getWidth();
+        int h = mask.getHeight();
+        int[] px = new int[w * h];
+        mask.getPixels(px, 0, w, 0, 0, w, h);
+        int[] a = new int[px.length];
+        for (int i = 0; i < px.length; i++) a[i] = px[i] >>> 24;
+        found[0] = StencilBridge.bridge(a, w, h, stroke, known);
+        boolean changed = false;
+        for (int i = 0; i < px.length; i++) {
+            if (a[i] != px[i] >>> 24) {
+                changed = true;
+                px[i] = a[i] << 24;
+            }
+        }
+        if (!changed) return mask;
+        Bitmap whole = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
+        whole.setPixels(px, 0, w, 0, 0, w, h);
+        return whole;
     }
 
     /** The frost's sigma on screen (px) for a clock of {@code stroke} px (0: not measured). */
@@ -900,6 +974,11 @@ final class LockGlass {
         /** The glyph's average stroke width (glass px), and on screen (px; 0 when empty). */
         private float stroke;
         float strokeScreen;
+        /** The stencil cut its glyph shows, a share of its stroke (0: in one piece; 9.10). */
+        float cutShare;
+        /** The {@link #maskGeneration} its masks were made for. */
+        private int builtMask = -1;
+        private final float[] cutFound = new float[1];
         /** Glass px per screen px (about 1: the glass is made at the size it shows). */
         private float glassPerScreen = 1f;
         /**
@@ -1005,6 +1084,9 @@ final class LockGlass {
                         || generation != builtGeneration) {
                     stretchMasks(s, color);
                 }
+            } else if (builtMask != maskGeneration) {
+                // The masks themselves change (the font's stencil cut learned, or the switch).
+                build(v, p, s, color);
             } else if (generation != builtGeneration) {
                 if (empty) {
                     build(v, p, s, color);
@@ -1102,6 +1184,26 @@ final class LockGlass {
                 // A digit drawn empty (no glyph yet) gets no glass.
                 stroke = strokeWidth(mask);
                 empty = stroke < 0f;
+                builtMask = maskGeneration;
+                if (!empty && bridgeCuts(s)) {
+                    // 9.10: a stencil font's cuts filled, so the digit is one body of glass
+                    // (each piece got a rim and a dark edge of its own: the digit looked broken).
+                    float known = stencilShare() * stroke;
+                    Bitmap whole = bridged(mask, stroke, known, cutFound);
+                    cutShare = cutFound[0] / stroke;
+                    if (whole != mask) {
+                        mask.recycle();
+                        mask = whole;
+                        stroke = strokeWidth(mask);
+                    }
+                    cutMeasured();
+                    float share = stencilShare();
+                    state = state.replaceAll("; stencil font, cuts [0-9]+ % of the stroke", "")
+                            + (share > 0f ? "; stencil font, cuts " + Math.round(share * 100f)
+                            + " % of the stroke" : "");
+                } else {
+                    cutShare = 0f;
+                }
                 glassPerScreen = width / (v.getWidth() * screenScale);
                 strokeScreen = empty ? 0f : stroke / glassPerScreen;
                 if (empty) {

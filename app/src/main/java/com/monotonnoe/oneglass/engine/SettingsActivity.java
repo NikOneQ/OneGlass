@@ -119,7 +119,7 @@ public final class SettingsActivity extends Activity implements Intro.Host {
     private GlassSlider tintedSlider;
     private TextView transferFooter;
     private Ui ui;
-    private static final int[] CLOCK = {11, 12, 13, 14, 15, 16, 17, 18, 34, 35, 36, 37, 67, 68, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102};
+    private static final int[] CLOCK = {11, 12, 13, 14, 15, 16, 17, 18, 34, 35, 36, 37, 67, 68, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103};
     private static final int PERCENT = 0;
     private static final int[] TINT_COLORS = {PERCENT, 9342611, 689407, 6184166, 12540658, 16725855, 16752394, 16766474, 3199320, 6607615};
     private static final int[] RIM_COLOR_NAMES = {R.string.rim_white, R.string.rim_cool, R.string.rim_warm, R.string.rim_lilac, R.string.rim_pink, R.string.rim_mint};
@@ -777,6 +777,8 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         slider(clock.card, R.string.clock_bevel_label, Settings.CG_LENS, PERCENT);
         slider(clock.card, R.string.clock_highlight_label, Settings.CG_RIM, PERCENT);
         slider(clock.card, R.string.clock_depth_label, Settings.CG_RING, PERCENT);
+        // 9.10: a stencil font's cuts filled, so each digit is one body of glass.
+        toggle(clock.card, R.string.clock_bridge, R.string.clock_bridge_sub, Settings.CG_BRIDGE);
         Rows.Section section3 = this.rows.section(linearLayout, getString(R.string.font), getString(R.string.font_hint));
         this.fontTitleValue = this.rows.valueRow(section3.card, getString(R.string.font_title), "", true, SettingsActivity$$Lambda$20.lambdaFactory$(this)).value;
         this.fontTextValue = this.rows.valueRow(section3.card, getString(R.string.font_text), "", true, SettingsActivity$$Lambda$21.lambdaFactory$(this)).value;

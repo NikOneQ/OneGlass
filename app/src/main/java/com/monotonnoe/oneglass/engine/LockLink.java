@@ -55,7 +55,8 @@ final class LockLink {
                 Config.clockCandy[3], Config.clockCandy[4], Config.clockCandy[5],
                 Config.clockCandy[6], Config.clockGlass[0], Config.clockGlass[1],
                 Config.clockGlass[2], Config.clockGlass[3], Config.clockGlass[4],
-                Config.clockGlass[5], Config.clockGlass[6], Config.clockGlass[7]};
+                Config.clockGlass[5], Config.clockGlass[6], Config.clockGlass[7],
+                Config.clockGlass[8]};
         int[] home = Settings.glassValues();
         int[] look = {Settings.backgroundAlpha, Settings.style, Settings.tintColor};
         Bitmap picture = withPicture ? LiquidGlass.picture() : null;
