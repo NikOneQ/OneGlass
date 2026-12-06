@@ -53,12 +53,13 @@ final class Haptics {
         if (icons != null) return icons;
         if (uri == null || !PATH.equals(uri.getPath())) return null;
         MatrixCursor c = new MatrixCursor(new String[]{ON, STYLE, STRENGTH, TOUCH,
-                NotifCenter.COLUMN});
+                NotifCenter.COLUMN, NotifCenter.BLUR_COLUMN});
         int on = 1;
         int style = STYLE_PAGE;
         int strength = STRENGTH_DEFAULT;
         int touch = 1;
         int center = 1;
+        int blur = 1;
         try {
             SharedPreferences p = context.getSharedPreferences(PREFS, 0);
             on = p.getInt(ON, 1);
@@ -66,10 +67,11 @@ final class Haptics {
             strength = p.getInt(STRENGTH, STRENGTH_DEFAULT);
             touch = p.getInt(TOUCH, 1);
             center = p.getInt(NotifCenter.COLUMN, 1);
+            blur = p.getInt(NotifCenter.BLUR_COLUMN, 1);
         } catch (Throwable ignored) {
             // The defaults.
         }
-        c.addRow(new Object[]{on, style, strength, touch, center});
+        c.addRow(new Object[]{on, style, strength, touch, center, blur});
         return c;
     }
 
@@ -101,6 +103,15 @@ final class Haptics {
                     public void onChanged(boolean on) {
                         save(activity, activity.getSharedPreferences(PREFS, 0),
                                 NotifCenter.COLUMN, on ? 1 : 0);
+                    }
+                });
+        // 2.56: its background blurred as Control Center's (the same blur and tone).
+        rows.toggleRow(nc.card, t.ccBlur, null, p.getInt(NotifCenter.BLUR_COLUMN, 1) != 0,
+                new GlassToggle.Listener() {
+                    @Override
+                    public void onChanged(boolean on) {
+                        save(activity, activity.getSharedPreferences(PREFS, 0),
+                                NotifCenter.BLUR_COLUMN, on ? 1 : 0);
                     }
                 });
         // 2.53: the notification center's app icons (One UI's, or pictures of one's own).
@@ -207,7 +218,7 @@ final class Haptics {
 
     private static final class Text {
         String title, on, off, vibration, intro, feelHeader, feelFooter, stylePage, styleClick,
-                styleTick, strength, touch, touchFooter, tryIt, tryFooter, center, centerFooter;
+                styleTick, strength, touch, touchFooter, tryIt, tryFooter, center, centerFooter, ccBlur;
     }
 
     private static Text text(Rows rows) {
@@ -239,7 +250,8 @@ final class Haptics {
                 t.tryIt = "Проверить";
                 t.tryFooter = "Сила вибрации в настройках One UI тоже влияет на отклик.";
                 t.center = "Центр уведомлений iOS";
-                t.centerFooter = "Шторка уведомлений как центр уведомлений iOS 26: время и дата, «Приоритет» и «Недавние», плеер и стеклянные карточки. Выключите, чтобы вернуть уведомления One UI.";
+                t.ccBlur = "Размытие как в пункте управления";
+                t.centerFooter = "Шторка уведомлений как центр уведомлений iOS 26: время и дата, «Приоритет» и «Недавние», плеер и стеклянные карточки. Размытие как в пункте управления: фон центра размыт и затемнён так же, как у пункта управления, и следует его настройке фона (системное размытие или снимок экрана). Выключите его — будет фон из концепта (сильнее размыт, затемнён сверху вниз). Выключите центр, чтобы вернуть уведомления One UI.";
                 break;
             case "es":
                 t.title = "Vibración";
@@ -260,7 +272,8 @@ final class Haptics {
                 t.tryIt = "Probar";
                 t.tryFooter = "La intensidad de vibración de One UI también influye.";
                 t.center = "Centro de notificaciones iOS";
-                t.centerFooter = "El panel de notificaciones como el de iOS 26: hora y fecha, «Prioridad» y «Recientes», el reproductor y tarjetas de cristal. Desactívalo para volver a las de One UI.";
+                t.ccBlur = "Desenfoque como en el Centro de control";
+                t.centerFooter = "El panel de notificaciones como el de iOS 26: hora y fecha, «Prioridad» y «Recientes», el reproductor y tarjetas de cristal. Desenfoque como en el Centro de control: el mismo fondo que el Centro de control y su ajuste de fondo. Desactívalo para el fondo del concepto. Desactiva el centro para volver a las de One UI.";
                 break;
             case "pt":
                 t.title = "Vibração";
@@ -281,7 +294,8 @@ final class Haptics {
                 t.tryIt = "Testar";
                 t.tryFooter = "A intensidade de vibração do One UI também influi.";
                 t.center = "Central de notificações iOS";
-                t.centerFooter = "O painel de notificações como o do iOS 26: hora e data, «Prioridade» e «Recentes», o player e cartões de vidro. Desative para voltar às do One UI.";
+                t.ccBlur = "Desfoque como na Central de controle";
+                t.centerFooter = "O painel de notificações como o do iOS 26: hora e data, «Prioridade» e «Recentes», o player e cartões de vidro. Desfoque como na Central de controle: o mesmo fundo da Central de controle e o seu ajuste de fundo. Desative para o fundo do conceito. Desative a central para voltar às do One UI.";
                 break;
             case "in":
             case "id":
@@ -303,7 +317,8 @@ final class Haptics {
                 t.tryIt = "Coba";
                 t.tryFooter = "Kekuatan getar di pengaturan One UI juga berpengaruh.";
                 t.center = "Pusat Notifikasi iOS";
-                t.centerFooter = "Panel notifikasi seperti iOS 26: jam dan tanggal, «Prioritas» dan «Terbaru», pemutar, dan kartu kaca. Matikan untuk kembali ke One UI.";
+                t.ccBlur = "Buram seperti Pusat Kontrol";
+                t.centerFooter = "Panel notifikasi seperti iOS 26: jam dan tanggal, «Prioritas» dan «Terbaru», pemutar, dan kartu kaca. Buram seperti Pusat Kontrol: latar sama seperti Pusat Kontrol dan mengikuti pengaturan latarnya. Matikan untuk latar konsep. Matikan pusat untuk kembali ke One UI.";
                 break;
             case "ar":
                 t.title = "الاهتزاز";
@@ -324,7 +339,8 @@ final class Haptics {
                 t.tryIt = "تجربة";
                 t.tryFooter = "قوة الاهتزاز في إعدادات One UI تؤثر أيضًا.";
                 t.center = "مركز الإشعارات iOS";
-                t.centerFooter = "لوحة الإشعارات مثل iOS 26: الوقت والتاريخ و«الأولوية» و«الأحدث» والمشغل وبطاقات زجاجية. أوقفه للعودة إلى One UI.";
+                t.ccBlur = "تمويه مثل مركز التحكم";
+                t.centerFooter = "لوحة الإشعارات مثل iOS 26: الوقت والتاريخ و«الأولوية» و«الأحدث» والمشغل وبطاقات زجاجية. تمويه مثل مركز التحكم: نفس خلفية مركز التحكم وإعداد خلفيته. أوقفه لخلفية التصميم الأصلي. أوقف المركز للعودة إلى One UI.";
                 break;
             default:
                 t.title = "Vibration";
@@ -345,7 +361,8 @@ final class Haptics {
                 t.tryIt = "Try";
                 t.tryFooter = "One UI's vibration intensity also scales it.";
                 t.center = "iOS Notification Center";
-                t.centerFooter = "The notification panel as iOS 26's Notification Center: the time and date, Priority and Recent, the player and glass cards. Turn it off for One UI's notifications.";
+                t.ccBlur = "Blur Like Control Center";
+                t.centerFooter = "The notification panel as iOS 26's Notification Center: the time and date, Priority and Recent, the player and glass cards. Blur Like Control Center: the same background as Control Center, following its Background setting (system blur or screen capture); off, the concept's stronger blur with its top-to-bottom dimming. Turn the center off for One UI's notifications.";
                 break;
         }
         return t;

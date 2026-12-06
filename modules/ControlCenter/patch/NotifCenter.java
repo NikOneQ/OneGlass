@@ -95,6 +95,9 @@ import java.util.Set;
  */
 final class NotifCenter extends View {
     static final String COLUMN = "notif_center";
+    /** 2.56: the background blurred and toned as Control Center's (1, the default) or as the concept's. */
+    static final String BLUR_COLUMN = "nc_blur";
+    private static volatile boolean ccBlur = true;
     private static final Uri SETTINGS = Uri.parse("content://dev.flexy.controlcenter.settings");
     private static final Uri VALUES =
             Uri.parse("content://dev.flexy.controlcenter.settings" + Haptics.PATH);
@@ -219,6 +222,8 @@ final class NotifCenter extends View {
      * more towards the middle (68% from three quarters down), fitted on the concept's video.
      */
     private static final float BLUR_PT = 9.5f;
+    /** Control Center's blur (SystemBlur.BLUR_SIGMA_PT). */
+    private static final float CC_BLUR_PT = 6.5f;
     private static final float[] DIM_AT = {0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.73f, 1f};
     private static final float[] DIM_BY = {0.073f, 0.136f, 0.189f, 0.233f, 0.269f, 0.295f, 0.313f,
             0.321f, 0.321f};
@@ -253,7 +258,26 @@ final class NotifCenter extends View {
     private static WeakReference<ViewGroup> host = new WeakReference<>(null);
     private static WeakReference<View> stack = new WeakReference<>(null);
     /** One UI's views that we clipped to nothing; only these are given back. */
-    private static final java.util.ArrayList<WeakReference<View>> hidden = new java.util.ArrayList<>();
+    private static final java.util.ArrayList<Hid> hidden = new java.util.ArrayList<>();
+
+    /**
+     * A hidden One UI view and its own translationX. Clipping alone does not do: One UI's
+     * cards keep their background blur regions (drawn by SurfaceFlinger where the card is on
+     * screen), so the hidden views are also moved off the screen while the center shows.
+     */
+    private static final class Hid {
+        final WeakReference<View> v;
+        final float tx;
+
+        Hid(View view) {
+            v = new WeakReference<>(view);
+            tx = view.getTranslationX();
+        }
+    }
+
+    private static float away(View v) {
+        return v.getResources().getDisplayMetrics().widthPixels * 4f + 4000f;
+    }
     private static long scannedAt;
     private static boolean dumped;
     private static boolean enabled = true;
@@ -582,6 +606,8 @@ final class NotifCenter extends View {
             if (curve == null || v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) {
                 return;
             }
+            // As Control Center: its curve (radius, saturation, tone) as SystemBlur wrote it.
+            if (ccBlur) return;
             toneFields();
             float[] s = new float[toneFrom.length];
             for (int i = 0; i < s.length; i++) s[i] = toneFrom[i].getFloat(null);
@@ -771,6 +797,18 @@ final class NotifCenter extends View {
             if (cur != null && cur.moveToFirst()) {
                 int i = cur.getColumnIndex(COLUMN);
                 if (i >= 0) enabled = cur.getInt(i) != 0;
+                int b = cur.getColumnIndex(BLUR_COLUMN);
+                boolean was = ccBlur;
+                ccBlur = b < 0 || cur.getInt(b) != 0;
+                if (was != ccBlur) {
+                    NotifCenter v = self.get();
+                    if (v != null && v.shown && v.live) MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            retone();
+                        }
+                    });
+                }
             }
         } catch (Throwable t) {
             // The settings app is not there: on.
@@ -856,11 +894,12 @@ final class NotifCenter extends View {
     private static void hideOneUi(boolean hide) {
         ViewGroup c = host.get();
         if (!hide) {
-            for (WeakReference<View> r : hidden) {
-                View v = r.get();
+            for (Hid r : hidden) {
+                View v = r.v.get();
                 if (v == null) continue;
                 Rect b = v.getClipBounds();
                 if (b != null && b.isEmpty()) v.setClipBounds(null);
+                if (v.getTranslationX() == away(v)) v.setTranslationX(r.tx);
             }
             hidden.clear();
             stack = new WeakReference<>(null);
@@ -895,7 +934,7 @@ final class NotifCenter extends View {
                 if (isHidden(v)) continue;
                 Rect b = v.getClipBounds();
                 if (b != null && b.isEmpty()) continue; // someone else hid it: theirs to give back
-                hidden.add(new WeakReference<>(v));
+                hidden.add(new Hid(v));
                 if (stack.get() == null && kind(v, "NotificationStackScroll")) stack = new WeakReference<>(v);
             }
             if (!dumped) {
@@ -903,18 +942,20 @@ final class NotifCenter extends View {
                 dump(root, keep);
             }
         }
-        for (WeakReference<View> r : hidden) {
-            View v = r.get();
+        for (Hid r : hidden) {
+            View v = r.v.get();
             if (v == null) continue;
             Rect b = v.getClipBounds();
             if (b == null || !b.isEmpty()) v.setClipBounds(NOTHING);
+            float a = away(v);
+            if (v.getTranslationX() != a) v.setTranslationX(a);
         }
     }
 
     static boolean isHidden(Object o) {
         if (o == null) return false;
-        for (WeakReference<View> r : hidden) {
-            if (r.get() == o) return true;
+        for (Hid r : hidden) {
+            if (r.v.get() == o) return true;
         }
         return false;
     }
@@ -1220,7 +1261,7 @@ final class NotifCenter extends View {
         final int display = d.getDisplayId();
         final int qw = Math.max(2, Math.round(screenW * SCALE));
         final int qh = Math.max(2, Math.round(screenH * SCALE));
-        final float sigma = BLUR_PT * Math.min(screenW, screenH) / 393f * SCALE;
+        final float sigma = (ccBlur ? CC_BLUR_PT : BLUR_PT) * Math.min(screenW, screenH) / 393f * SCALE;
         worker().post(new Runnable() {
             @Override
             public void run() {
@@ -1310,7 +1351,17 @@ final class NotifCenter extends View {
             }
             if (ours) drawShot(c, full, mid, sharp, in, s);
         }
-        drawDim(c, dim * (through || sn != null ? 1f : in));
+        float da = dim * (through || sn != null ? 1f : in);
+        if (ccBlur) {
+            // As Control Center: black at 50 % over the window blur (CCView, JOIN_MIN_ALPHA),
+            // 55 % over a screen capture (BackdropPainter.DIM, alpha 140).
+            fill.setShader(null);
+            fill.setColor(0xFF000000);
+            fill.setAlpha(Math.round(255 * da * (through ? 0.5f : 140f / 255f)));
+            c.drawRect(0, 0, getWidth(), getHeight(), fill);
+        } else {
+            drawDim(c, da);
+        }
     }
 
     /** Control Center's capture if it was taken for this opening (or just before it). */

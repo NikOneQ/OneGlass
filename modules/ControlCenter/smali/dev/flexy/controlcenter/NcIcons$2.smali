@@ -18,32 +18,28 @@
 
 
 # instance fields
-.field final synthetic val$list:Ldev/flexy/controlcenter/Rows$Section;
+.field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
-.field final synthetic val$made:Ljava/util/List;
+.field final synthetic val$packRow:[Ldev/flexy/controlcenter/Rows$Row;
 
-.field final synthetic val$none:Landroid/widget/TextView;
-
-.field final synthetic val$search:Landroid/widget/EditText;
+.field final synthetic val$t:Ldev/flexy/controlcenter/NcIcons$Text;
 
 
 # direct methods
-.method constructor <init>(Landroid/widget/EditText;Ljava/util/List;Ldev/flexy/controlcenter/Rows$Section;Landroid/widget/TextView;)V
-    .registers 5
+.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/NcIcons$Text;[Ldev/flexy/controlcenter/Rows$Row;)V
+    .registers 4
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()V"
         }
     .end annotation
 
-    .line 196
-    iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$search:Landroid/widget/EditText;
+    .line 213
+    iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
-    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$made:Ljava/util/List;
+    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
 
-    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$list:Ldev/flexy/controlcenter/Rows$Section;
-
-    iput-object p4, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$none:Landroid/widget/TextView;
+    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$packRow:[Ldev/flexy/controlcenter/Rows$Row;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -53,160 +49,22 @@
 
 # virtual methods
 .method public run()V
-    .registers 9
+    .registers 5
 
-    .line 199
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$search:Landroid/widget/EditText;
+    .line 216
+    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
-    invoke-virtual {v0}, Landroid/widget/EditText;->getText()Landroid/text/Editable;
+    iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
 
-    move-result-object v0
+    iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$packRow:[Ldev/flexy/controlcenter/Rows$Row;
 
-    invoke-virtual {v0}, Ljava/lang/Object;->toString()Ljava/lang/String;
+    const/4 v3, 0x0
 
-    move-result-object v0
+    aget-object v2, v2, v3
 
-    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
+    # invokes: Ldev/flexy/controlcenter/NcIcons;->choosePack(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/Rows$Row;)V
+    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NcIcons;->access$000(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/Rows$Row;)V
 
-    move-result-object v0
-
-    sget-object v1, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
-
-    invoke-virtual {v0, v1}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
-
-    move-result-object v0
-
-    .line 200
-    nop
-
-    .line 201
-    iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$made:Ljava/util/List;
-
-    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
-
-    move-result-object v1
-
-    const/4 v2, 0x0
-
-    move v3, v2
-
-    :goto_1d
-    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
-
-    move-result v4
-
-    const/16 v5, 0x8
-
-    const/4 v6, 0x1
-
-    if-eqz v4, :cond_4d
-
-    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-
-    move-result-object v4
-
-    check-cast v4, Ldev/flexy/controlcenter/Rows$Row;
-
-    .line 202
-    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
-
-    move-result v7
-
-    if-nez v7, :cond_42
-
-    invoke-virtual {v4}, Ldev/flexy/controlcenter/Rows$Row;->getTag()Ljava/lang/Object;
-
-    move-result-object v7
-
-    check-cast v7, Ldev/flexy/controlcenter/NcIcons$App;
-
-    iget-object v7, v7, Ldev/flexy/controlcenter/NcIcons$App;->search:Ljava/lang/String;
-
-    invoke-virtual {v7, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result v7
-
-    if-eqz v7, :cond_41
-
-    goto :goto_42
-
-    :cond_41
-    move v6, v2
-
-    .line 203
-    :cond_42
-    :goto_42
-    if-eqz v6, :cond_45
-
-    move v5, v2
-
-    :cond_45
-    invoke-virtual {v4, v5}, Ldev/flexy/controlcenter/Rows$Row;->setVisibility(I)V
-
-    .line 204
-    if-eqz v6, :cond_4c
-
-    add-int/lit8 v3, v3, 0x1
-
-    .line 205
-    :cond_4c
-    goto :goto_1d
-
-    .line 206
-    :cond_4d
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$made:Ljava/util/List;
-
-    invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
-
-    move-result v0
-
-    if-nez v0, :cond_58
-
-    if-nez v3, :cond_58
-
-    goto :goto_59
-
-    :cond_58
-    move v6, v2
-
-    .line 207
-    :goto_59
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$list:Ldev/flexy/controlcenter/Rows$Section;
-
-    iget-object v0, v0, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
-
-    if-eqz v6, :cond_61
-
-    move v1, v5
-
-    goto :goto_62
-
-    :cond_61
-    move v1, v2
-
-    :goto_62
-    invoke-virtual {v0, v1}, Ldev/flexy/controlcenter/Rows$Card;->setVisibility(I)V
-
-    .line 208
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$none:Landroid/widget/TextView;
-
-    if-eqz v6, :cond_6a
-
-    goto :goto_6b
-
-    :cond_6a
-    move v2, v5
-
-    :goto_6b
-    invoke-virtual {v0, v2}, Landroid/widget/TextView;->setVisibility(I)V
-
-    .line 209
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$list:Ldev/flexy/controlcenter/Rows$Section;
-
-    iget-object v0, v0, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
-
-    invoke-virtual {v0}, Ldev/flexy/controlcenter/Rows$Card;->invalidate()V
-
-    .line 210
+    .line 217
     return-void
 .end method

@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 178
+    .line 196
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,13 +43,13 @@
 .method public run()V
     .registers 3
 
-    .line 181
+    .line 199
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     const-string v1, "nc_icons"
 
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/SettingsActivity;->access$9001(Ldev/flexy/controlcenter/SettingsActivity;Ljava/lang/String;)V
 
-    .line 182
+    .line 200
     return-void
 .end method

@@ -15,6 +15,8 @@
 
 
 # instance fields
+.field ccBlur:Ljava/lang/String;
+
 .field center:Ljava/lang/String;
 
 .field centerFooter:Ljava/lang/String;
@@ -54,7 +56,7 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 208
+    .line 219
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -63,7 +65,7 @@
 .method synthetic constructor <init>(Ldev/flexy/controlcenter/Haptics$1;)V
     .registers 2
 
-    .line 208
+    .line 219
     invoke-direct {p0}, Ldev/flexy/controlcenter/Haptics$Text;-><init>()V
 
     return-void

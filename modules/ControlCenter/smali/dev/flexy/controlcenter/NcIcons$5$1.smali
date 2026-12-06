@@ -20,13 +20,13 @@
 # instance fields
 .field final synthetic this$0:Ldev/flexy/controlcenter/NcIcons$5;
 
-.field final synthetic val$b:Landroid/graphics/Bitmap;
+.field final synthetic val$a:Ldev/flexy/controlcenter/NcIcons$App;
 
-.field final synthetic val$saved:Z
+.field final synthetic val$iv:Landroid/widget/ImageView;
 
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NcIcons$5;ZLandroid/graphics/Bitmap;)V
+.method constructor <init>(Ldev/flexy/controlcenter/NcIcons$5;Ldev/flexy/controlcenter/NcIcons$App;Landroid/widget/ImageView;)V
     .registers 4
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
@@ -47,12 +47,12 @@
         }
     .end annotation
 
-    .line 328
+    .line 273
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->this$0:Ldev/flexy/controlcenter/NcIcons$5;
 
-    iput-boolean p2, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$saved:Z
+    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$a:Ldev/flexy/controlcenter/NcIcons$App;
 
-    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$b:Landroid/graphics/Bitmap;
+    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$iv:Landroid/widget/ImageView;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -64,55 +64,22 @@
 .method public run()V
     .registers 5
 
-    .line 331
-    iget-boolean v0, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$saved:Z
-
-    if-nez v0, :cond_5
-
-    return-void
-
-    .line 332
-    :cond_5
-    # getter for: Ldev/flexy/controlcenter/NcIcons;->pendingView:Ljava/lang/ref/WeakReference;
-    invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$500()Ljava/lang/ref/WeakReference;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
-
-    move-result-object v0
-
-    check-cast v0, Landroid/widget/ImageView;
-
-    .line 333
-    if-eqz v0, :cond_23
-
-    .line 334
-    new-instance v1, Landroid/graphics/drawable/BitmapDrawable;
-
-    iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->this$0:Ldev/flexy/controlcenter/NcIcons$5;
-
-    iget-object v2, v2, Ldev/flexy/controlcenter/NcIcons$5;->val$app:Landroid/content/Context;
-
-    invoke-virtual {v2}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
-
-    move-result-object v2
-
-    iget-object v3, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$b:Landroid/graphics/Bitmap;
-
-    invoke-direct {v1, v2, v3}, Landroid/graphics/drawable/BitmapDrawable;-><init>(Landroid/content/res/Resources;Landroid/graphics/Bitmap;)V
-
-    invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
-
-    .line 336
-    :cond_23
+    .line 276
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->this$0:Ldev/flexy/controlcenter/NcIcons$5;
 
-    iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$5;->val$app:Landroid/content/Context;
+    iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$5;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
-    # invokes: Ldev/flexy/controlcenter/NcIcons;->changed(Landroid/content/Context;)V
-    invoke-static {v0}, Ldev/flexy/controlcenter/NcIcons;->access$600(Landroid/content/Context;)V
+    iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->this$0:Ldev/flexy/controlcenter/NcIcons$5;
 
-    .line 337
+    iget-object v1, v1, Ldev/flexy/controlcenter/NcIcons$5;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
+
+    iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$a:Ldev/flexy/controlcenter/NcIcons$App;
+
+    iget-object v3, p0, Ldev/flexy/controlcenter/NcIcons$5$1;->val$iv:Landroid/widget/ImageView;
+
+    # invokes: Ldev/flexy/controlcenter/NcIcons;->choose(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/NcIcons$App;Landroid/widget/ImageView;)V
+    invoke-static {v0, v1, v2, v3}, Ldev/flexy/controlcenter/NcIcons;->access$400(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/NcIcons$App;Landroid/widget/ImageView;)V
+
+    .line 277
     return-void
 .end method

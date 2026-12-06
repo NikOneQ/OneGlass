@@ -3,7 +3,7 @@
 .source "NcIcons.java"
 
 # interfaces
-.implements Ljava/util/Comparator;
+.implements Ljava/lang/Runnable;
 
 
 # annotations
@@ -16,31 +16,26 @@
     name = null
 .end annotation
 
-.annotation system Ldalvik/annotation/Signature;
-    value = {
-        "Ljava/lang/Object;",
-        "Ljava/util/Comparator<",
-        "Ldev/flexy/controlcenter/NcIcons$App;",
-        ">;"
-    }
-.end annotation
-
 
 # instance fields
 .field final synthetic this$0:Ldev/flexy/controlcenter/NcIcons$6;
 
-.field final synthetic val$col:Ljava/text/Collator;
+.field final synthetic val$b:Landroid/graphics/Bitmap;
+
+.field final synthetic val$saved:Z
 
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NcIcons$6;Ljava/text/Collator;)V
-    .registers 3
+.method constructor <init>(Ldev/flexy/controlcenter/NcIcons$6;ZLandroid/graphics/Bitmap;)V
+    .registers 4
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
             0x8010,
+            0x1010,
             0x1010
         }
         names = {
+            null,
             null,
             null
         }
@@ -52,10 +47,12 @@
         }
     .end annotation
 
-    .line 418
+    .line 360
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->this$0:Ldev/flexy/controlcenter/NcIcons$6;
 
-    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->val$col:Ljava/text/Collator;
+    iput-boolean p2, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->val$saved:Z
+
+    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->val$b:Landroid/graphics/Bitmap;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -64,59 +61,58 @@
 
 
 # virtual methods
-.method public compare(Ldev/flexy/controlcenter/NcIcons$App;Ldev/flexy/controlcenter/NcIcons$App;)I
-    .registers 6
+.method public run()V
+    .registers 5
 
-    .line 421
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->val$col:Ljava/text/Collator;
+    .line 363
+    iget-boolean v0, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->val$saved:Z
 
-    iget-object v1, p1, Ldev/flexy/controlcenter/NcIcons$App;->label:Ljava/lang/String;
+    if-nez v0, :cond_5
 
-    iget-object v2, p2, Ldev/flexy/controlcenter/NcIcons$App;->label:Ljava/lang/String;
+    return-void
 
-    invoke-virtual {v0, v1, v2}, Ljava/text/Collator;->compare(Ljava/lang/String;Ljava/lang/String;)I
+    .line 364
+    :cond_5
+    # getter for: Ldev/flexy/controlcenter/NcIcons;->pendingView:Ljava/lang/ref/WeakReference;
+    invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$800()Ljava/lang/ref/WeakReference;
 
-    move-result v0
+    move-result-object v0
 
-    .line 422
-    if-eqz v0, :cond_d
+    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
 
-    goto :goto_15
+    move-result-object v0
 
-    :cond_d
-    iget-object p1, p1, Ldev/flexy/controlcenter/NcIcons$App;->pkg:Ljava/lang/String;
+    check-cast v0, Landroid/widget/ImageView;
 
-    iget-object p2, p2, Ldev/flexy/controlcenter/NcIcons$App;->pkg:Ljava/lang/String;
+    .line 365
+    if-eqz v0, :cond_23
 
-    invoke-virtual {p1, p2}, Ljava/lang/String;->compareTo(Ljava/lang/String;)I
+    .line 366
+    new-instance v1, Landroid/graphics/drawable/BitmapDrawable;
 
-    move-result v0
+    iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->this$0:Ldev/flexy/controlcenter/NcIcons$6;
 
-    :goto_15
-    return v0
-.end method
+    iget-object v2, v2, Ldev/flexy/controlcenter/NcIcons$6;->val$app:Landroid/content/Context;
 
-.method public bridge synthetic compare(Ljava/lang/Object;Ljava/lang/Object;)I
-    .registers 3
-    .annotation system Ldalvik/annotation/MethodParameters;
-        accessFlags = {
-            0x1000,
-            0x1000
-        }
-        names = {
-            null,
-            null
-        }
-    .end annotation
+    invoke-virtual {v2}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
 
-    .line 418
-    check-cast p1, Ldev/flexy/controlcenter/NcIcons$App;
+    move-result-object v2
 
-    check-cast p2, Ldev/flexy/controlcenter/NcIcons$App;
+    iget-object v3, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->val$b:Landroid/graphics/Bitmap;
 
-    invoke-virtual {p0, p1, p2}, Ldev/flexy/controlcenter/NcIcons$6$1;->compare(Ldev/flexy/controlcenter/NcIcons$App;Ldev/flexy/controlcenter/NcIcons$App;)I
+    invoke-direct {v1, v2, v3}, Landroid/graphics/drawable/BitmapDrawable;-><init>(Landroid/content/res/Resources;Landroid/graphics/Bitmap;)V
 
-    move-result p1
+    invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
 
-    return p1
+    .line 368
+    :cond_23
+    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$6$1;->this$0:Ldev/flexy/controlcenter/NcIcons$6;
+
+    iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$6;->val$app:Landroid/content/Context;
+
+    # invokes: Ldev/flexy/controlcenter/NcIcons;->changed(Landroid/content/Context;)V
+    invoke-static {v0}, Ldev/flexy/controlcenter/NcIcons;->access$900(Landroid/content/Context;)V
+
+    .line 369
+    return-void
 .end method
