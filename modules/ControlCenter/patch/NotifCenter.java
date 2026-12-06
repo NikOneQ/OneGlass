@@ -3403,7 +3403,7 @@ final class NotifCenter extends View {
 
     private static int userOf(StatusBarNotification s) {
         try {
-            return s.getUser().getIdentifier();
+            return s.getUserId();
         } catch (Throwable t) {
             return 0;
         }
