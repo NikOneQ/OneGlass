@@ -2773,8 +2773,8 @@ final class NotifCenter extends View {
                 lensKey = key;
                 lensShader.setFloatUniform("box", m, m, m + cw, m + fh);
                 lensShader.setFloatUniform("rad", CARD_R * u);
-                lensShader.setFloatUniform("lensH", 12f * u);
-                lensShader.setFloatUniform("lensA", 6f * u);
+                lensShader.setFloatUniform("lensH", 10f * u);
+                lensShader.setFloatUniform("lensA", 4f * u);
                 lensEffect = RenderEffect.createChainEffect(
                         RenderEffect.createRuntimeShaderEffect(lensShader, "content"),
                         RenderEffect.createBlurEffect(4f * u, 4f * u, Shader.TileMode.DECAL));
@@ -2787,9 +2787,9 @@ final class NotifCenter extends View {
             android.graphics.RecordingCanvas rc = node.beginRecording(nw, nh);
             try {
                 // The front card's rectangle sits at (m, m); the cards behind where they are.
-                // Rigid with the front card, whatever its swipe: the glass's picture does not
-                // slide under its edges (that read as a flicker).
-                rc.translate(m - left, m - top);
+                // The cards behind where they really are: swiped, the front card slides over
+                // them and its glass shows them move (2.71 froze the picture to the card).
+                rc.translate(m - x0, m - top);
                 float cx = left + cw / 2f;
                 iconsOnly = true;
                 for (int k = behind; k >= 1; k--) {

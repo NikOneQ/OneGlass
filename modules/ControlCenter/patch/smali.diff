@@ -1,18 +1,18 @@
 diff -ruN a/dev/flexy/controlcenter/BuildInfo.smali b/dev/flexy/controlcenter/BuildInfo.smali
---- a/dev/flexy/controlcenter/BuildInfo.smali	2026-12-06 22:53:58.477570999 +0000
-+++ b/dev/flexy/controlcenter/BuildInfo.smali	2026-12-06 22:53:58.530308002 +0000
+--- a/dev/flexy/controlcenter/BuildInfo.smali	2026-12-06 23:03:36.380739854 +0000
++++ b/dev/flexy/controlcenter/BuildInfo.smali	2026-12-06 23:03:36.435970609 +0000
 @@ -4,7 +4,7 @@
  
  
  # static fields
 -.field static final VERSION:Ljava/lang/String; = "2.41"
-+.field static final VERSION:Ljava/lang/String; = "2.71"
++.field static final VERSION:Ljava/lang/String; = "2.72"
  
  
  # direct methods
 diff -ruN a/dev/flexy/controlcenter/CCHost.smali b/dev/flexy/controlcenter/CCHost.smali
---- a/dev/flexy/controlcenter/CCHost.smali	2026-12-06 22:53:58.478524589 +0000
-+++ b/dev/flexy/controlcenter/CCHost.smali	2026-12-06 22:53:58.541508703 +0000
+--- a/dev/flexy/controlcenter/CCHost.smali	2026-12-06 23:03:36.381932202 +0000
++++ b/dev/flexy/controlcenter/CCHost.smali	2026-12-06 23:03:36.445296766 +0000
 @@ -728,6 +728,8 @@
      invoke-static {}, Ldev/flexy/controlcenter/CCHost;->apply()V
  
@@ -23,8 +23,8 @@ diff -ruN a/dev/flexy/controlcenter/CCHost.smali b/dev/flexy/controlcenter/CCHos
  
      .line 264
 diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCView.smali
---- a/dev/flexy/controlcenter/CCView.smali	2026-12-06 22:53:58.479644715 +0000
-+++ b/dev/flexy/controlcenter/CCView.smali	2026-12-06 22:53:58.539074296 +0000
+--- a/dev/flexy/controlcenter/CCView.smali	2026-12-06 23:03:36.383212407 +0000
++++ b/dev/flexy/controlcenter/CCView.smali	2026-12-06 23:03:36.443176699 +0000
 @@ -1097,6 +1097,10 @@
  
  
@@ -173,8 +173,8 @@ diff -ruN a/dev/flexy/controlcenter/CCView.smali b/dev/flexy/controlcenter/CCVie
 +    return-void
 +.end method
 diff -ruN a/dev/flexy/controlcenter/ControlCenter.smali b/dev/flexy/controlcenter/ControlCenter.smali
---- a/dev/flexy/controlcenter/ControlCenter.smali	2026-12-06 22:53:58.487954359 +0000
-+++ b/dev/flexy/controlcenter/ControlCenter.smali	2026-12-06 22:53:58.530999733 +0000
+--- a/dev/flexy/controlcenter/ControlCenter.smali	2026-12-06 23:03:36.392122856 +0000
++++ b/dev/flexy/controlcenter/ControlCenter.smali	2026-12-06 23:03:36.436576837 +0000
 @@ -1279,6 +1279,8 @@
      invoke-static {v2}, Ldev/flexy/controlcenter/SystemBlur;->update(Z)V
  
@@ -203,14 +203,14 @@ diff -ruN a/dev/flexy/controlcenter/ControlCenter.smali b/dev/flexy/controlcente
  
      .line 193
 diff -ruN a/dev/flexy/controlcenter/Entry.smali b/dev/flexy/controlcenter/Entry.smali
---- a/dev/flexy/controlcenter/Entry.smali	2026-12-06 22:53:58.502276079 +0000
-+++ b/dev/flexy/controlcenter/Entry.smali	2026-12-06 22:53:58.530286965 +0000
+--- a/dev/flexy/controlcenter/Entry.smali	2026-12-06 23:03:36.405359608 +0000
++++ b/dev/flexy/controlcenter/Entry.smali	2026-12-06 23:03:36.435980581 +0000
 @@ -736,7 +736,7 @@
      iget-object v2, p1, Lde/robv/android/xposed/callbacks/XC_LoadPackage$LoadPackageParam;->classLoader:Ljava/lang/ClassLoader;
  
      .line 29
 -    const-string v0, "Control Center 2.41 in System UI"
-+    const-string v0, "Control Center 2.71 in System UI"
++    const-string v0, "Control Center 2.72 in System UI"
  
      invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
  
@@ -224,8 +224,8 @@ diff -ruN a/dev/flexy/controlcenter/Entry.smali b/dev/flexy/controlcenter/Entry.
      :try_start_38
      const-string v0, "com.android.systemui.back.domain.interactor.BackActionInteractor"
 diff -ruN a/dev/flexy/controlcenter/Glass$Look.smali b/dev/flexy/controlcenter/Glass$Look.smali
---- a/dev/flexy/controlcenter/Glass$Look.smali	2026-12-06 22:53:58.509283264 +0000
-+++ b/dev/flexy/controlcenter/Glass$Look.smali	2026-12-06 22:53:58.541745340 +0000
+--- a/dev/flexy/controlcenter/Glass$Look.smali	2026-12-06 23:03:36.412575827 +0000
++++ b/dev/flexy/controlcenter/Glass$Look.smali	2026-12-06 23:03:36.445455496 +0000
 @@ -502,7 +502,7 @@
      iput v1, v0, Ldev/flexy/controlcenter/Glass$Look;->erase:F
  
@@ -237,7 +237,7 @@ diff -ruN a/dev/flexy/controlcenter/Glass$Look.smali b/dev/flexy/controlcenter/G
  
 diff -ruN a/dev/flexy/controlcenter/Haptics$1.smali b/dev/flexy/controlcenter/Haptics$1.smali
 --- a/dev/flexy/controlcenter/Haptics$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$1.smali	2026-12-06 22:53:58.529200898 +0000
++++ b/dev/flexy/controlcenter/Haptics$1.smali	2026-12-06 23:03:36.435121136 +0000
 @@ -0,0 +1,55 @@
 +.class Ldev/flexy/controlcenter/Haptics$1;
 +.super Ljava/lang/Object;
@@ -296,7 +296,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$1.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$2.smali b/dev/flexy/controlcenter/Haptics$2.smali
 --- a/dev/flexy/controlcenter/Haptics$2.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$2.smali	2026-12-06 22:53:58.529220245 +0000
++++ b/dev/flexy/controlcenter/Haptics$2.smali	2026-12-06 23:03:36.435132685 +0000
 @@ -0,0 +1,70 @@
 +.class Ldev/flexy/controlcenter/Haptics$2;
 +.super Ljava/lang/Object;
@@ -370,7 +370,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$2.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$3.smali b/dev/flexy/controlcenter/Haptics$3.smali
 --- a/dev/flexy/controlcenter/Haptics$3.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$3.smali	2026-12-06 22:53:58.529230787 +0000
++++ b/dev/flexy/controlcenter/Haptics$3.smali	2026-12-06 23:03:36.435139858 +0000
 @@ -0,0 +1,70 @@
 +.class Ldev/flexy/controlcenter/Haptics$3;
 +.super Ljava/lang/Object;
@@ -444,7 +444,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$3.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$4.smali b/dev/flexy/controlcenter/Haptics$4.smali
 --- a/dev/flexy/controlcenter/Haptics$4.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$4.smali	2026-12-06 22:53:58.529240265 +0000
++++ b/dev/flexy/controlcenter/Haptics$4.smali	2026-12-06 23:03:36.435148543 +0000
 @@ -0,0 +1,107 @@
 +.class Ldev/flexy/controlcenter/Haptics$4;
 +.super Ljava/lang/Object;
@@ -555,7 +555,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$4.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$5.smali b/dev/flexy/controlcenter/Haptics$5.smali
 --- a/dev/flexy/controlcenter/Haptics$5.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$5.smali	2026-12-06 22:53:58.529249846 +0000
++++ b/dev/flexy/controlcenter/Haptics$5.smali	2026-12-06 23:03:36.435155152 +0000
 @@ -0,0 +1,70 @@
 +.class Ldev/flexy/controlcenter/Haptics$5;
 +.super Ljava/lang/Object;
@@ -629,7 +629,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$5.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$6.smali b/dev/flexy/controlcenter/Haptics$6.smali
 --- a/dev/flexy/controlcenter/Haptics$6.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$6.smali	2026-12-06 22:53:58.529259042 +0000
++++ b/dev/flexy/controlcenter/Haptics$6.smali	2026-12-06 23:03:36.435163557 +0000
 @@ -0,0 +1,101 @@
 +.class Ldev/flexy/controlcenter/Haptics$6;
 +.super Ljava/lang/Object;
@@ -734,7 +734,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$6.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$7.smali b/dev/flexy/controlcenter/Haptics$7.smali
 --- a/dev/flexy/controlcenter/Haptics$7.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$7.smali	2026-12-06 22:53:58.529268075 +0000
++++ b/dev/flexy/controlcenter/Haptics$7.smali	2026-12-06 23:03:36.435169917 +0000
 @@ -0,0 +1,62 @@
 +.class Ldev/flexy/controlcenter/Haptics$7;
 +.super Ljava/lang/Object;
@@ -800,7 +800,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$7.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$8.smali b/dev/flexy/controlcenter/Haptics$8.smali
 --- a/dev/flexy/controlcenter/Haptics$8.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$8.smali	2026-12-06 22:53:58.529277252 +0000
++++ b/dev/flexy/controlcenter/Haptics$8.smali	2026-12-06 23:03:36.435176769 +0000
 @@ -0,0 +1,60 @@
 +.class Ldev/flexy/controlcenter/Haptics$8;
 +.super Ljava/lang/Object;
@@ -864,7 +864,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$8.smali b/dev/flexy/controlcenter/Ha
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics$Text.smali b/dev/flexy/controlcenter/Haptics$Text.smali
 --- a/dev/flexy/controlcenter/Haptics$Text.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics$Text.smali	2026-12-06 22:53:58.529286801 +0000
++++ b/dev/flexy/controlcenter/Haptics$Text.smali	2026-12-06 23:03:36.435184080 +0000
 @@ -0,0 +1,72 @@
 +.class final Ldev/flexy/controlcenter/Haptics$Text;
 +.super Ljava/lang/Object;
@@ -940,7 +940,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics$Text.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/Haptics.smali b/dev/flexy/controlcenter/Haptics.smali
 --- a/dev/flexy/controlcenter/Haptics.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/Haptics.smali	2026-12-06 22:53:58.529297618 +0000
++++ b/dev/flexy/controlcenter/Haptics.smali	2026-12-06 23:03:36.435191792 +0000
 @@ -0,0 +1,1701 @@
 +.class final Ldev/flexy/controlcenter/Haptics;
 +.super Ljava/lang/Object;
@@ -2645,7 +2645,7 @@ diff -ruN a/dev/flexy/controlcenter/Haptics.smali b/dev/flexy/controlcenter/Hapt
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda0.smali b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda0.smali
 --- a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda0.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda0.smali	2026-12-06 22:53:58.529325649 +0000
++++ b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda0.smali	2026-12-06 23:03:36.435212386 +0000
 @@ -0,0 +1,64 @@
 +.class public final synthetic Ldev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda0;
 +.super Ljava/lang/Object;
@@ -2713,7 +2713,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda0.smali b/de
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda1.smali b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda1.smali
 --- a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda1.smali	2026-12-06 22:53:58.529336418 +0000
++++ b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda1.smali	2026-12-06 23:03:36.435219397 +0000
 @@ -0,0 +1,36 @@
 +.class public final synthetic Ldev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda1;
 +.super Ljava/lang/Object;
@@ -2753,7 +2753,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda1.smali b/de
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda2.smali b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda2.smali
 --- a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda2.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda2.smali	2026-12-06 22:53:58.529344810 +0000
++++ b/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda2.smali	2026-12-06 23:03:36.435230981 +0000
 @@ -0,0 +1,88 @@
 +.class public final synthetic Ldev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda2;
 +.super Ljava/lang/Object;
@@ -2845,7 +2845,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$$ExternalSyntheticLambda2.smali b/de
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$1.smali b/dev/flexy/controlcenter/NcIcons$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$1.smali	2026-12-06 22:53:58.529355644 +0000
++++ b/dev/flexy/controlcenter/NcIcons$1.smali	2026-12-06 23:03:36.435238237 +0000
 @@ -0,0 +1,224 @@
 +.class Ldev/flexy/controlcenter/NcIcons$1;
 +.super Ljava/lang/Object;
@@ -3073,7 +3073,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$1.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$10$1.smali b/dev/flexy/controlcenter/NcIcons$10$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$10$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$10$1.smali	2026-12-06 22:53:58.529367629 +0000
++++ b/dev/flexy/controlcenter/NcIcons$10$1.smali	2026-12-06 23:03:36.435247704 +0000
 @@ -0,0 +1,83 @@
 +.class Ldev/flexy/controlcenter/NcIcons$10$1;
 +.super Ljava/lang/Object;
@@ -3160,7 +3160,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$10$1.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$10.smali b/dev/flexy/controlcenter/NcIcons$10.smali
 --- a/dev/flexy/controlcenter/NcIcons$10.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$10.smali	2026-12-06 22:53:58.529378467 +0000
++++ b/dev/flexy/controlcenter/NcIcons$10.smali	2026-12-06 23:03:36.435254240 +0000
 @@ -0,0 +1,76 @@
 +.class Ldev/flexy/controlcenter/NcIcons$10;
 +.super Ljava/lang/Object;
@@ -3240,7 +3240,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$10.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$11$$ExternalSyntheticLambda0.smali b/dev/flexy/controlcenter/NcIcons$11$$ExternalSyntheticLambda0.smali
 --- a/dev/flexy/controlcenter/NcIcons$11$$ExternalSyntheticLambda0.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$11$$ExternalSyntheticLambda0.smali	2026-12-06 22:53:58.529389439 +0000
++++ b/dev/flexy/controlcenter/NcIcons$11$$ExternalSyntheticLambda0.smali	2026-12-06 23:03:36.435261677 +0000
 @@ -0,0 +1,58 @@
 +.class public final synthetic Ldev/flexy/controlcenter/NcIcons$11$$ExternalSyntheticLambda0;
 +.super Ljava/lang/Object;
@@ -3302,7 +3302,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$11$$ExternalSyntheticLambda0.smali b
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$11.smali b/dev/flexy/controlcenter/NcIcons$11.smali
 --- a/dev/flexy/controlcenter/NcIcons$11.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$11.smali	2026-12-06 22:53:58.529398892 +0000
++++ b/dev/flexy/controlcenter/NcIcons$11.smali	2026-12-06 23:03:36.435268897 +0000
 @@ -0,0 +1,271 @@
 +.class Ldev/flexy/controlcenter/NcIcons$11;
 +.super Ljava/lang/Object;
@@ -3577,7 +3577,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$11.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$12$1$1.smali b/dev/flexy/controlcenter/NcIcons$12$1$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$12$1$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$12$1$1.smali	2026-12-06 22:53:58.529411520 +0000
++++ b/dev/flexy/controlcenter/NcIcons$12$1$1.smali	2026-12-06 23:03:36.435278796 +0000
 @@ -0,0 +1,260 @@
 +.class Ldev/flexy/controlcenter/NcIcons$12$1$1;
 +.super Ljava/lang/Object;
@@ -3841,7 +3841,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$12$1$1.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$12$1.smali b/dev/flexy/controlcenter/NcIcons$12$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$12$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$12$1.smali	2026-12-06 22:53:58.529423096 +0000
++++ b/dev/flexy/controlcenter/NcIcons$12$1.smali	2026-12-06 23:03:36.435288852 +0000
 @@ -0,0 +1,482 @@
 +.class Ldev/flexy/controlcenter/NcIcons$12$1;
 +.super Ljava/lang/Object;
@@ -4327,7 +4327,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$12$1.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$12.smali b/dev/flexy/controlcenter/NcIcons$12.smali
 --- a/dev/flexy/controlcenter/NcIcons$12.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$12.smali	2026-12-06 22:53:58.529436315 +0000
++++ b/dev/flexy/controlcenter/NcIcons$12.smali	2026-12-06 23:03:36.435298826 +0000
 @@ -0,0 +1,80 @@
 +.class Ldev/flexy/controlcenter/NcIcons$12;
 +.super Ljava/lang/Object;
@@ -4411,7 +4411,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$12.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$13$$ExternalSyntheticLambda0.smali b/dev/flexy/controlcenter/NcIcons$13$$ExternalSyntheticLambda0.smali
 --- a/dev/flexy/controlcenter/NcIcons$13$$ExternalSyntheticLambda0.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$13$$ExternalSyntheticLambda0.smali	2026-12-06 22:53:58.529446049 +0000
++++ b/dev/flexy/controlcenter/NcIcons$13$$ExternalSyntheticLambda0.smali	2026-12-06 23:03:36.435306827 +0000
 @@ -0,0 +1,64 @@
 +.class public final synthetic Ldev/flexy/controlcenter/NcIcons$13$$ExternalSyntheticLambda0;
 +.super Ljava/lang/Object;
@@ -4479,7 +4479,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$13$$ExternalSyntheticLambda0.smali b
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$13.smali b/dev/flexy/controlcenter/NcIcons$13.smali
 --- a/dev/flexy/controlcenter/NcIcons$13.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$13.smali	2026-12-06 22:53:58.529454921 +0000
++++ b/dev/flexy/controlcenter/NcIcons$13.smali	2026-12-06 23:03:36.435314296 +0000
 @@ -0,0 +1,208 @@
 +.class Ldev/flexy/controlcenter/NcIcons$13;
 +.super Ljava/lang/Object;
@@ -4691,7 +4691,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$13.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$14$1.smali b/dev/flexy/controlcenter/NcIcons$14$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$14$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$14$1.smali	2026-12-06 22:53:58.529469444 +0000
++++ b/dev/flexy/controlcenter/NcIcons$14$1.smali	2026-12-06 23:03:36.435322346 +0000
 @@ -0,0 +1,119 @@
 +.class Ldev/flexy/controlcenter/NcIcons$14$1;
 +.super Ljava/lang/Object;
@@ -4814,7 +4814,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$14$1.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$14.smali b/dev/flexy/controlcenter/NcIcons$14.smali
 --- a/dev/flexy/controlcenter/NcIcons$14.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$14.smali	2026-12-06 22:53:58.529478921 +0000
++++ b/dev/flexy/controlcenter/NcIcons$14.smali	2026-12-06 23:03:36.435329187 +0000
 @@ -0,0 +1,96 @@
 +.class Ldev/flexy/controlcenter/NcIcons$14;
 +.super Ljava/lang/Object;
@@ -4914,7 +4914,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$14.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$15.smali b/dev/flexy/controlcenter/NcIcons$15.smali
 --- a/dev/flexy/controlcenter/NcIcons$15.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$15.smali	2026-12-06 22:53:58.529488904 +0000
++++ b/dev/flexy/controlcenter/NcIcons$15.smali	2026-12-06 23:03:36.435336050 +0000
 @@ -0,0 +1,72 @@
 +.class Ldev/flexy/controlcenter/NcIcons$15;
 +.super Landroid/util/LruCache;
@@ -4990,7 +4990,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$15.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$16$1$1.smali b/dev/flexy/controlcenter/NcIcons$16$1$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$16$1$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$16$1$1.smali	2026-12-06 22:53:58.529498023 +0000
++++ b/dev/flexy/controlcenter/NcIcons$16$1$1.smali	2026-12-06 23:03:36.435342441 +0000
 @@ -0,0 +1,114 @@
 +.class Ldev/flexy/controlcenter/NcIcons$16$1$1;
 +.super Ljava/lang/Object;
@@ -5108,7 +5108,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$16$1$1.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$16$1.smali b/dev/flexy/controlcenter/NcIcons$16$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$16$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$16$1.smali	2026-12-06 22:53:58.529507030 +0000
++++ b/dev/flexy/controlcenter/NcIcons$16$1.smali	2026-12-06 23:03:36.435349380 +0000
 @@ -0,0 +1,115 @@
 +.class Ldev/flexy/controlcenter/NcIcons$16$1;
 +.super Ljava/lang/Object;
@@ -5227,7 +5227,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$16$1.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$16.smali b/dev/flexy/controlcenter/NcIcons$16.smali
 --- a/dev/flexy/controlcenter/NcIcons$16.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$16.smali	2026-12-06 22:53:58.529516509 +0000
++++ b/dev/flexy/controlcenter/NcIcons$16.smali	2026-12-06 23:03:36.435356706 +0000
 @@ -0,0 +1,205 @@
 +.class Ldev/flexy/controlcenter/NcIcons$16;
 +.super Landroid/widget/BaseAdapter;
@@ -5436,7 +5436,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$16.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$17.smali b/dev/flexy/controlcenter/NcIcons$17.smali
 --- a/dev/flexy/controlcenter/NcIcons$17.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$17.smali	2026-12-06 22:53:58.529527763 +0000
++++ b/dev/flexy/controlcenter/NcIcons$17.smali	2026-12-06 23:03:36.435365436 +0000
 @@ -0,0 +1,163 @@
 +.class Ldev/flexy/controlcenter/NcIcons$17;
 +.super Ljava/lang/Object;
@@ -5603,7 +5603,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$17.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$18$1.smali b/dev/flexy/controlcenter/NcIcons$18$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$18$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$18$1.smali	2026-12-06 22:53:58.529539402 +0000
++++ b/dev/flexy/controlcenter/NcIcons$18$1.smali	2026-12-06 23:03:36.435373258 +0000
 @@ -0,0 +1,106 @@
 +.class Ldev/flexy/controlcenter/NcIcons$18$1;
 +.super Ljava/lang/Object;
@@ -5713,7 +5713,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$18$1.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$18.smali b/dev/flexy/controlcenter/NcIcons$18.smali
 --- a/dev/flexy/controlcenter/NcIcons$18.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$18.smali	2026-12-06 22:53:58.529549346 +0000
++++ b/dev/flexy/controlcenter/NcIcons$18.smali	2026-12-06 23:03:36.435381026 +0000
 @@ -0,0 +1,125 @@
 +.class Ldev/flexy/controlcenter/NcIcons$18;
 +.super Ljava/lang/Object;
@@ -5842,7 +5842,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$18.smali b/dev/flexy/controlcenter/N
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$2.smali b/dev/flexy/controlcenter/NcIcons$2.smali
 --- a/dev/flexy/controlcenter/NcIcons$2.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$2.smali	2026-12-06 22:53:58.529560902 +0000
++++ b/dev/flexy/controlcenter/NcIcons$2.smali	2026-12-06 23:03:36.435388772 +0000
 @@ -0,0 +1,55 @@
 +.class Ldev/flexy/controlcenter/NcIcons$2;
 +.super Ljava/lang/Object;
@@ -5901,7 +5901,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$2.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$3.smali b/dev/flexy/controlcenter/NcIcons$3.smali
 --- a/dev/flexy/controlcenter/NcIcons$3.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$3.smali	2026-12-06 22:53:58.529574778 +0000
++++ b/dev/flexy/controlcenter/NcIcons$3.smali	2026-12-06 23:03:36.435395441 +0000
 @@ -0,0 +1,70 @@
 +.class Ldev/flexy/controlcenter/NcIcons$3;
 +.super Ljava/lang/Object;
@@ -5975,7 +5975,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$3.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$4.smali b/dev/flexy/controlcenter/NcIcons$4.smali
 --- a/dev/flexy/controlcenter/NcIcons$4.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$4.smali	2026-12-06 22:53:58.529585478 +0000
++++ b/dev/flexy/controlcenter/NcIcons$4.smali	2026-12-06 23:03:36.435402357 +0000
 @@ -0,0 +1,212 @@
 +.class Ldev/flexy/controlcenter/NcIcons$4;
 +.super Ljava/lang/Object;
@@ -6191,7 +6191,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$4.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$5.smali b/dev/flexy/controlcenter/NcIcons$5.smali
 --- a/dev/flexy/controlcenter/NcIcons$5.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$5.smali	2026-12-06 22:53:58.529596181 +0000
++++ b/dev/flexy/controlcenter/NcIcons$5.smali	2026-12-06 23:03:36.435411051 +0000
 @@ -0,0 +1,67 @@
 +.class Ldev/flexy/controlcenter/NcIcons$5;
 +.super Ljava/lang/Object;
@@ -6262,7 +6262,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$5.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$6$1.smali b/dev/flexy/controlcenter/NcIcons$6$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$6$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$6$1.smali	2026-12-06 22:53:58.529605673 +0000
++++ b/dev/flexy/controlcenter/NcIcons$6$1.smali	2026-12-06 23:03:36.435418072 +0000
 @@ -0,0 +1,85 @@
 +.class Ldev/flexy/controlcenter/NcIcons$6$1;
 +.super Ljava/lang/Object;
@@ -6351,7 +6351,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$6$1.smali b/dev/flexy/controlcenter/
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$6.smali b/dev/flexy/controlcenter/NcIcons$6.smali
 --- a/dev/flexy/controlcenter/NcIcons$6.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$6.smali	2026-12-06 22:53:58.529614821 +0000
++++ b/dev/flexy/controlcenter/NcIcons$6.smali	2026-12-06 23:03:36.435425140 +0000
 @@ -0,0 +1,245 @@
 +.class Ldev/flexy/controlcenter/NcIcons$6;
 +.super Ljava/lang/Object;
@@ -6600,7 +6600,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$6.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$7$1.smali b/dev/flexy/controlcenter/NcIcons$7$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$7$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$7$1.smali	2026-12-06 22:53:58.529626055 +0000
++++ b/dev/flexy/controlcenter/NcIcons$7$1.smali	2026-12-06 23:03:36.435436437 +0000
 @@ -0,0 +1,118 @@
 +.class Ldev/flexy/controlcenter/NcIcons$7$1;
 +.super Ljava/lang/Object;
@@ -6722,7 +6722,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$7$1.smali b/dev/flexy/controlcenter/
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$7.smali b/dev/flexy/controlcenter/NcIcons$7.smali
 --- a/dev/flexy/controlcenter/NcIcons$7.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$7.smali	2026-12-06 22:53:58.529635401 +0000
++++ b/dev/flexy/controlcenter/NcIcons$7.smali	2026-12-06 23:03:36.435443679 +0000
 @@ -0,0 +1,241 @@
 +.class Ldev/flexy/controlcenter/NcIcons$7;
 +.super Ljava/lang/Object;
@@ -6967,7 +6967,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$7.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$8$1.smali b/dev/flexy/controlcenter/NcIcons$8$1.smali
 --- a/dev/flexy/controlcenter/NcIcons$8$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$8$1.smali	2026-12-06 22:53:58.529648961 +0000
++++ b/dev/flexy/controlcenter/NcIcons$8$1.smali	2026-12-06 23:03:36.435452870 +0000
 @@ -0,0 +1,122 @@
 +.class Ldev/flexy/controlcenter/NcIcons$8$1;
 +.super Ljava/lang/Object;
@@ -7093,7 +7093,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$8$1.smali b/dev/flexy/controlcenter/
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$8$2.smali b/dev/flexy/controlcenter/NcIcons$8$2.smali
 --- a/dev/flexy/controlcenter/NcIcons$8$2.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$8$2.smali	2026-12-06 22:53:58.529658935 +0000
++++ b/dev/flexy/controlcenter/NcIcons$8$2.smali	2026-12-06 23:03:36.435463295 +0000
 @@ -0,0 +1,76 @@
 +.class Ldev/flexy/controlcenter/NcIcons$8$2;
 +.super Ljava/lang/Object;
@@ -7173,7 +7173,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$8$2.smali b/dev/flexy/controlcenter/
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$8.smali b/dev/flexy/controlcenter/NcIcons$8.smali
 --- a/dev/flexy/controlcenter/NcIcons$8.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$8.smali	2026-12-06 22:53:58.529670383 +0000
++++ b/dev/flexy/controlcenter/NcIcons$8.smali	2026-12-06 23:03:36.435471405 +0000
 @@ -0,0 +1,568 @@
 +.class Ldev/flexy/controlcenter/NcIcons$8;
 +.super Ljava/lang/Object;
@@ -7745,7 +7745,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$8.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$9.smali b/dev/flexy/controlcenter/NcIcons$9.smali
 --- a/dev/flexy/controlcenter/NcIcons$9.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$9.smali	2026-12-06 22:53:58.529684457 +0000
++++ b/dev/flexy/controlcenter/NcIcons$9.smali	2026-12-06 23:03:36.435481769 +0000
 @@ -0,0 +1,92 @@
 +.class Ldev/flexy/controlcenter/NcIcons$9;
 +.super Ljava/lang/Object;
@@ -7841,7 +7841,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$9.smali b/dev/flexy/controlcenter/Nc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$App.smali b/dev/flexy/controlcenter/NcIcons$App.smali
 --- a/dev/flexy/controlcenter/NcIcons$App.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$App.smali	2026-12-06 22:53:58.529694294 +0000
++++ b/dev/flexy/controlcenter/NcIcons$App.smali	2026-12-06 23:03:36.435488394 +0000
 @@ -0,0 +1,46 @@
 +.class final Ldev/flexy/controlcenter/NcIcons$App;
 +.super Ljava/lang/Object;
@@ -7891,7 +7891,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$App.smali b/dev/flexy/controlcenter/
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$Pack.smali b/dev/flexy/controlcenter/NcIcons$Pack.smali
 --- a/dev/flexy/controlcenter/NcIcons$Pack.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$Pack.smali	2026-12-06 22:53:58.529704333 +0000
++++ b/dev/flexy/controlcenter/NcIcons$Pack.smali	2026-12-06 23:03:36.435495724 +0000
 @@ -0,0 +1,40 @@
 +.class final Ldev/flexy/controlcenter/NcIcons$Pack;
 +.super Ljava/lang/Object;
@@ -7935,7 +7935,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$Pack.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$PackData.smali b/dev/flexy/controlcenter/NcIcons$PackData.smali
 --- a/dev/flexy/controlcenter/NcIcons$PackData.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$PackData.smali	2026-12-06 22:53:58.529736909 +0000
++++ b/dev/flexy/controlcenter/NcIcons$PackData.smali	2026-12-06 23:03:36.435501952 +0000
 @@ -0,0 +1,93 @@
 +.class final Ldev/flexy/controlcenter/NcIcons$PackData;
 +.super Ljava/lang/Object;
@@ -8032,7 +8032,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$PackData.smali b/dev/flexy/controlce
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$PacksThen.smali b/dev/flexy/controlcenter/NcIcons$PacksThen.smali
 --- a/dev/flexy/controlcenter/NcIcons$PacksThen.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$PacksThen.smali	2026-12-06 22:53:58.529748541 +0000
++++ b/dev/flexy/controlcenter/NcIcons$PacksThen.smali	2026-12-06 23:03:36.435508687 +0000
 @@ -0,0 +1,27 @@
 +.class interface abstract Ldev/flexy/controlcenter/NcIcons$PacksThen;
 +.super Ljava/lang/Object;
@@ -8063,7 +8063,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$PacksThen.smali b/dev/flexy/controlc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons$Text.smali b/dev/flexy/controlcenter/NcIcons$Text.smali
 --- a/dev/flexy/controlcenter/NcIcons$Text.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons$Text.smali	2026-12-06 22:53:58.529760909 +0000
++++ b/dev/flexy/controlcenter/NcIcons$Text.smali	2026-12-06 23:03:36.435515629 +0000
 @@ -0,0 +1,76 @@
 +.class final Ldev/flexy/controlcenter/NcIcons$Text;
 +.super Ljava/lang/Object;
@@ -8143,7 +8143,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons$Text.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NcIcons.smali b/dev/flexy/controlcenter/NcIcons.smali
 --- a/dev/flexy/controlcenter/NcIcons.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NcIcons.smali	2026-12-06 22:53:58.529772033 +0000
++++ b/dev/flexy/controlcenter/NcIcons.smali	2026-12-06 23:03:36.435524357 +0000
 @@ -0,0 +1,4936 @@
 +.class final Ldev/flexy/controlcenter/NcIcons;
 +.super Ljava/lang/Object;
@@ -13083,7 +13083,7 @@ diff -ruN a/dev/flexy/controlcenter/NcIcons.smali b/dev/flexy/controlcenter/NcIc
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$1.smali b/dev/flexy/controlcenter/NotifCenter$1.smali
 --- a/dev/flexy/controlcenter/NotifCenter$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$1.smali	2026-12-06 22:53:58.529821962 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$1.smali	2026-12-06 23:03:36.435609270 +0000
 @@ -0,0 +1,80 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$1;
 +.super Ljava/lang/Object;
@@ -13167,7 +13167,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$1.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$10.smali b/dev/flexy/controlcenter/NotifCenter$10.smali
 --- a/dev/flexy/controlcenter/NotifCenter$10.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$10.smali	2026-12-06 22:53:58.529831425 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$10.smali	2026-12-06 23:03:36.435617081 +0000
 @@ -0,0 +1,93 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$10;
 +.super Ljava/lang/Object;
@@ -13264,7 +13264,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$10.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$11$1.smali b/dev/flexy/controlcenter/NotifCenter$11$1.smali
 --- a/dev/flexy/controlcenter/NotifCenter$11$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$11$1.smali	2026-12-06 22:53:58.529842571 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$11$1.smali	2026-12-06 23:03:36.435625558 +0000
 @@ -0,0 +1,192 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$11$1;
 +.super Ljava/lang/Object;
@@ -13460,7 +13460,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$11$1.smali b/dev/flexy/controlce
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$11.smali b/dev/flexy/controlcenter/NotifCenter$11.smali
 --- a/dev/flexy/controlcenter/NotifCenter$11.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$11.smali	2026-12-06 22:53:58.529855791 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$11.smali	2026-12-06 23:03:36.435634667 +0000
 @@ -0,0 +1,96 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$11;
 +.super Ljava/lang/Object;
@@ -13560,7 +13560,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$11.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$12.smali b/dev/flexy/controlcenter/NotifCenter$12.smali
 --- a/dev/flexy/controlcenter/NotifCenter$12.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$12.smali	2026-12-06 22:53:58.529866792 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$12.smali	2026-12-06 23:03:36.435644045 +0000
 @@ -0,0 +1,153 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$12;
 +.super Ljava/lang/Object;
@@ -13717,7 +13717,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$12.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$13.smali b/dev/flexy/controlcenter/NotifCenter$13.smali
 --- a/dev/flexy/controlcenter/NotifCenter$13.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$13.smali	2026-12-06 22:53:58.529879102 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$13.smali	2026-12-06 23:03:36.435653470 +0000
 @@ -0,0 +1,253 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$13;
 +.super Ljava/lang/Object;
@@ -13974,7 +13974,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$13.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$14.smali b/dev/flexy/controlcenter/NotifCenter$14.smali
 --- a/dev/flexy/controlcenter/NotifCenter$14.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$14.smali	2026-12-06 22:53:58.529892103 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$14.smali	2026-12-06 23:03:36.435662065 +0000
 @@ -0,0 +1,102 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$14;
 +.super Ljava/lang/Object;
@@ -14080,7 +14080,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$14.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$15.smali b/dev/flexy/controlcenter/NotifCenter$15.smali
 --- a/dev/flexy/controlcenter/NotifCenter$15.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$15.smali	2026-12-06 22:53:58.529902913 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$15.smali	2026-12-06 23:03:36.435670329 +0000
 @@ -0,0 +1,102 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$15;
 +.super Ljava/lang/Object;
@@ -14186,7 +14186,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$15.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$16.smali b/dev/flexy/controlcenter/NotifCenter$16.smali
 --- a/dev/flexy/controlcenter/NotifCenter$16.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$16.smali	2026-12-06 22:53:58.529912659 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$16.smali	2026-12-06 23:03:36.435677912 +0000
 @@ -0,0 +1,57 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$16;
 +.super Ljava/lang/Object;
@@ -14247,7 +14247,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$16.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$17.smali b/dev/flexy/controlcenter/NotifCenter$17.smali
 --- a/dev/flexy/controlcenter/NotifCenter$17.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$17.smali	2026-12-06 22:53:58.529923222 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$17.smali	2026-12-06 23:03:36.435685351 +0000
 @@ -0,0 +1,57 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$17;
 +.super Ljava/lang/Object;
@@ -14308,7 +14308,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$17.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$18.smali b/dev/flexy/controlcenter/NotifCenter$18.smali
 --- a/dev/flexy/controlcenter/NotifCenter$18.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$18.smali	2026-12-06 22:53:58.529933201 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$18.smali	2026-12-06 23:03:36.435692884 +0000
 @@ -0,0 +1,108 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$18;
 +.super Ljava/lang/Object;
@@ -14420,7 +14420,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$18.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$19.smali b/dev/flexy/controlcenter/NotifCenter$19.smali
 --- a/dev/flexy/controlcenter/NotifCenter$19.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$19.smali	2026-12-06 22:53:58.529943729 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$19.smali	2026-12-06 23:03:36.435701306 +0000
 @@ -0,0 +1,146 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$19;
 +.super Ljava/lang/Object;
@@ -14570,7 +14570,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$19.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$2.smali b/dev/flexy/controlcenter/NotifCenter$2.smali
 --- a/dev/flexy/controlcenter/NotifCenter$2.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$2.smali	2026-12-06 22:53:58.529955647 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$2.smali	2026-12-06 23:03:36.435710049 +0000
 @@ -0,0 +1,97 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$2;
 +.super Ljava/lang/Object;
@@ -14671,7 +14671,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$2.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$20.smali b/dev/flexy/controlcenter/NotifCenter$20.smali
 --- a/dev/flexy/controlcenter/NotifCenter$20.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$20.smali	2026-12-06 22:53:58.529965639 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$20.smali	2026-12-06 23:03:36.435717753 +0000
 @@ -0,0 +1,68 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$20;
 +.super Ljava/lang/Object;
@@ -14743,7 +14743,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$20.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$21.smali b/dev/flexy/controlcenter/NotifCenter$21.smali
 --- a/dev/flexy/controlcenter/NotifCenter$21.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$21.smali	2026-12-06 22:53:58.529975763 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$21.smali	2026-12-06 23:03:36.435725456 +0000
 @@ -0,0 +1,81 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$21;
 +.super Ljava/lang/Object;
@@ -14828,7 +14828,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$21.smali b/dev/flexy/controlcent
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$3.smali b/dev/flexy/controlcenter/NotifCenter$3.smali
 --- a/dev/flexy/controlcenter/NotifCenter$3.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$3.smali	2026-12-06 22:53:58.529986337 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$3.smali	2026-12-06 23:03:36.435734115 +0000
 @@ -0,0 +1,70 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$3;
 +.super Lde/robv/android/xposed/XC_MethodHook;
@@ -14902,7 +14902,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$3.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$4.smali b/dev/flexy/controlcenter/NotifCenter$4.smali
 --- a/dev/flexy/controlcenter/NotifCenter$4.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$4.smali	2026-12-06 22:53:58.529997261 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$4.smali	2026-12-06 23:03:36.435741554 +0000
 @@ -0,0 +1,96 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$4;
 +.super Lde/robv/android/xposed/XC_MethodHook;
@@ -15002,7 +15002,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$4.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$5.smali b/dev/flexy/controlcenter/NotifCenter$5.smali
 --- a/dev/flexy/controlcenter/NotifCenter$5.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$5.smali	2026-12-06 22:53:58.530007780 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$5.smali	2026-12-06 23:03:36.435749130 +0000
 @@ -0,0 +1,70 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$5;
 +.super Lde/robv/android/xposed/XC_MethodHook;
@@ -15076,7 +15076,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$5.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$6.smali b/dev/flexy/controlcenter/NotifCenter$6.smali
 --- a/dev/flexy/controlcenter/NotifCenter$6.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$6.smali	2026-12-06 22:53:58.530018286 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$6.smali	2026-12-06 23:03:36.435756317 +0000
 @@ -0,0 +1,43 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$6;
 +.super Ljava/lang/Object;
@@ -15123,7 +15123,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$6.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$7.smali b/dev/flexy/controlcenter/NotifCenter$7.smali
 --- a/dev/flexy/controlcenter/NotifCenter$7.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$7.smali	2026-12-06 22:53:58.530027875 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$7.smali	2026-12-06 23:03:36.435763377 +0000
 @@ -0,0 +1,55 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$7;
 +.super Landroid/database/ContentObserver;
@@ -15182,7 +15182,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$7.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$8.smali b/dev/flexy/controlcenter/NotifCenter$8.smali
 --- a/dev/flexy/controlcenter/NotifCenter$8.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$8.smali	2026-12-06 22:53:58.530037722 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$8.smali	2026-12-06 23:03:36.435775409 +0000
 @@ -0,0 +1,41 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$8;
 +.super Ljava/lang/Object;
@@ -15227,7 +15227,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$8.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$9$1.smali b/dev/flexy/controlcenter/NotifCenter$9$1.smali
 --- a/dev/flexy/controlcenter/NotifCenter$9$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$9$1.smali	2026-12-06 22:53:58.530048267 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$9$1.smali	2026-12-06 23:03:36.435782954 +0000
 @@ -0,0 +1,235 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$9$1;
 +.super Ljava/lang/Object;
@@ -15466,7 +15466,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$9$1.smali b/dev/flexy/controlcen
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$9.smali b/dev/flexy/controlcenter/NotifCenter$9.smali
 --- a/dev/flexy/controlcenter/NotifCenter$9.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$9.smali	2026-12-06 22:53:58.530061407 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$9.smali	2026-12-06 23:03:36.435793073 +0000
 @@ -0,0 +1,243 @@
 +.class Ldev/flexy/controlcenter/NotifCenter$9;
 +.super Ljava/lang/Object;
@@ -15713,7 +15713,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$9.smali b/dev/flexy/controlcente
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$Hid.smali b/dev/flexy/controlcenter/NotifCenter$Hid.smali
 --- a/dev/flexy/controlcenter/NotifCenter$Hid.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$Hid.smali	2026-12-06 22:53:58.530073889 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$Hid.smali	2026-12-06 23:03:36.435801494 +0000
 @@ -0,0 +1,54 @@
 +.class final Ldev/flexy/controlcenter/NotifCenter$Hid;
 +.super Ljava/lang/Object;
@@ -15771,7 +15771,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$Hid.smali b/dev/flexy/controlcen
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$Item.smali b/dev/flexy/controlcenter/NotifCenter$Item.smali
 --- a/dev/flexy/controlcenter/NotifCenter$Item.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$Item.smali	2026-12-06 22:53:58.530090164 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$Item.smali	2026-12-06 23:03:36.435808765 +0000
 @@ -0,0 +1,76 @@
 +.class final Ldev/flexy/controlcenter/NotifCenter$Item;
 +.super Ljava/lang/Object;
@@ -15851,7 +15851,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$Item.smali b/dev/flexy/controlce
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter$Row.smali b/dev/flexy/controlcenter/NotifCenter$Row.smali
 --- a/dev/flexy/controlcenter/NotifCenter$Row.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter$Row.smali	2026-12-06 22:53:58.530100247 +0000
++++ b/dev/flexy/controlcenter/NotifCenter$Row.smali	2026-12-06 23:03:36.435817737 +0000
 @@ -0,0 +1,53 @@
 +.class final Ldev/flexy/controlcenter/NotifCenter$Row;
 +.super Ljava/lang/Object;
@@ -15908,8 +15908,8 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter$Row.smali b/dev/flexy/controlcen
 +.end method
 diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/NotifCenter.smali
 --- a/dev/flexy/controlcenter/NotifCenter.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/NotifCenter.smali	2026-12-06 22:53:58.530111091 +0000
-@@ -0,0 +1,27701 @@
++++ b/dev/flexy/controlcenter/NotifCenter.smali	2026-12-06 23:03:36.435825638 +0000
+@@ -0,0 +1,27697 @@
 +.class final Ldev/flexy/controlcenter/NotifCenter;
 +.super Landroid/view/View;
 +.source "NotifCenter.java"
@@ -36771,13 +36771,13 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    const/16 v3, 0x21
 +
-+    if-lt v2, v3, :cond_1ac
++    if-lt v2, v3, :cond_1a9
 +
 +    invoke-virtual/range {p1 .. p1}, Landroid/graphics/Canvas;->isHardwareAccelerated()Z
 +
 +    move-result v2
 +
-+    if-eqz v2, :cond_1ac
++    if-eqz v2, :cond_1a9
 +
 +    const v2, 0x3c23d70a    # 0.01f
 +
@@ -36785,7 +36785,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    if-gtz v2, :cond_27
 +
-+    goto/16 :goto_1ac
++    goto/16 :goto_1a9
 +
 +    .line 2766
 +    :cond_27
@@ -36901,7 +36901,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    cmp-long v9, v6, v9
 +
-+    if-eqz v9, :cond_d3
++    if-eqz v9, :cond_d2
 +
 +    .line 2773
 +    :cond_83
@@ -36942,7 +36942,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 +
-+    const/high16 v9, 0x41400000    # 12.0f
++    const/high16 v9, 0x41200000    # 10.0f
 +
 +    mul-float/2addr v7, v9
 +
@@ -36955,9 +36955,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 +
-+    const/high16 v9, 0x40c00000    # 6.0f
-+
-+    mul-float/2addr v7, v9
++    mul-float v7, v7, v16
 +
 +    invoke-virtual {v2, v6, v7}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
 +
@@ -36994,8 +36992,8 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +    iput-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensEffect:Landroid/graphics/RenderEffect;
 +
 +    .line 2782
-+    :cond_d3
-+    :goto_d3
++    :cond_d2
++    :goto_d2
 +    iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 +
 +    invoke-virtual {v2}, Ljava/util/ArrayList;->size()I
@@ -37004,7 +37002,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
 +
-+    if-gt v2, v6, :cond_ea
++    if-gt v2, v6, :cond_e9
 +
 +    iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 +
@@ -37016,10 +37014,10 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    invoke-virtual {v2, v6}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 +
-+    goto :goto_d3
++    goto :goto_d2
 +
 +    .line 2783
-+    :cond_ea
++    :cond_e9
 +    iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 +
 +    iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
@@ -37061,17 +37059,15 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +    invoke-virtual {v9, v3, v5}, Landroid/graphics/RenderNode;->beginRecording(II)Landroid/graphics/RecordingCanvas;
 +
 +    move-result-object v11
-+    :try_end_111
-+    .catchall {:try_start_27 .. :try_end_111} :catchall_1a5
++    :try_end_110
++    .catchall {:try_start_27 .. :try_end_110} :catchall_1a2
 +
 +    .line 2792
-+    :try_start_111
-+    iget v1, v8, Ldev/flexy/controlcenter/NotifCenter;->left:F
-+
-+    sub-float v1, v15, v1
++    sub-float v1, v15, p3
 +
 +    sub-float v2, v15, p4
 +
++    :try_start_114
 +    invoke-virtual {v11, v1, v2}, Landroid/graphics/RecordingCanvas;->translate(FF)V
 +
 +    .line 2793
@@ -37091,8 +37087,8 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +    .line 2795
 +    move/from16 v14, p7
 +
-+    :goto_126
-+    if-lt v14, v13, :cond_167
++    :goto_123
++    if-lt v14, v13, :cond_164
 +
 +    .line 2796
 +    move-object/from16 v7, p2
@@ -37160,19 +37156,19 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    .line 2802
 +    invoke-virtual {v11, v13}, Landroid/graphics/RecordingCanvas;->restoreToCount(I)V
-+    :try_end_163
-+    .catchall {:try_start_111 .. :try_end_163} :catchall_19e
++    :try_end_160
++    .catchall {:try_start_114 .. :try_end_160} :catchall_19b
 +
 +    .line 2795
 +    add-int/lit8 v14, v14, -0x1
 +
 +    const/4 v13, 0x1
 +
-+    goto :goto_126
++    goto :goto_123
 +
 +    .line 2805
-+    :cond_167
-+    :try_start_167
++    :cond_164
++    :try_start_164
 +    iput-boolean v10, v8, Ldev/flexy/controlcenter/NotifCenter;->iconsOnly:Z
 +
 +    .line 2806
@@ -37231,10 +37227,10 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +    invoke-virtual {v0, v10}, Landroid/graphics/Canvas;->restoreToCount(I)V
 +
 +    .line 2817
-+    goto :goto_1ab
++    goto :goto_1a8
 +
 +    .line 2805
-+    :catchall_19e
++    :catchall_19b
 +    move-exception v0
 +
 +    iput-boolean v10, v8, Ldev/flexy/controlcenter/NotifCenter;->iconsOnly:Z
@@ -37244,11 +37240,11 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +
 +    .line 2807
 +    throw v0
-+    :try_end_1a5
-+    .catchall {:try_start_167 .. :try_end_1a5} :catchall_1a5
++    :try_end_1a2
++    .catchall {:try_start_164 .. :try_end_1a2} :catchall_1a2
 +
 +    .line 2815
-+    :catchall_1a5
++    :catchall_1a2
 +    move-exception v0
 +
 +    .line 2816
@@ -37257,12 +37253,12 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +    invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 +
 +    .line 2818
-+    :goto_1ab
++    :goto_1a8
 +    return-void
 +
 +    .line 2764
-+    :cond_1ac
-+    :goto_1ac
++    :cond_1a9
++    :goto_1a9
 +    return-void
 +.end method
 +
@@ -43613,7 +43609,7 @@ diff -ruN a/dev/flexy/controlcenter/NotifCenter.smali b/dev/flexy/controlcenter/
 +.end method
 diff -ruN a/dev/flexy/controlcenter/PageTick$1.smali b/dev/flexy/controlcenter/PageTick$1.smali
 --- a/dev/flexy/controlcenter/PageTick$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/PageTick$1.smali	2026-12-06 22:53:58.541642477 +0000
++++ b/dev/flexy/controlcenter/PageTick$1.smali	2026-12-06 23:03:36.445402875 +0000
 @@ -0,0 +1,38 @@
 +.class Ldev/flexy/controlcenter/PageTick$1;
 +.super Landroid/database/ContentObserver;
@@ -43655,7 +43651,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick$1.smali b/dev/flexy/controlcenter/P
 +.end method
 diff -ruN a/dev/flexy/controlcenter/PageTick$2.smali b/dev/flexy/controlcenter/PageTick$2.smali
 --- a/dev/flexy/controlcenter/PageTick$2.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/PageTick$2.smali	2026-12-06 22:53:58.541653707 +0000
++++ b/dev/flexy/controlcenter/PageTick$2.smali	2026-12-06 23:03:36.445410839 +0000
 @@ -0,0 +1,68 @@
 +.class Ldev/flexy/controlcenter/PageTick$2;
 +.super Landroid/content/BroadcastReceiver;
@@ -43727,7 +43723,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick$2.smali b/dev/flexy/controlcenter/P
 +.end method
 diff -ruN a/dev/flexy/controlcenter/PageTick$3$1.smali b/dev/flexy/controlcenter/PageTick$3$1.smali
 --- a/dev/flexy/controlcenter/PageTick$3$1.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/PageTick$3$1.smali	2026-12-06 22:53:58.541666644 +0000
++++ b/dev/flexy/controlcenter/PageTick$3$1.smali	2026-12-06 23:03:36.445420004 +0000
 @@ -0,0 +1,231 @@
 +.class Ldev/flexy/controlcenter/PageTick$3$1;
 +.super Ljava/lang/Object;
@@ -43962,7 +43958,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick$3$1.smali b/dev/flexy/controlcenter
 +.end method
 diff -ruN a/dev/flexy/controlcenter/PageTick$3.smali b/dev/flexy/controlcenter/PageTick$3.smali
 --- a/dev/flexy/controlcenter/PageTick$3.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/PageTick$3.smali	2026-12-06 22:53:58.541686658 +0000
++++ b/dev/flexy/controlcenter/PageTick$3.smali	2026-12-06 23:03:36.445430472 +0000
 @@ -0,0 +1,198 @@
 +.class Ldev/flexy/controlcenter/PageTick$3;
 +.super Ljava/lang/Object;
@@ -44164,7 +44160,7 @@ diff -ruN a/dev/flexy/controlcenter/PageTick$3.smali b/dev/flexy/controlcenter/P
 +.end method
 diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/PageTick.smali
 --- a/dev/flexy/controlcenter/PageTick.smali	1970-01-01 00:00:00.000000000 +0000
-+++ b/dev/flexy/controlcenter/PageTick.smali	2026-12-06 22:53:58.541701106 +0000
++++ b/dev/flexy/controlcenter/PageTick.smali	2026-12-06 23:03:36.445441146 +0000
 @@ -0,0 +1,893 @@
 +.class final Ldev/flexy/controlcenter/PageTick;
 +.super Ljava/lang/Object;
@@ -45060,8 +45056,8 @@ diff -ruN a/dev/flexy/controlcenter/PageTick.smali b/dev/flexy/controlcenter/Pag
 +    return-object v0
 +.end method
 diff -ruN a/dev/flexy/controlcenter/SettingsActivity.smali b/dev/flexy/controlcenter/SettingsActivity.smali
---- a/dev/flexy/controlcenter/SettingsActivity.smali	2026-12-06 22:53:58.522204520 +0000
-+++ b/dev/flexy/controlcenter/SettingsActivity.smali	2026-12-06 22:53:58.539295573 +0000
+--- a/dev/flexy/controlcenter/SettingsActivity.smali	2026-12-06 23:03:36.427862208 +0000
++++ b/dev/flexy/controlcenter/SettingsActivity.smali	2026-12-06 23:03:36.443388632 +0000
 @@ -219,10 +219,39 @@
      goto :goto_c
  .end method
@@ -45149,8 +45145,8 @@ diff -ruN a/dev/flexy/controlcenter/SettingsActivity.smali b/dev/flexy/controlce
      const/4 v1, 0x1
  
 diff -ruN a/dev/flexy/controlcenter/SettingsProvider.smali b/dev/flexy/controlcenter/SettingsProvider.smali
---- a/dev/flexy/controlcenter/SettingsProvider.smali	2026-12-06 22:53:58.522308231 +0000
-+++ b/dev/flexy/controlcenter/SettingsProvider.smali	2026-12-06 22:53:58.537268505 +0000
+--- a/dev/flexy/controlcenter/SettingsProvider.smali	2026-12-06 23:03:36.428003841 +0000
++++ b/dev/flexy/controlcenter/SettingsProvider.smali	2026-12-06 23:03:36.441705120 +0000
 @@ -194,6 +194,19 @@
      .registers 16
  
@@ -45192,8 +45188,8 @@ diff -ruN a/dev/flexy/controlcenter/SettingsProvider.smali b/dev/flexy/controlce
      return v0
  .end method
 diff -ruN a/dev/flexy/controlcenter/SystemBlur.smali b/dev/flexy/controlcenter/SystemBlur.smali
---- a/dev/flexy/controlcenter/SystemBlur.smali	2026-12-06 22:53:58.525106292 +0000
-+++ b/dev/flexy/controlcenter/SystemBlur.smali	2026-12-06 22:53:58.537562810 +0000
+--- a/dev/flexy/controlcenter/SystemBlur.smali	2026-12-06 23:03:36.431357335 +0000
++++ b/dev/flexy/controlcenter/SystemBlur.smali	2026-12-06 23:03:36.441927309 +0000
 @@ -3942,6 +3942,21 @@
  .end method
  

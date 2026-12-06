@@ -20859,13 +20859,13 @@
 
     const/16 v3, 0x21
 
-    if-lt v2, v3, :cond_1ac
+    if-lt v2, v3, :cond_1a9
 
     invoke-virtual/range {p1 .. p1}, Landroid/graphics/Canvas;->isHardwareAccelerated()Z
 
     move-result v2
 
-    if-eqz v2, :cond_1ac
+    if-eqz v2, :cond_1a9
 
     const v2, 0x3c23d70a    # 0.01f
 
@@ -20873,7 +20873,7 @@
 
     if-gtz v2, :cond_27
 
-    goto/16 :goto_1ac
+    goto/16 :goto_1a9
 
     .line 2766
     :cond_27
@@ -20989,7 +20989,7 @@
 
     cmp-long v9, v6, v9
 
-    if-eqz v9, :cond_d3
+    if-eqz v9, :cond_d2
 
     .line 2773
     :cond_83
@@ -21030,7 +21030,7 @@
 
     iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    const/high16 v9, 0x41400000    # 12.0f
+    const/high16 v9, 0x41200000    # 10.0f
 
     mul-float/2addr v7, v9
 
@@ -21043,9 +21043,7 @@
 
     iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    const/high16 v9, 0x40c00000    # 6.0f
-
-    mul-float/2addr v7, v9
+    mul-float v7, v7, v16
 
     invoke-virtual {v2, v6, v7}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
 
@@ -21082,8 +21080,8 @@
     iput-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensEffect:Landroid/graphics/RenderEffect;
 
     .line 2782
-    :cond_d3
-    :goto_d3
+    :cond_d2
+    :goto_d2
     iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 
     invoke-virtual {v2}, Ljava/util/ArrayList;->size()I
@@ -21092,7 +21090,7 @@
 
     iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
 
-    if-gt v2, v6, :cond_ea
+    if-gt v2, v6, :cond_e9
 
     iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 
@@ -21104,10 +21102,10 @@
 
     invoke-virtual {v2, v6}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    goto :goto_d3
+    goto :goto_d2
 
     .line 2783
-    :cond_ea
+    :cond_e9
     iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 
     iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
@@ -21149,17 +21147,15 @@
     invoke-virtual {v9, v3, v5}, Landroid/graphics/RenderNode;->beginRecording(II)Landroid/graphics/RecordingCanvas;
 
     move-result-object v11
-    :try_end_111
-    .catchall {:try_start_27 .. :try_end_111} :catchall_1a5
+    :try_end_110
+    .catchall {:try_start_27 .. :try_end_110} :catchall_1a2
 
     .line 2792
-    :try_start_111
-    iget v1, v8, Ldev/flexy/controlcenter/NotifCenter;->left:F
-
-    sub-float v1, v15, v1
+    sub-float v1, v15, p3
 
     sub-float v2, v15, p4
 
+    :try_start_114
     invoke-virtual {v11, v1, v2}, Landroid/graphics/RecordingCanvas;->translate(FF)V
 
     .line 2793
@@ -21179,8 +21175,8 @@
     .line 2795
     move/from16 v14, p7
 
-    :goto_126
-    if-lt v14, v13, :cond_167
+    :goto_123
+    if-lt v14, v13, :cond_164
 
     .line 2796
     move-object/from16 v7, p2
@@ -21248,19 +21244,19 @@
 
     .line 2802
     invoke-virtual {v11, v13}, Landroid/graphics/RecordingCanvas;->restoreToCount(I)V
-    :try_end_163
-    .catchall {:try_start_111 .. :try_end_163} :catchall_19e
+    :try_end_160
+    .catchall {:try_start_114 .. :try_end_160} :catchall_19b
 
     .line 2795
     add-int/lit8 v14, v14, -0x1
 
     const/4 v13, 0x1
 
-    goto :goto_126
+    goto :goto_123
 
     .line 2805
-    :cond_167
-    :try_start_167
+    :cond_164
+    :try_start_164
     iput-boolean v10, v8, Ldev/flexy/controlcenter/NotifCenter;->iconsOnly:Z
 
     .line 2806
@@ -21319,10 +21315,10 @@
     invoke-virtual {v0, v10}, Landroid/graphics/Canvas;->restoreToCount(I)V
 
     .line 2817
-    goto :goto_1ab
+    goto :goto_1a8
 
     .line 2805
-    :catchall_19e
+    :catchall_19b
     move-exception v0
 
     iput-boolean v10, v8, Ldev/flexy/controlcenter/NotifCenter;->iconsOnly:Z
@@ -21332,11 +21328,11 @@
 
     .line 2807
     throw v0
-    :try_end_1a5
-    .catchall {:try_start_167 .. :try_end_1a5} :catchall_1a5
+    :try_end_1a2
+    .catchall {:try_start_164 .. :try_end_1a2} :catchall_1a2
 
     .line 2815
-    :catchall_1a5
+    :catchall_1a2
     move-exception v0
 
     .line 2816
@@ -21345,12 +21341,12 @@
     invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
     .line 2818
-    :goto_1ab
+    :goto_1a8
     return-void
 
     .line 2764
-    :cond_1ac
-    :goto_1ac
+    :cond_1a9
+    :goto_1a9
     return-void
 .end method
 
