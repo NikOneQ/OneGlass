@@ -3374,6 +3374,9 @@ final class NotifCenter extends View {
                 }
                 return;
             case R_STACK:
+                // A tap during the opening animation: it is over for the rows, or the cards
+                // coming out of the stack would be put in place without moving.
+                t = Math.max(t, END);
                 openStacks.add(r.stackId);
                 laidOut = false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
@@ -3381,6 +3384,7 @@ final class NotifCenter extends View {
                 return;
             case R_FOLD:
                 {
+                    t = Math.max(t, END);
                     float[] fm = moving.get(r.key);
                     moving.put("stack:" + r.stackId, new float[]{
                             (fm != null ? fm[0] : r.y) + r.h, 0f, 1f});
