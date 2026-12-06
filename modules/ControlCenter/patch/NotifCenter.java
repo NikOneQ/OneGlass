@@ -241,26 +241,41 @@ final class NotifCenter extends View {
     private static final float SCALE = 0.25f;
 
     /**
-     * The opening, in ms (measured frame by frame on the concept's video). The time grows out of
-     * the status bar's clock (time constant 112 ms); the date fades in beside it from 80 ms
-     * (time constant 50 ms) and goes down with it, without sliding sideways.
+     * The opening, in ms, measured frame by frame on the concept's 60 fps video (2.61). The time
+     * flies out of the status bar's clock on a nearly critical spring (0.98, 12.4 rad/s): it eases
+     * out of the status bar and is in place in about 0.4 s. The date fades in from 135 ms (time
+     * constant 28 ms); it rides on the time's middle and grows with it, but keeps its own place
+     * sideways.
      */
-    private static final float CLOCK_TAU = 112f;
-    private static final float DATE_AT = 80f;
-    private static final float DATE_TAU = 50f;
-    private static final float SPRING_W = 15.4f;
+    private static final float CLOCK_Z = 0.98f;
+    private static final float CLOCK_W = 12.4f;
+    private static final float DATE_AT = 135f;
+    private static final float DATE_TAU = 28f;
+    /** Every row drops 49.8 pt on a spring (0.70, 15.5 rad/s): 4% past its place, back by 0.5 s. */
+    private static final float SPRING_W = 15.5f;
     private static final float SPRING_Z = 0.70f;
-    private static final float DROP = 50f;
-    /** A row shows 30 ms after it starts to drop, then fades in (time constant 50 ms, 70 for the tabs). */
-    private static final float HIDDEN = 30f;
-    private static final float FADE = 50f;
-    private static final float FADE_SEG = 70f;
-    private static final float[] STARTS = {45f, 73f, 107f, 140f, 173f, 190f, 220f};
-    private static final float STAGGER = 30f;
-    /** The background blurs in 150 ms and darkens in 120 (easing out). */
-    private static final float BLUR_MS = 150f;
-    private static final float DIM_MS = 120f;
-    private static final float END = 1000f;
+    private static final float DROP = 49.8f;
+    /** ...and grows from 88.9% about its own middle on a softer one (0.85, 9.25 rad/s). */
+    private static final float ZOOM_FROM = 0.889f;
+    private static final float ZOOM_Z = 0.85f;
+    private static final float ZOOM_W = 9.25f;
+    /** A row shows 27 ms after it starts to drop, then fades in (time constant 27 ms, 32 for the tabs). */
+    private static final float HIDDEN = 27f;
+    private static final float FADE = 27f;
+    private static final float FADE_SEG = 32f;
+    /** When each row starts: two frames apart for the first four, then closer. */
+    private static final float[] STARTS = {102.5f, 136.8f, 169.5f, 203.0f, 225.3f, 246.3f, 265.5f};
+    private static final float STAGGER = 20f;
+    /**
+     * The background starts to blur 40 ms in, done 135 ms later (smoothly: the cross-fade of the
+     * captures then loses detail as fast as the video's growing blur), and darkens from 44 ms over
+     * 132 ms (easing out).
+     */
+    private static final float BLUR_AT = 40f;
+    private static final float BLUR_MS = 135f;
+    private static final float DARK_AT = 44f;
+    private static final float DARK_MS = 132f;
+    private static final float END = 1100f;
     /** How much of the opening a part-way drag allows: the opening follows the finger. */
     private static final float CAP = 800f;
 
@@ -422,6 +437,30 @@ final class NotifCenter extends View {
     private final float flingMin;
     private float downX;
     private float downY;
+
+    // ---- 2.61: holding back or forward scans through the track
+
+    /** How long a skip button is held before it scans (iOS: about half a second). */
+    private static final long SEEK_HOLD_MS = 420L;
+    /** The skip button under the finger: -1 back, 1 forward, 0 none. */
+    private int skipDown;
+    /** The hold came and the track is being scanned. */
+    private boolean seeking;
+    private long seekFrom;
+    private long seekLast;
+    private long seekSent;
+    private int seekLevel;
+    /** Where the scan is, in ms (-1: none). After letting go the bar keeps it, playing on from
+     * {@link #seekLetGo}, until the player's own position comes there. */
+    private long seekPos = -1L;
+    private long seekLetGo;
+    private Runnable seekHold;
+    private Runnable seekTick;
+    /** The pressed look of each skip button and the bar's scanning look, 0..1. */
+    private float pressBack;
+    private float pressFwd;
+    private float scanLook;
+    private long lookAt;
     /** The gesture turned out not to be ours: hand it to One UI. */
     private boolean passOn;
     private float lastY;
@@ -456,6 +495,7 @@ final class NotifCenter extends View {
     private float timeInkW;
     private float timeDigits;
     private float dateInkL;
+    private float dateInkW;
     private float dateDigits;
     private float fontsFor = -1f;
     /** The text face the paints were set from (the font chosen in the module's settings). */
@@ -1404,8 +1444,8 @@ final class NotifCenter extends View {
         // in for it, so One UI's grey panel never shows through.
         Backdrop.Snapshot sn = through || in >= 1f ? null : standIn();
         if (!through && !ours && sn == null) return;
-        float s = smooth(t / BLUR_MS);
-        float rest = 1f - clamp(t / DIM_MS);
+        float s = smooth((t - BLUR_AT) / BLUR_MS);
+        float rest = 1f - clamp((t - DARK_AT) / DARK_MS);
         float dim = 1f - rest * rest;
         if (!through) {
             if (sn != null) {
@@ -2067,6 +2107,7 @@ final class NotifCenter extends View {
         timeDigits = -bounds.top;
         dateP.getTextBounds(dateText, 0, dateText.length(), bounds);
         dateInkL = bounds.left;
+        dateInkW = bounds.width();
         dateP.getTextBounds("0123456789", 0, 10, bounds);
         dateDigits = -bounds.top;
     }
@@ -2134,9 +2175,11 @@ final class NotifCenter extends View {
             float a = t >= END ? fade
                     : fade * (tt <= HIDDEN ? 0f : 1f - (float) Math.exp(-(tt - HIDDEN) / tau));
             if (a <= 0.003f) continue;
-            float drop = t >= END ? 0f : spring(tt) * DROP * u;
+            float drop = t >= END ? 0f : spring(tt, SPRING_Z, SPRING_W) * DROP * u;
+            float zoom = t >= END ? 1f : 1f + (1f - ZOOM_FROM) * spring(tt, ZOOM_Z, ZOOM_W);
             int s2 = c.save();
             c.translate(0f, drop);
+            if (Math.abs(zoom - 1f) > 0.0005f) c.scale(zoom, zoom, (left + right) / 2f, y + r.h / 2f);
             switch (r.type) {
                 case R_SEG:
                     drawSeg(c, y, a);
@@ -2181,13 +2224,13 @@ final class NotifCenter extends View {
         return STARTS[STARTS.length - 1] + (o - STARTS.length + 1) * STAGGER;
     }
 
-    /** A damped spring from -1 to 0 (0.70, 15.4 rad/s): about 2% past the end, back by 0.6 s. */
-    private static float spring(float ms) {
+    /** A damped spring from rest at -1 to 0 (damping ratio z below 1, natural frequency w rad/s). */
+    private static float spring(float ms, float z, float w) {
         if (ms <= 0f) return -1f;
         double s = ms / 1000.0;
-        double wd = SPRING_W * Math.sqrt(1.0 - SPRING_Z * SPRING_Z);
-        double e = Math.exp(-SPRING_Z * SPRING_W * s);
-        return (float) (-e * (Math.cos(wd * s) + SPRING_Z * SPRING_W / wd * Math.sin(wd * s)));
+        double wd = w * Math.sqrt(1.0 - z * z);
+        double e = Math.exp(-z * w * s);
+        return (float) (-e * (Math.cos(wd * s) + z * w / wd * Math.sin(wd * s)));
     }
 
     private static float smooth(float x) {
@@ -2204,10 +2247,12 @@ final class NotifCenter extends View {
         return f != null ? f : 0f;
     }
 
-    /** The time flies from the status bar's clock into the header; the date slides out of it. */
+    /**
+     * The time flies from the status bar's clock into the header; the date fades in at its own
+     * place, on the time's middle, grown as much as the time.
+     */
     private void drawHeader(Canvas c, float t) {
-        float p = 1f - (float) Math.exp(-t / CLOCK_TAU);
-        if (t >= END) p = 1f;
+        float p = t >= END ? 1f : 1f + spring(t, CLOCK_Z, CLOCK_W);
         float eSize = TIME_PT * u;
         float eInk = left + TIME_INK_X * u;
         float eBase = sy(TIME_BASE);
@@ -2233,10 +2278,13 @@ final class NotifCenter extends View {
         timeP.setTextSize(eSize);
         if (t <= DATE_AT) return;
         float da = (t >= END ? 1f : 1f - (float) Math.exp(-(t - DATE_AT) / DATE_TAU)) * DATE_ALPHA;
-        float x = ink + timeInkW * k + DATE_GAP * u;
+        float x = eInk + timeInkW + DATE_GAP * u;
         float mid = base - timeDigits * k / 2f;
         dateP.setColor(white(da));
+        int s = c.save();
+        if (k < 0.999f) c.scale(k, k, x + dateInkW / 2f, mid);
         c.drawText(dateText, x - dateInkL, mid + dateDigits / 2f + 0.3f * u, dateP);
+        c.restoreToCount(s);
     }
 
     /** The status bar on the right: iOS's signal bars, Wi-Fi and battery. */
@@ -2308,17 +2356,16 @@ final class NotifCenter extends View {
         float tl = left + SEG_X * u;
         float tr = right - SEG_END * u;
         float h = SEG_H * u;
+        // 2.61: the track and the pill are superellipses (continuous ends), as the cards' corners
         fill.setShader(null);
         fill.setColor(white(TRACK_FILL * a));
-        rect.set(tl, top, tr, top + h);
-        c.drawRoundRect(rect, h / 2f, h / 2f, fill);
+        c.drawPath(squircle(tl, top, tr, top + h, h / 2f), fill);
         float pw = ((tr - tl) - 2f * PILL_X * u) / 2f - PILL_SHORT * u;
         float span = (tr - tl) - 2f * PILL_X * u - pw;
         float px = tl + PILL_X * u + tabPos * span;
         float ph = h - 2f * PILL_Y * u;
         fill.setColor(white(0.97f * a));
-        rect.set(px, top + PILL_Y * u, px + pw, top + PILL_Y * u + ph);
-        c.drawRoundRect(rect, ph / 2f, ph / 2f, fill);
+        c.drawPath(squircle(px, top + PILL_Y * u, px + pw, top + PILL_Y * u + ph, ph / 2f), fill);
         String[] labels = {Lang.t("Приоритет", "Priority"), Lang.t("Недавние", "Recent")};
         for (int i = 0; i < 2; i++) {
             float sel = 1f - Math.min(1f, Math.abs(tabPos - i));
@@ -2509,7 +2556,7 @@ final class NotifCenter extends View {
             float l = x0 + i * (bw + ACT_GAP * u);
             fill.setShader(null);
             fill.setColor(white(0.16f * a));
-            c.drawRoundRect(l, top, l + bw, top + bh, bh / 2f, bh / 2f, fill);
+            c.drawPath(squircle(l, top, l + bw, top + bh, bh / 2f), fill);
             String t = ell(String.valueOf(it.acts.get(i).title), small, bw - 16f * u);
             small.setColor(white(a));
             small.getTextBounds(t, 0, t.length(), bounds);
@@ -2536,7 +2583,7 @@ final class NotifCenter extends View {
         float pl = pr - pw;
         fill.setShader(null);
         fill.setColor(white(0.18f * a));
-        c.drawRoundRect(pl, cy - ph / 2f, pr, cy + ph / 2f, ph / 2f, ph / 2f, fill);
+        c.drawPath(squircle(pl, cy - ph / 2f, pr, cy + ph / 2f, ph / 2f), fill);
         small.setColor(white(a));
         c.drawText(less, pl + 14f * u - bounds.left, cy - bounds.exactCenterY(), small);
         String t = ell(name, title, pl - left - 16f * u);
@@ -2626,23 +2673,34 @@ final class NotifCenter extends View {
         artist.getTextBounds(ar, 0, ar.length(), bounds);
         c.drawText(ar, tx - bounds.left, y + ARTIST_BASE * u, artist);
         if (Media.playing()) wave(c, x + w - WAVE_RIGHT * u, y + WAVE_Y * u, a, now);
+        // 2.61: the pressed buttons and the scan ease in and out
+        float dtl = lookAt == 0L ? 0f : Math.min(50f, now - lookAt);
+        lookAt = now;
+        pressBack = approach(pressBack, skipDown == -1 ? 1f : 0f, dtl, skipDown == -1 ? 45f : 140f);
+        pressFwd = approach(pressFwd, skipDown == 1 ? 1f : 0f, dtl, skipDown == 1 ? 45f : 140f);
+        scanLook = approach(scanLook, seeking ? 1f : 0f, dtl, seeking ? 90f : 220f);
+        if (seeking || (pressBack > 0f && pressBack < 1f) || (pressFwd > 0f && pressFwd < 1f)
+                || (scanLook > 0f && scanLook < 1f)) {
+            postInvalidateOnAnimation();
+        }
         long dur = Media.duration();
-        long pos = Math.max(0L, Math.min(dur, Media.position()));
+        long pos = shownPos(dur);
         float bx0 = x + BAR_L * u;
         float bx1 = x + w - BAR_R * u;
         float by = y + BAR_Y * u;
-        float bh = BAR_H * u;
-        fill.setColor(white(0.25f * a));
+        // Scanning, the bar grows thicker and brighter.
+        float bh = BAR_H * u * (1f + 0.45f * scanLook);
+        fill.setColor(white((0.25f + 0.07f * scanLook) * a));
         c.drawRoundRect(bx0, by - bh / 2f, bx1, by + bh / 2f, bh / 2f, bh / 2f, fill);
         if (dur > 0) {
             float px = bx0 + (bx1 - bx0) * pos / (float) dur;
             int save = c.save();
             c.clipRect(bx0, by - bh, px, by + bh);
-            fill.setColor(white(0.85f * a));
+            fill.setColor(white((0.85f + 0.15f * scanLook) * a));
             c.drawRoundRect(bx0, by - bh / 2f, bx1, by + bh / 2f, bh / 2f, bh / 2f, fill);
             c.restoreToCount(save);
         }
-        clockP.setColor(white(0.62f * a));
+        clockP.setColor(white((0.62f + 0.3f * scanLook) * a));
         String l = dur > 0 ? clock(pos) : "--:--";
         String rr = dur > 0 ? "-" + clock(dur - pos) : "--:--";
         clockP.getTextBounds("0123456789", 0, 10, bounds);
@@ -2656,25 +2714,26 @@ final class NotifCenter extends View {
         int col = white(a);
         boolean liked = liked();
         heart(c, x + STAR_X * u, cy, 11.2f * u, col, liked);
-        Glyphs.drawInkFit(c, "backward", mid - SKIP_DX * u, cy, 34.5f * u, 20f * u, col);
+        skipButton(c, "backward", mid - SKIP_DX * u, cy, pressBack, -1, a, now);
         if (Media.playing()) {
             Glyphs.drawInkFit(c, "pause", mid, cy, 22.3f * u, 30.1f * u, col);
         } else {
             Glyphs.drawInkFit(c, "play", mid, cy, 26f * u, 30.1f * u, col);
         }
-        Glyphs.drawInkFit(c, "forward", mid + SKIP_DX * u, cy, 34.5f * u, 20f * u, col);
+        skipButton(c, "forward", mid + SKIP_DX * u, cy, pressFwd, 1, a, now);
         Glyphs.drawInkFit(c, "airplay.audio", x + w - AIRPLAY_R * u, cy, 21f * u, 20.6f * u,
                 col);
     }
 
-    /** The playing waveform: six pale bars that breathe. */
+    /** The playing waveform: six bars that breathe, in the art's colour (2.61). */
     private void wave(Canvas c, float cx, float cy, float a, long now) {
         float pitch = 3.2f * u;
         float bw = 2.0f * u;
         float x0 = cx - (pitch * 5f + bw) / 2f;
         fill.setShader(null);
-        fill.setColor(withAlpha(0xFFDAFFF4, a));
-        double s = now / 1000.0;
+        fill.setColor(withAlpha(waveColor(now), a));
+        // While scanning through the track the bars move twice as fast.
+        double s = now / 1000.0 * (seeking ? 2.0 : 1.0);
         for (int i = 0; i < WAVE.length; i++) {
             double k = 0.78 + 0.27 * Math.sin(s * (7.1 + i * 1.3) + i * 1.9);
             float h = Math.max(bw, (float) (WAVE[i] * k) * u);
@@ -2682,6 +2741,155 @@ final class NotifCenter extends View {
             rect.set(bx, cy - h / 2f, bx + bw, cy + h / 2f);
             c.drawRoundRect(rect, bw / 2f, bw / 2f, fill);
         }
+    }
+
+    // ---- 2.61: the waveform takes the art's colour
+
+    /** The concept's pale mint, for no art (or an art without any colour to speak of). */
+    private static final int WAVE_PLAIN = 0xFFDAFFF4;
+    /** A new track's colour comes in over 450 ms. */
+    private static final float TINT_MS = 450f;
+    private Bitmap tintArt;
+    private boolean tintSet;
+    private int tintFrom = WAVE_PLAIN;
+    private int tintTo = WAVE_PLAIN;
+    private long tintAt;
+
+    private int waveColor(long now) {
+        Bitmap art = Media.art();
+        if (art != null && art.isRecycled()) art = null;
+        if (art != tintArt || !tintSet) {
+            int to = art != null ? artTint(art) : WAVE_PLAIN;
+            if (!tintSet) {
+                // the first art this view sees: no fade from the default
+                tintFrom = to;
+            } else {
+                tintFrom = mix(tintFrom, tintTo, smooth((now - tintAt) / TINT_MS));
+            }
+            tintTo = to;
+            tintAt = now;
+            tintArt = art;
+            tintSet = true;
+        }
+        float k = smooth((now - tintAt) / TINT_MS);
+        if (k < 1f) postInvalidateOnAnimation();
+        return mix(tintFrom, tintTo, k);
+    }
+
+    private static int mix(int c0, int c1, float k) {
+        if (k <= 0f) return c0;
+        if (k >= 1f) return c1;
+        int r = Math.round(((c0 >> 16) & 255) + (((c1 >> 16) & 255) - ((c0 >> 16) & 255)) * k);
+        int g = Math.round(((c0 >> 8) & 255) + (((c1 >> 8) & 255) - ((c0 >> 8) & 255)) * k);
+        int b = Math.round((c0 & 255) + ((c1 & 255) - (c0 & 255)) * k);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * The art's own colour, as iOS tints the playing waveform: the hue that is both vivid and
+     * common (24x24 samples weighted by saturation squared times brightness, in 10 degree bins
+     * with their neighbours), its average colour, then lifted to read on the dark glass
+     * (brightness at least 0.92, saturation at most 0.8, and a relative luminance of 0.28 at
+     * least). An art in black, white and greys gives a light grey of its own tone.
+     */
+    static int artTint(Bitmap art) {
+        try {
+            Bitmap src = art;
+            if (src.getConfig() == Bitmap.Config.HARDWARE) {
+                src = src.copy(Bitmap.Config.ARGB_8888, false);
+                if (src == null) return WAVE_PLAIN;
+            }
+            final int n = 24;
+            Bitmap s = Bitmap.createScaledBitmap(src, n, n, true);
+            int[] px = new int[n * n];
+            s.getPixels(px, 0, n, 0, 0, n, n);
+            if (s != src) s.recycle();
+            if (src != art) src.recycle();
+            float[] hsv = new float[3];
+            float[] w = new float[36];
+            float[] rs = new float[36];
+            float[] gs = new float[36];
+            float[] bs = new float[36];
+            float all = 0f;
+            float lr = 0f;
+            float lg = 0f;
+            float lb = 0f;
+            for (int c : px) {
+                if ((c >>> 24) < 128) continue;
+                int r = (c >> 16) & 255;
+                int g = (c >> 8) & 255;
+                int b = c & 255;
+                android.graphics.Color.RGBToHSV(r, g, b, hsv);
+                all += 1f;
+                float lw = 0.2f + hsv[2];
+                lr += r * lw;
+                lg += g * lw;
+                lb += b * lw;
+                if (hsv[2] < 0.16f || hsv[1] < 0.14f) continue;
+                float k = hsv[1] * hsv[1] * hsv[2];
+                int bin = Math.min(35, (int) (hsv[0] / 10f));
+                w[bin] += k;
+                rs[bin] += r * k;
+                gs[bin] += g * k;
+                bs[bin] += b * k;
+            }
+            if (all < 1f) return WAVE_PLAIN;
+            int best = -1;
+            float bestW = 0f;
+            for (int i = 0; i < 36; i++) {
+                float sw = w[i] + 0.5f * (w[(i + 35) % 36] + w[(i + 1) % 36]);
+                if (sw > bestW) {
+                    bestW = sw;
+                    best = i;
+                }
+            }
+            float[] out = new float[3];
+            if (best < 0 || bestW < 0.02f * all) {
+                // no colour to speak of: a light grey with the art's own tint, barely
+                float lw = 0f;
+                for (int c : px) lw += 0.2f + (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255)) / 765f;
+                android.graphics.Color.RGBToHSV(Math.round(lr / lw), Math.round(lg / lw),
+                        Math.round(lb / lw), out);
+                out[1] = Math.min(out[1], 0.12f);
+                out[2] = 0.93f;
+                return android.graphics.Color.HSVToColor(out);
+            }
+            float tw = 0f;
+            float tr = 0f;
+            float tg = 0f;
+            float tb = 0f;
+            for (int d = -1; d <= 1; d++) {
+                int i = (best + d + 36) % 36;
+                float f = d == 0 ? 1f : 0.5f;
+                tw += w[i] * f;
+                tr += rs[i] * f;
+                tg += gs[i] * f;
+                tb += bs[i] * f;
+            }
+            android.graphics.Color.RGBToHSV(Math.round(tr / tw), Math.round(tg / tw),
+                    Math.round(tb / tw), out);
+            out[1] = Math.min(out[1], 0.8f);
+            out[2] = Math.max(out[2], 0.92f);
+            // Blues and purples are dark even at full brightness: give up some saturation
+            // until the colour is light enough to read on the dark glass.
+            for (int i = 0; i < 14 && luma(android.graphics.Color.HSVToColor(out)) < 0.28f; i++) {
+                out[1] *= 0.88f;
+            }
+            return android.graphics.Color.HSVToColor(out);
+        } catch (Throwable t) {
+            return WAVE_PLAIN;
+        }
+    }
+
+    /** Relative luminance (sRGB) of an opaque colour, 0..1. */
+    private static float luma(int c) {
+        return (0.2126f * lin((c >> 16) & 255) + 0.7152f * lin((c >> 8) & 255)
+                + 0.0722f * lin(c & 255));
+    }
+
+    private static float lin(int v) {
+        float x = v / 255f;
+        return x <= 0.04045f ? x / 12.92f : (float) Math.pow((x + 0.055f) / 1.055f, 2.4f);
     }
 
     /** A heart, filled when liked, an outline when not (when SF Symbols are missing). */
@@ -2887,11 +3095,17 @@ final class NotifCenter extends View {
                 if (downRow != null && downRow.type == R_CARD) {
                     postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout());
                 }
+                pressSkip(x, y);
                 if (maxScroll > 0f) requestDisallow(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 float dx = x - downX;
                 float dy = y - downY;
+                // Scanning: the finger may wander, the button holds until it lets go.
+                if (seeking) return true;
+                if (skipDown != 0 && (Math.abs(dx) > slop || Math.abs(dy) > slop)) {
+                    releaseSkip();
+                }
                 if (mode == M_NONE && downRow != null && downRow.type == R_SEG
                         && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)
                         && downX >= left + SEG_X * u && downX <= right - SEG_END * u) {
@@ -2945,6 +3159,11 @@ final class NotifCenter extends View {
                 return true;
             }
             case MotionEvent.ACTION_UP: {
+                if (seeking) {
+                    stopSeek();
+                    endTouch();
+                    return true;
+                }
                 velocity.computeCurrentVelocity(1000);
                 float vx = velocity.getXVelocity();
                 float vy = velocity.getYVelocity();
@@ -2982,6 +3201,8 @@ final class NotifCenter extends View {
 
     private void endTouch() {
         if (longPress != null) removeCallbacks(longPress);
+        stopSeek();
+        releaseSkip();
         mode = M_NONE;
         if (velocity != null) {
             velocity.recycle();
@@ -3239,6 +3460,162 @@ final class NotifCenter extends View {
         if (pi != null) {
             send(pi);
         }
+    }
+
+    /** The skip button at (x from the column's left, y in the player): -1, 1, or 0. */
+    private int skipAt(float x, float y) {
+        if (y < 100f * u) return 0;
+        float mid = cw / 2f;
+        if (Math.abs(x - (mid - SKIP_DX * u)) < 30f * u) return -1;
+        if (Math.abs(x - (mid + SKIP_DX * u)) < 30f * u) return 1;
+        return 0;
+    }
+
+    /** A finger down on back or forward: pressed, and scanning if it stays. */
+    private void pressSkip(float x, float y) {
+        skipDown = 0;
+        if (downRow == null || downRow.type != R_MEDIA || !Media.has()) return;
+        float[] m = moving.get(downRow.key);
+        skipDown = skipAt(x - left, y + scrollY - (m != null ? m[0] : downRow.y));
+        if (skipDown == 0) return;
+        if (seekHold == null) {
+            seekHold = new Runnable() {
+                @Override
+                public void run() {
+                    startSeek();
+                }
+            };
+        }
+        removeCallbacks(seekHold);
+        postDelayed(seekHold, SEEK_HOLD_MS);
+        invalidate();
+    }
+
+    private void releaseSkip() {
+        if (seekHold != null) removeCallbacks(seekHold);
+        if (skipDown != 0) {
+            skipDown = 0;
+            invalidate();
+        }
+    }
+
+    private void startSeek() {
+        if (skipDown == 0 || !shown || mode != M_NONE || seeking) return;
+        long dur = Media.duration();
+        PlaybackState ps = Media.playbackState();
+        long acts = ps != null ? ps.getActions() : 0L;
+        // An app that cannot seek keeps the plain skip on letting go.
+        if (dur <= 0L || (acts != 0L && (acts & PlaybackState.ACTION_SEEK_TO) == 0L)) return;
+        long now = SystemClock.uptimeMillis();
+        seeking = true;
+        longFired = true;
+        seekFrom = now;
+        seekLast = now;
+        seekSent = 0L;
+        seekLevel = 0;
+        seekPos = Math.max(0L, Math.min(dur, Media.position()));
+        requestDisallow(true);
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        if (seekTick == null) {
+            seekTick = new Runnable() {
+                @Override
+                public void run() {
+                    stepSeek();
+                }
+            };
+        }
+        removeCallbacks(seekTick);
+        post(seekTick);
+        invalidate();
+    }
+
+    /**
+     * One step of the scan: 4 times real time, 8 after 1.5 s, 16 after 4 s (a tick at each
+     * change); the player is sent there five times a second, so it plays on as it goes.
+     */
+    private void stepSeek() {
+        if (!seeking) return;
+        if (!shown || !Media.has()) {
+            stopSeek();
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        float dt = Math.min(0.05f, (now - seekLast) / 1000f);
+        seekLast = now;
+        float held = (now - seekFrom) / 1000f;
+        int level = held < 1.5f ? 0 : held < 4f ? 1 : 2;
+        if (level != seekLevel) {
+            seekLevel = level;
+            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        }
+        float speed = level == 0 ? 4f : level == 1 ? 8f : 16f;
+        long dur = Media.duration();
+        seekPos += Math.round(skipDown * speed * dt * 1000f);
+        // Back stops at the start; forward a second before the end (not into the next track).
+        if (seekPos < 0L) seekPos = 0L;
+        if (dur > 0L && seekPos > dur - 1000L) seekPos = Math.max(0L, dur - 1000L);
+        if (now - seekSent >= 200L) {
+            seekSent = now;
+            Media.seekTo(seekPos);
+        }
+        invalidate();
+        postDelayed(seekTick, 16L);
+    }
+
+    private void stopSeek() {
+        if (!seeking) return;
+        seeking = false;
+        if (seekTick != null) removeCallbacks(seekTick);
+        Media.seekTo(seekPos);
+        seekLetGo = SystemClock.uptimeMillis();
+        invalidate();
+    }
+
+    /** The position the bar shows: the scan's while scanning and until the player gets there. */
+    private long shownPos(long dur) {
+        long p = Media.position();
+        if (seeking) {
+            p = seekPos;
+        } else if (seekPos >= 0L) {
+            long now = SystemClock.uptimeMillis();
+            long ours = seekPos + (Media.playing() ? now - seekLetGo : 0L);
+            if (now - seekLetGo > 2000L || Math.abs(p - ours) < 1200L) {
+                seekPos = -1L;
+            } else {
+                p = ours;
+            }
+        }
+        return Math.max(0L, dur > 0L ? Math.min(dur, p) : p);
+    }
+
+    private static float approach(float v, float to, float dtMs, float tauMs) {
+        if (dtMs <= 0f) return v;
+        float k = 1f - (float) Math.exp(-dtMs / tauMs);
+        float n = v + (to - v) * k;
+        return Math.abs(n - to) < 0.002f ? to : n;
+    }
+
+    /**
+     * A skip button: pressed, a glass disc grows behind it and the arrows sink a little; while
+     * it scans, the arrows breathe.
+     */
+    private void skipButton(Canvas c, String name, float cx, float cy, float press, int dir,
+                            float a, long now) {
+        if (press > 0.004f) {
+            fill.setShader(null);
+            fill.setColor(white(0.15f * press * a));
+            c.drawCircle(cx, cy, (18f + 6f * press) * u, fill);
+        }
+        float ga = a;
+        if (seeking && skipDown == dir) {
+            float b = 0.5f + 0.5f * (float) Math.cos((now - seekFrom) / 1000.0 * Math.PI * 2.0 * 1.6);
+            ga = a * (0.68f + 0.32f * b);
+        }
+        int s = c.save();
+        float k = 1f - 0.12f * press;
+        if (k < 0.999f) c.scale(k, k, cx, cy);
+        Glyphs.drawInkFit(c, name, cx, cy, 34.5f * u, 20f * u, white(ga));
+        c.restoreToCount(s);
     }
 
     private static boolean freeText(Notification.Action ac) {
