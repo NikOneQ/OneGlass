@@ -20,6 +20,9 @@ import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.RenderEffect;
+import android.graphics.RenderNode;
+import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.AdaptiveIconDrawable;
@@ -33,6 +36,7 @@ import android.os.Bundle;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.service.notification.NotificationListenerService;
@@ -519,6 +523,8 @@ final class NotifCenter extends View {
     /** The scale each card of a stack is drawn at, for opening it. */
     private final Map<String, Float> stackedScale = new HashMap<>();
     private boolean inStack;
+    /** Drawing the cards behind a stack's front one, only their glass and icon (seen through it). */
+    private boolean iconsOnly;
     /** The count on the top card of a closed stack (0: none); and the badges fading after a tap. */
     private int badgeN;
     private final Map<String, long[]> badgeFade = new HashMap<>();
@@ -2221,6 +2227,7 @@ final class NotifCenter extends View {
     }
 
     private void paint(Canvas c, float t, long now) {
+        lensUsed = 0;
         drawBackdrop(c, t, now);
         drawStatus(c, clamp(t / 50f));
         headerText(now);
@@ -2616,6 +2623,10 @@ final class NotifCenter extends View {
         if (bn > 1) {
             drawBadge(c, x + ICON_X * u + is - 1f * u, iy + 1f * u, bn, ba, bs);
         }
+        if (iconsOnly) {
+            c.restoreToCount(clipSave);
+            return;
+        }
         float tx = x + TEXT_X * u;
         float base = y + TITLE_BASE * u;
         title.setColor(white(a));
@@ -2713,6 +2724,94 @@ final class NotifCenter extends View {
     }
 
     /** A stack: the cards behind, smaller and lower, show only below the ones in front. */
+    /** One lens of glass per stack: the cards behind, blurred and bent along the front card's edges. */
+    private static final String LENS_SHADER = ""
+            + "uniform shader content;\n"
+            + "uniform float4 box;\n"
+            + "uniform float rad;\n"
+            + "uniform float lensH;\n"
+            + "uniform float lensA;\n"
+            + "half4 main(float2 p) {\n"
+            + "    float2 c = (box.xy + box.zw) * 0.5;\n"
+            + "    float2 hs = (box.zw - box.xy) * 0.5;\n"
+            + "    float2 d = p - c;\n"
+            + "    float2 q = abs(d) - (hs - float2(rad));\n"
+            + "    float2 s = float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);\n"
+            + "    float2 qo = max(q, float2(0.0));\n"
+            + "    float e = rad - length(qo) - min(max(q.x, q.y), 0.0);\n"
+            + "    float2 g;\n"
+            + "    if (q.x > 0.0 || q.y > 0.0) g = normalize(qo) * s;\n"
+            + "    else g = q.x > q.y ? float2(s.x, 0.0) : float2(0.0, s.y);\n"
+            + "    float t = 1.0 - clamp(e / lensH, 0.0, 1.0);\n"
+            + "    float k = lensA * (1.0 - sqrt(max(1.0 - t * t, 0.0)));\n"
+            + "    return content.eval(p + g * k);\n"
+            + "}\n";
+    private final ArrayList<RenderNode> lensNodes = new ArrayList<>();
+    private int lensUsed;
+    private RuntimeShader lensShader;
+    private long lensKey;
+    private RenderEffect lensEffect;
+
+    /**
+     * The glass of a stack's front card shows the cards behind it (their glass and icons) as
+     * iOS's does, blurred and bent at the edges: with the system's blur there is no wallpaper
+     * behind to refract, so the glass works on the notifications' own elements.
+     */
+    private void seeThrough(Canvas c, Row r, float x0, float top, float bottom0, float a, int behind) {
+        if (Build.VERSION.SDK_INT < 33 || !c.isHardwareAccelerated() || a <= 0.01f) return;
+        try {
+            float m = 24f * u;
+            float fh = bottom0 - top;
+            int nw = Math.round(cw + 2f * m);
+            int nh = Math.round(fh + STACK_DY[behind - 1] * u + 2f * m);
+            if (lensShader == null) lensShader = new RuntimeShader(LENS_SHADER);
+            long key = ((long) nw << 40) ^ ((long) nh << 20) ^ Math.round(u * 100f) ^ ((long) Math.round(fh * 4f) << 8);
+            if (lensEffect == null || key != lensKey) {
+                lensKey = key;
+                lensShader.setFloatUniform("box", m, m, m + cw, m + fh);
+                lensShader.setFloatUniform("rad", CARD_R * u);
+                lensShader.setFloatUniform("lensH", 12f * u);
+                lensShader.setFloatUniform("lensA", 9f * u);
+                lensEffect = RenderEffect.createChainEffect(
+                        RenderEffect.createRuntimeShaderEffect(lensShader, "content"),
+                        RenderEffect.createBlurEffect(4f * u, 4f * u, Shader.TileMode.DECAL));
+            }
+            while (lensNodes.size() <= lensUsed) lensNodes.add(new RenderNode("ncLens"));
+            RenderNode node = lensNodes.get(lensUsed++);
+            node.setPosition(0, 0, nw, nh);
+            node.setRenderEffect(lensEffect);
+            node.setAlpha(clamp(a));
+            android.graphics.RecordingCanvas rc = node.beginRecording(nw, nh);
+            try {
+                // The front card's rectangle sits at (m, m); the cards behind where they are.
+                rc.translate(m - x0, m - top);
+                float cx = left + cw / 2f;
+                iconsOnly = true;
+                for (int k = behind; k >= 1; k--) {
+                    Item it = r.stackItems.get(k);
+                    float s = STACK_SCALE[k - 1];
+                    float bk = bottom0 + STACK_DY[k - 1] * u;
+                    int save = rc.save();
+                    rc.scale(s, s, cx, bk);
+                    drawCard(rc, it, left, bk - it.h, cw, 1f);
+                    rc.restoreToCount(save);
+                }
+            } finally {
+                iconsOnly = false;
+                node.endRecording();
+            }
+            int save = c.save();
+            clip.reset();
+            addSquircle(clip, x0, top, x0 + cw, bottom0, CARD_R * u);
+            c.clipPath(clip);
+            c.translate(x0 - m, top - m);
+            c.drawRenderNode(node);
+            c.restoreToCount(save);
+        } catch (Throwable th) {
+            XLog.e("stack glass", th);
+        }
+    }
+
     private void drawStack(Canvas c, Row r, float top, float a) {
         inStack = true;
         try {
@@ -2750,6 +2849,7 @@ final class NotifCenter extends View {
             drawCard(c, it, left, bk - it.h, cw, a);
             c.restoreToCount(save);
         }
+        if (behind >= 1) seeThrough(c, r, x0, top, bottom0, a, behind);
         badgeN = r.stackItems.size();
         try {
             drawCard(c, first, x0, top, cw, a);
