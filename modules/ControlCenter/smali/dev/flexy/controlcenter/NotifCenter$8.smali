@@ -21,7 +21,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 915
+    .line 919
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -32,10 +32,10 @@
 .method public run()V
     .registers 1
 
-    .line 918
+    .line 922
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->retone()V
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1300()V
 
-    .line 919
+    .line 923
     return-void
 .end method
