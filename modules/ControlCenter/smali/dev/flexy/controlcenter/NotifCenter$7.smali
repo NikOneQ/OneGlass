@@ -1,14 +1,11 @@
 .class Ldev/flexy/controlcenter/NotifCenter$7;
-.super Ljava/lang/Object;
+.super Landroid/database/ContentObserver;
 .source "NotifCenter.java"
-
-# interfaces
-.implements Ljava/util/Comparator;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->reload()V
+    value = Ldev/flexy/controlcenter/NotifCenter;->observe(Landroid/content/Context;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -16,78 +13,37 @@
     name = null
 .end annotation
 
-.annotation system Ldalvik/annotation/Signature;
-    value = {
-        "Ljava/lang/Object;",
-        "Ljava/util/Comparator<",
-        "Ldev/flexy/controlcenter/NotifCenter$Item;",
-        ">;"
-    }
-.end annotation
-
 
 # instance fields
-.field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
+.field final synthetic val$c:Landroid/content/Context;
 
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;)V
-    .registers 2
-    .annotation system Ldalvik/annotation/MethodParameters;
-        accessFlags = {
-            0x8010
-        }
-        names = {
-            null
-        }
-    .end annotation
+.method constructor <init>(Landroid/os/Handler;Landroid/content/Context;)V
+    .registers 3
 
-    .line 951
-    iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$7;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    .line 636
+    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$7;->val$c:Landroid/content/Context;
 
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    invoke-direct {p0, p1}, Landroid/database/ContentObserver;-><init>(Landroid/os/Handler;)V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
-    .registers 5
+.method public onChange(Z)V
+    .registers 2
 
-    .line 954
-    iget-wide v0, p2, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
+    .line 639
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$7;->val$c:Landroid/content/Context;
 
-    iget-wide p1, p1, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
+    # invokes: Ldev/flexy/controlcenter/NotifCenter;->readSetting(Landroid/content/Context;)V
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$1200(Landroid/content/Context;)V
 
-    invoke-static {v0, v1, p1, p2}, Ljava/lang/Long;->compare(JJ)I
+    .line 640
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->update()V
 
-    move-result p1
-
-    return p1
-.end method
-
-.method public bridge synthetic compare(Ljava/lang/Object;Ljava/lang/Object;)I
-    .registers 3
-    .annotation system Ldalvik/annotation/MethodParameters;
-        accessFlags = {
-            0x1000,
-            0x1000
-        }
-        names = {
-            null,
-            null
-        }
-    .end annotation
-
-    .line 951
-    check-cast p1, Ldev/flexy/controlcenter/NotifCenter$Item;
-
-    check-cast p2, Ldev/flexy/controlcenter/NotifCenter$Item;
-
-    invoke-virtual {p0, p1, p2}, Ldev/flexy/controlcenter/NotifCenter$7;->compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
-
-    move-result p1
-
-    return p1
+    .line 641
+    return-void
 .end method

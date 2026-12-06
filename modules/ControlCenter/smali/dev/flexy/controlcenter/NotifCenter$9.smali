@@ -3,12 +3,12 @@
 .source "NotifCenter.java"
 
 # interfaces
-.implements Landroid/animation/ValueAnimator$AnimatorUpdateListener;
+.implements Ljava/util/Comparator;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->setTab(I)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->reload()V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -16,43 +16,34 @@
     name = null
 .end annotation
 
+.annotation system Ldalvik/annotation/Signature;
+    value = {
+        "Ljava/lang/Object;",
+        "Ljava/util/Comparator<",
+        "Ldev/flexy/controlcenter/NotifCenter$Item;",
+        ">;"
+    }
+.end annotation
+
 
 # instance fields
 .field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-.field final synthetic val$from:F
-
-.field final synthetic val$to:F
-
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;FF)V
-    .registers 4
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;)V
+    .registers 2
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
-            0x8010,
-            0x1010,
-            0x1010
+            0x8010
         }
         names = {
-            null,
-            null,
             null
         }
     .end annotation
 
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()V"
-        }
-    .end annotation
-
-    .line 1996
+    .line 1062
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$9;->this$0:Ldev/flexy/controlcenter/NotifCenter;
-
-    iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$9;->val$from:F
-
-    iput p3, p0, Ldev/flexy/controlcenter/NotifCenter$9;->val$to:F
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -61,42 +52,42 @@
 
 
 # virtual methods
-.method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
-    .registers 6
+.method public compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
+    .registers 5
 
-    .line 1999
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$9;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    .line 1065
+    iget-wide v0, p2, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
 
-    iget v1, p0, Ldev/flexy/controlcenter/NotifCenter$9;->val$from:F
+    iget-wide p1, p1, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
 
-    iget v2, p0, Ldev/flexy/controlcenter/NotifCenter$9;->val$to:F
-
-    iget v3, p0, Ldev/flexy/controlcenter/NotifCenter$9;->val$from:F
-
-    sub-float/2addr v2, v3
-
-    invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
-
-    move-result-object p1
-
-    check-cast p1, Ljava/lang/Float;
-
-    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F
+    invoke-static {v0, v1, p1, p2}, Ljava/lang/Long;->compare(JJ)I
 
     move-result p1
 
-    mul-float/2addr v2, p1
+    return p1
+.end method
 
-    add-float/2addr v1, v2
+.method public bridge synthetic compare(Ljava/lang/Object;Ljava/lang/Object;)I
+    .registers 3
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x1000,
+            0x1000
+        }
+        names = {
+            null,
+            null
+        }
+    .end annotation
 
-    # setter for: Ldev/flexy/controlcenter/NotifCenter;->tabPos:F
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$2102(Ldev/flexy/controlcenter/NotifCenter;F)F
+    .line 1062
+    check-cast p1, Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    .line 2000
-    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$9;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    check-cast p2, Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    invoke-virtual {p1}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
+    invoke-virtual {p0, p1, p2}, Ldev/flexy/controlcenter/NotifCenter$9;->compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
 
-    .line 2001
-    return-void
+    move-result p1
+
+    return p1
 .end method

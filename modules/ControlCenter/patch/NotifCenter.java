@@ -199,7 +199,12 @@ final class NotifCenter extends View {
     private static final int MEDIA_FILL = 0x36D2D2D2;
     private static final float EDGE_DARK = 0.85f;
     private static final float EDGE_LIT = 0.75f;
-    private static final float EDGE_IN = 1.0f;
+    private static final float EDGE_IN = 0.6f;
+    private static final float GLOW_BASE = 0.025f;
+    private static final float GLOW_TOP = 0.11f;
+    private static final float GLOW_BOT = 0.26f;
+    private static final float GLOW_TOP_TAU = 2.2f;
+    private static final float GLOW_BOT_TAU = 3.4f;
     private static final float TRACK_FILL = 0.27f;
     private static final float X_FILL = 0.5f;
 
@@ -349,6 +354,8 @@ final class NotifCenter extends View {
     private final float flingMin;
     private float downX;
     private float downY;
+    /** The gesture turned out not to be ours: hand it to One UI. */
+    private boolean passOn;
     private float lastY;
     private int mode;
     private Row downRow;
@@ -462,6 +469,110 @@ final class NotifCenter extends View {
         } catch (Throwable t) {
             XLog.e("notification center: no " + LISTENER, t);
         }
+        // The shade's window view hands gestures to its own panel and list handlers before
+        // any child sees them, so ours never got a swipe or a tap. Take the gestures that
+        // start on the notification center at the window, before One UI.
+        try {
+            Class<?> w = Class.forName(SHADE_WINDOW, false, cl);
+            int n = XposedBridge.hookAllMethods(w, "dispatchTouchEvent", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam p) {
+                    try {
+                        if (p.args.length > 0 && p.args[0] instanceof MotionEvent
+                                && route(p, (View) p.thisObject, (MotionEvent) p.args[0])) {
+                            p.setResult(Boolean.TRUE);
+                        }
+                    } catch (Throwable t) {
+                        owning = false;
+                        say("notification center: touch", t);
+                    }
+                }
+            }).size();
+            XLog.i("notification center: " + n + " touch hooks");
+        } catch (Throwable t) {
+            XLog.e("notification center: no " + SHADE_WINDOW, t);
+        }
+        // One UI's list is only clipped away, not removed: keep it from taking taps that
+        // would open notifications nobody can see.
+        try {
+            Class<?> s = Class.forName(STACK_VIEW, false, cl);
+            XC_MethodHook mute = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam p) {
+                    NotifCenter v = self.get();
+                    if (v != null && v.shown && p.thisObject == stack.get()) {
+                        p.setResult(Boolean.FALSE);
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(s, "dispatchTouchEvent", mute);
+            XposedBridge.hookAllMethods(s, "onInterceptTouchEvent", mute);
+            XposedBridge.hookAllMethods(s, "onTouchEvent", mute);
+        } catch (Throwable t) {
+            XLog.e("notification center: no " + STACK_VIEW, t);
+        }
+    }
+
+    private static final String SHADE_WINDOW =
+            "com.android.systemui.shade.NotificationShadeWindowView";
+    private static final String STACK_VIEW =
+            "com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout";
+    private static boolean owning;
+    private static final int[] AT_WIN = new int[2];
+    private static final int[] AT_ME = new int[2];
+
+    /** True when the event is ours and One UI must not see it. */
+    private static boolean route(XC_MethodHook.MethodHookParam p, View win, MotionEvent ev)
+            throws Throwable {
+        NotifCenter v = self.get();
+        int act = ev.getActionMasked();
+        if (act == MotionEvent.ACTION_DOWN) {
+            owning = false;
+            if (v == null || !v.shown || !v.isAttachedToWindow() || v.getRootView() != win) {
+                return false;
+            }
+            v.getLocationOnScreen(AT_ME);
+            float x = ev.getRawX() - AT_ME[0];
+            float y = ev.getRawY() - AT_ME[1];
+            if (!v.owns(x, y, ev.getRawY())) return false;
+            owning = true;
+            v.passOn = false;
+        }
+        if (!owning || v == null || !v.shown) {
+            owning = false;
+            return false;
+        }
+        win.getLocationOnScreen(AT_WIN);
+        v.getLocationOnScreen(AT_ME);
+        MotionEvent e = MotionEvent.obtain(ev);
+        e.offsetLocation(AT_WIN[0] - AT_ME[0], AT_WIN[1] - AT_ME[1]);
+        try {
+            v.onTouchEvent(e);
+        } finally {
+            e.recycle();
+        }
+        if (v.passOn) {
+            // Not a gesture for the cards (drag down/up with nothing to scroll, a sideways
+            // swipe on empty space): One UI gets it from here, as if it had started now.
+            v.passOn = false;
+            owning = false;
+            MotionEvent d = MotionEvent.obtain(ev);
+            d.setAction(MotionEvent.ACTION_DOWN);
+            try {
+                XposedBridge.invokeOriginalMethod(p.method, win, new Object[]{d});
+            } finally {
+                d.recycle();
+            }
+            return false;
+        }
+        if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) owning = false;
+        return true;
+    }
+
+    /** A gesture starting here is the notification center's (not the status bar's). */
+    private boolean owns(float x, float y, float rawY) {
+        if (x < 0 || x > getWidth() || y < 0 || y > getHeight()) return false;
+        return rawY > statusBar;
     }
 
     private static void changed() {
@@ -1035,6 +1146,8 @@ final class NotifCenter extends View {
                     fg.draw(c);
                 }
             } else {
+                // A round or odd-shaped legacy icon: on a white tile, as iOS does.
+                c.drawColor(0xFFFFFFFF);
                 d.setBounds(0, 0, s, s);
                 d.draw(c);
             }
@@ -1537,8 +1650,65 @@ final class NotifCenter extends View {
     private void glass(Canvas c, RectF r, float radius, float a, int color) {
         fill.setShader(null);
         fill.setColor(withAlpha(color, (color >>> 24) / 255f * a));
-        c.drawRoundRect(r, radius, radius, fill);
+        Path shape = squircle(r.left, r.top, r.right, r.bottom, radius);
+        c.drawPath(shape, fill);
+        if (r.width() > r.height() * 1.2f) glow(c, shape, r, a);
         edges(c, r, radius, a);
+    }
+
+    /**
+     * The frost lit from its edges: inside the concept's cards the glass is lighter just under
+     * the top line and more so above the bottom one, fading in about 2-3 pt (measured across
+     * its cards against the same background).
+     */
+    private void glow(Canvas c, Path shape, RectF r, float a) {
+        float h = r.height();
+        if (h <= 0f) return;
+        long key = Math.round(h * 4f) | ((long) Math.round(u * 64f) << 32);
+        LinearGradient g = glows.get(key);
+        if (g == null) {
+            int n = 6;
+            float tt = GLOW_TOP_TAU * u / h;
+            float tb = GLOW_BOT_TAU * u / h;
+            float[] at = new float[2 * n + 2];
+            int[] col = new int[2 * n + 2];
+            for (int i = 0; i <= n; i++) {
+                float f = Math.min(0.49f, tt * i * 0.75f);
+                at[i] = f;
+                col[i] = white(GLOW_BASE + GLOW_TOP * (float) Math.exp(-f / tt));
+            }
+            for (int i = 0; i <= n; i++) {
+                float f = Math.min(0.49f, tb * (n - i) * 0.75f);
+                at[n + 1 + i] = Math.max(at[n] + 1e-4f * (i + 1), 1f - f);
+                col[n + 1 + i] = white(GLOW_BASE + GLOW_BOT * (float) Math.exp(-f / tb));
+            }
+            g = new LinearGradient(0f, 0f, 0f, h, col, at, Shader.TileMode.CLAMP);
+            glows.put(key, g);
+        }
+        matrix.setTranslate(0f, r.top);
+        g.setLocalMatrix(matrix);
+        fill.setShader(g);
+        fill.setColor(0xFFFFFFFF);
+        fill.setAlpha(Math.round(255 * clamp(a)));
+        c.drawPath(shape, fill);
+        fill.setShader(null);
+    }
+
+    private final HashMap<Long, LinearGradient> glows = new HashMap<>();
+
+    private final Path sq = new Path();
+    private final Path sqPart = new Path();
+    private final RectF sqRect = new RectF();
+
+    /** iOS's continuous corner (the curvature eases into the straight side): not an arc. */
+    private Path squircle(float l, float t, float r, float b, float radius) {
+        sqRect.set(l, t, r, b);
+        return ContinuousCorners.path(sq, sqRect, radius);
+    }
+
+    private void addSquircle(Path to, float l, float t, float r, float b, float radius) {
+        sqRect.set(l, t, r, b);
+        to.addPath(ContinuousCorners.path(sqPart, sqRect, radius));
     }
 
     private void edges(Canvas c, RectF r, float radius, float a) {
@@ -1546,8 +1716,8 @@ final class NotifCenter extends View {
         float h = px / 2f;
         dark.setStrokeWidth(px);
         dark.setColor(argb(EDGE_DARK * a, 0, 0, 0));
-        c.drawRoundRect(r.left + h, r.top + h, r.right - h, r.bottom - h,
-                Math.max(0f, radius - h), Math.max(0f, radius - h), dark);
+        c.drawPath(squircle(r.left + h, r.top + h, r.right - h, r.bottom - h,
+                Math.max(0f, radius - h)), dark);
         float in = EDGE_IN * u;
         float rr = Math.max(0f, radius - in);
         float y0 = r.top + in;
@@ -1559,7 +1729,7 @@ final class NotifCenter extends View {
         lit.setShader(g);
         lit.setStrokeWidth(Math.max(1f, 0.42f * u));
         lit.setAlpha(Math.round(255 * clamp(a)));
-        c.drawRoundRect(r.left + in, y0, r.right - in, y1, rr, rr, lit);
+        c.drawPath(squircle(r.left + in, y0, r.right - in, y1, rr), lit);
         lit.setShader(null);
     }
 
@@ -1636,15 +1806,13 @@ final class NotifCenter extends View {
             stackedAt.put(it.key, bk - it.h);
             int save = c.save();
             clip.reset();
-            clip.addRoundRect(x0, top, x0 + cw, bottom0, CARD_R * u, CARD_R * u,
-                    Path.Direction.CW);
+            addSquircle(clip, x0, top, x0 + cw, bottom0, CARD_R * u);
             for (int j = 1; j < k; j++) {
                 Item f = r.stackItems.get(j);
                 float sj = STACK_SCALE[j - 1];
                 float bj = bottom0 + STACK_DY[j - 1] * u;
                 float wj = cw * sj;
-                clip.addRoundRect(cx - wj / 2f, bj - f.h * sj, cx + wj / 2f, bj,
-                        CARD_R * u * sj, CARD_R * u * sj, Path.Direction.CW);
+                addSquircle(clip, cx - wj / 2f, bj - f.h * sj, cx + wj / 2f, bj, CARD_R * u * sj);
             }
             c.clipOutPath(clip);
             c.scale(s, s, cx, bk);
@@ -1674,12 +1842,12 @@ final class NotifCenter extends View {
             artShader.setLocalMatrix(matrix);
             fill.setShader(artShader);
             fill.setColor(argb(a, 255, 255, 255));
-            c.drawRoundRect(rect, ART_R * u, ART_R * u, fill);
+            c.drawPath(squircle(rect.left, rect.top, rect.right, rect.bottom, ART_R * u), fill);
             fill.setShader(null);
         } else {
             fill.setShader(null);
             fill.setColor(white(0.18f * a));
-            c.drawRoundRect(rect, ART_R * u, ART_R * u, fill);
+            c.drawPath(squircle(rect.left, rect.top, rect.right, rect.bottom, ART_R * u), fill);
             Glyphs.drawInkFit(c, "music.note", rect.centerX(), rect.centerY(), 22f * u,
                     26f * u, white(0.7f * a));
         }
@@ -1829,9 +1997,21 @@ final class NotifCenter extends View {
                         mode = M_SWIPE;
                         dragKey = downRow.item.key;
                         requestDisallow(true);
-                    } else if (Math.abs(dy) > slop) {
-                        mode = maxScroll > 0f ? M_SCROLL : M_IGNORE;
+                    } else if (Math.abs(dy) > slop && Math.abs(dy) >= Math.abs(dx)) {
+                        // Scrolling the list when it is longer than the screen; otherwise a
+                        // pull up or down is One UI's (closing the shade).
+                        boolean canScroll = maxScroll > 0f && (dy < 0f ? scrollY < maxScroll
+                                : scrollY > 0f);
+                        mode = canScroll ? M_SCROLL : M_IGNORE;
                         lastY = y;
+                    } else if (Math.abs(dx) > slop) {
+                        // Sideways off a card: One UI's swipe to quick settings.
+                        mode = M_IGNORE;
+                    }
+                    if (mode == M_IGNORE) {
+                        passOn = true;
+                        endTouch();
+                        return true;
                     }
                 }
                 if (mode == M_SCROLL) {
