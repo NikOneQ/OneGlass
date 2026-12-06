@@ -2476,6 +2476,7 @@ final class NotifCenter extends View {
         fill.setColor(withAlpha(color, (color >>> 24) / 255f * a));
         Path shape = squircle(r.left, r.top, r.right, r.bottom, radius);
         c.drawPath(shape, fill);
+        if (iconsOnly) return;
         if (r.width() > r.height() * 1.2f) glow(c, shape, r, a);
         edges(c, r, radius, a);
     }
@@ -2758,6 +2759,8 @@ final class NotifCenter extends View {
      * behind to refract, so the glass works on the notifications' own elements.
      */
     private void seeThrough(Canvas c, Row r, float x0, float top, float bottom0, float a, int behind) {
+        // Not while the shade is opening (the cards still change size every frame): fades in after.
+        a *= clamp((t - (END - 220f)) / 220f);
         if (Build.VERSION.SDK_INT < 33 || !c.isHardwareAccelerated() || a <= 0.01f) return;
         try {
             float m = 24f * u;
@@ -2771,7 +2774,7 @@ final class NotifCenter extends View {
                 lensShader.setFloatUniform("box", m, m, m + cw, m + fh);
                 lensShader.setFloatUniform("rad", CARD_R * u);
                 lensShader.setFloatUniform("lensH", 12f * u);
-                lensShader.setFloatUniform("lensA", 9f * u);
+                lensShader.setFloatUniform("lensA", 6f * u);
                 lensEffect = RenderEffect.createChainEffect(
                         RenderEffect.createRuntimeShaderEffect(lensShader, "content"),
                         RenderEffect.createBlurEffect(4f * u, 4f * u, Shader.TileMode.DECAL));
@@ -2780,11 +2783,13 @@ final class NotifCenter extends View {
             RenderNode node = lensNodes.get(lensUsed++);
             node.setPosition(0, 0, nw, nh);
             node.setRenderEffect(lensEffect);
-            node.setAlpha(clamp(a));
+            node.setAlpha(0.7f * clamp(a));
             android.graphics.RecordingCanvas rc = node.beginRecording(nw, nh);
             try {
                 // The front card's rectangle sits at (m, m); the cards behind where they are.
-                rc.translate(m - x0, m - top);
+                // Rigid with the front card, whatever its swipe: the glass's picture does not
+                // slide under its edges (that read as a flicker).
+                rc.translate(m - left, m - top);
                 float cx = left + cw / 2f;
                 iconsOnly = true;
                 for (int k = behind; k >= 1; k--) {
