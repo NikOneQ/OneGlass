@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 142
+    .line 148
     iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$5;->val$cell:Ldev/flexy/controlcenter/Rows$SliderCell;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$5;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
@@ -51,7 +51,7 @@
 .method public onChanged(IZ)V
     .registers 5
 
-    .line 145
+    .line 151
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$5;->val$cell:Ldev/flexy/controlcenter/Rows$SliderCell;
 
     if-eqz v0, :cond_15
@@ -73,11 +73,11 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    .line 146
+    .line 152
     :cond_15
     if-eqz p2, :cond_27
 
-    .line 147
+    .line 153
     iget-object p2, p0, Ldev/flexy/controlcenter/Haptics$5;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$5;->val$p:Landroid/content/SharedPreferences;
@@ -87,7 +87,7 @@
     # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
     invoke-static {p2, v0, v1, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
 
-    .line 148
+    .line 154
     iget-object p1, p0, Ldev/flexy/controlcenter/Haptics$5;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object p2, p0, Ldev/flexy/controlcenter/Haptics$5;->val$p:Landroid/content/SharedPreferences;
@@ -95,7 +95,7 @@
     # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
     invoke-static {p1, p2}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
 
-    .line 150
+    .line 156
     :cond_27
     return-void
 .end method

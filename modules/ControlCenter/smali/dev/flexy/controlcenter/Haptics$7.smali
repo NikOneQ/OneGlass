@@ -32,7 +32,7 @@
         }
     .end annotation
 
-    .line 163
+    .line 169
     iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$7;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$7;->val$p:Landroid/content/SharedPreferences;
@@ -47,7 +47,7 @@
 .method public run()V
     .registers 3
 
-    .line 166
+    .line 172
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$7;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$7;->val$p:Landroid/content/SharedPreferences;
@@ -55,6 +55,6 @@
     # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
 
-    .line 167
+    .line 173
     return-void
 .end method

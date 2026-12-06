@@ -219,6 +219,16 @@
     goto :goto_c
 .end method
 
+.method static synthetic access$9002(Ldev/flexy/controlcenter/SettingsActivity;Landroid/widget/LinearLayout;)Landroid/widget/EditText;
+    .registers 3
+
+    invoke-direct {p0, p1}, Ldev/flexy/controlcenter/SettingsActivity;->searchField(Landroid/widget/LinearLayout;)Landroid/widget/EditText;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
 .method static synthetic access$9001(Ldev/flexy/controlcenter/SettingsActivity;Ljava/lang/String;)V
     .registers 2
 
@@ -5236,6 +5246,16 @@
 
     .line 493
     invoke-super {p0, p1, p2, p3}, Landroid/app/Activity;->onActivityResult(IILandroid/content/Intent;)V
+
+    invoke-static {p0, p1, p2, p3}, Ldev/flexy/controlcenter/NcIcons;->onResult(Landroid/app/Activity;IILandroid/content/Intent;)Z
+
+    move-result v1
+
+    if-eqz v1, :nc_icons_not_ours
+
+    return-void
+
+    :nc_icons_not_ours
 
     .line 494
     const/4 v1, 0x1

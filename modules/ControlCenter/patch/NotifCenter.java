@@ -24,7 +24,10 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
+import android.media.MediaMetadata;
+import android.media.Rating;
 import android.media.session.MediaController;
+import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -742,6 +745,7 @@ final class NotifCenter extends View {
                     new ContentObserver(MAIN) {
                         @Override
                         public void onChange(boolean self) {
+                            customStale = true;
                             readSetting(c);
                             update();
                         }
@@ -859,6 +863,7 @@ final class NotifCenter extends View {
             lastStep = 0L;
             textAt = 0L;
             reload();
+            loadCustom();
             float z = 0f;
             ViewParent p = getParent();
             if (p instanceof ViewGroup) {
@@ -1151,6 +1156,7 @@ final class NotifCenter extends View {
                 Notification n = s.getNotification();
                 Bundle x = n.extras;
                 if (x != null && x.containsKey(Notification.EXTRA_MEDIA_SESSION)) continue;
+                if (mediaOngoing(s, n)) continue;
                 if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0
                         && withChildren.contains(s.getGroupKey())) {
                     continue;
@@ -1185,6 +1191,26 @@ final class NotifCenter extends View {
             }
         });
         laidOut = false;
+    }
+
+    /**
+     * One UI's own "MediaOngoingActivity" notification (the Now Bar's media activity) and any
+     * media-style one: the player already shows them.
+     */
+    private static boolean mediaOngoing(StatusBarNotification s, Notification n) {
+        StringBuilder k = new StringBuilder();
+        k.append(s.getKey()).append(' ').append(s.getTag()).append(' ')
+                .append(n.getChannelId()).append(' ').append(s.getGroupKey()).append(' ')
+                .append(n.getGroup()).append(' ').append(n.category).append(' ');
+        Bundle x = n.extras;
+        if (x != null) {
+            k.append(x.getString(Notification.EXTRA_TEMPLATE)).append(' ')
+                    .append(x.getCharSequence(Notification.EXTRA_TITLE)).append(' ')
+                    .append(x.getCharSequence(Notification.EXTRA_TEXT));
+        }
+        String all = k.toString().toLowerCase(Locale.ROOT);
+        return all.contains("mediaongoing") || all.contains("media_ongoing")
+                || all.contains("mediastyle") || all.contains("ongoingactivity") && all.contains("media");
     }
 
     private static String str(Bundle x, String key) {
@@ -1238,35 +1264,26 @@ final class NotifCenter extends View {
         }
     }
 
-    /** The app's icon in iOS's shape: an adaptive icon's layers fill the squircle. */
+    /**
+     * The app's icon: a picture chosen in the module's settings (in iOS's shape), else One UI's
+     * own icon as the launcher shows it (its icon tray and mask), drawn as it is.
+     */
     private Bitmap icon(String pkg) {
         if (icons.containsKey(pkg)) return icons.get(pkg);
         Bitmap b = null;
+        int s = Math.max(16, Math.round(ICON * u * 1.5f));
         try {
-            Drawable d = getContext().getPackageManager().getApplicationIcon(pkg);
-            int s = Math.max(16, Math.round(ICON * u * 1.5f));
-            b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(b);
-            Path p = ContinuousCorners.path(new Path(), new RectF(0, 0, s, s), s * 0.2237f);
-            c.clipPath(p);
-            if (d instanceof AdaptiveIconDrawable) {
-                AdaptiveIconDrawable a = (AdaptiveIconDrawable) d;
-                int out = Math.round(s / 4f);
-                Drawable bg = a.getBackground();
-                Drawable fg = a.getForeground();
-                if (bg != null) {
-                    bg.setBounds(-out, -out, s + out, s + out);
-                    bg.draw(c);
-                } else {
-                    c.drawColor(0xFFFFFFFF);
-                }
-                if (fg != null) {
-                    fg.setBounds(-out, -out, s + out, s + out);
-                    fg.draw(c);
-                }
+            Bitmap own = custom.get(pkg);
+            if (own != null) {
+                b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                c.clipPath(ContinuousCorners.path(new Path(), new RectF(0, 0, s, s),
+                        s * 0.2237f));
+                c.drawBitmap(own, null, new RectF(0, 0, s, s), bmp);
             } else {
-                // A round or odd-shaped legacy icon: on a white tile, as iOS does.
-                c.drawColor(0xFFFFFFFF);
+                Drawable d = oneUiIcon(pkg);
+                b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
                 d.setBounds(0, 0, s, s);
                 d.draw(c);
             }
@@ -1275,6 +1292,59 @@ final class NotifCenter extends View {
         }
         icons.put(pkg, b);
         return b;
+    }
+
+    private static Method trayIcon;
+    private static boolean noTray;
+
+    /** One UI's icon for the app with its icon tray (Samsung's PackageManager), or the plain one. */
+    private Drawable oneUiIcon(String pkg) throws Exception {
+        PackageManager pm = getContext().getPackageManager();
+        if (!noTray) {
+            try {
+                if (trayIcon == null) {
+                    trayIcon = pm.getClass().getMethod("semGetApplicationIconForIconTray",
+                            String.class, int.class);
+                }
+                Object d = trayIcon.invoke(pm, pkg, 1);
+                if (d instanceof Drawable) return (Drawable) d;
+            } catch (Throwable t) {
+                noTray = true;
+            }
+        }
+        return pm.getApplicationIcon(pkg);
+    }
+
+    /** Pictures chosen in the module's settings, by package. */
+    private final HashMap<String, Bitmap> custom = new HashMap<>();
+    private final HashMap<String, Long> customStamps = new HashMap<>();
+    private static volatile boolean customStale = true;
+
+    private void loadCustom() {
+        if (!customStale) return;
+        customStale = false;
+        final Context ctx = getContext();
+        final HashMap<String, Bitmap> into = new HashMap<>(custom);
+        final HashMap<String, Long> stamps = new HashMap<>(customStamps);
+        worker().post(new Runnable() {
+            @Override
+            public void run() {
+                NcIcons.load(ctx, into, stamps);
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (into.equals(custom)) return;
+                        custom.clear();
+                        custom.putAll(into);
+                        customStamps.clear();
+                        customStamps.putAll(stamps);
+                        icons.clear();
+                        for (Item it : items) it.icon = icon(it.pkg);
+                        invalidate();
+                    }
+                });
+            }
+        });
     }
 
     // ---- layout
@@ -2009,9 +2079,8 @@ final class NotifCenter extends View {
         float cy = y + CONTROLS_Y * u;
         float mid = x + w / 2f;
         int col = white(a);
-        if (!Symbols.drawInk(c, "nc.star", x + STAR_X * u, cy, 22f * u, 21.6f * u, col)) {
-            star(c, x + STAR_X * u, cy, 11.4f * u, col);
-        }
+        boolean liked = liked();
+        heart(c, x + STAR_X * u, cy, 11.2f * u, col, liked);
         Glyphs.drawInkFit(c, "backward", mid - SKIP_DX * u, cy, 34.5f * u, 20f * u, col);
         if (Media.playing()) {
             Glyphs.drawInkFit(c, "pause", mid, cy, 22.3f * u, 30.1f * u, col);
@@ -2037,6 +2106,123 @@ final class NotifCenter extends View {
             float bx = x0 + i * pitch;
             rect.set(bx, cy - h / 2f, bx + bw, cy + h / 2f);
             c.drawRoundRect(rect, bw / 2f, bw / 2f, fill);
+        }
+    }
+
+    /** A heart, filled when liked, an outline when not (when SF Symbols are missing). */
+    private void heart(Canvas c, float cx, float cy, float r, int color, boolean filled) {
+        // SF Symbols' heart: two lobes meeting in a soft point, 2r wide, about 1.8r tall.
+        float sw = 1.75f * u;
+        float k = filled ? r : r - sw / 2f;
+        float top = cy - 0.78f * k;
+        float bot = cy + 0.92f * k;
+        clip.reset();
+        clip.moveTo(cx, top + 0.22f * k);
+        clip.cubicTo(cx - 0.18f * k, top - 0.08f * k, cx - 0.62f * k, top - 0.12f * k,
+                cx - 0.86f * k, top + 0.12f * k);
+        clip.cubicTo(cx - 1.10f * k, top + 0.36f * k, cx - 1.08f * k, cy + 0.10f * k,
+                cx - 0.80f * k, cy + 0.40f * k);
+        clip.cubicTo(cx - 0.55f * k, cy + 0.66f * k, cx - 0.18f * k, bot - 0.10f * k,
+                cx, bot);
+        clip.cubicTo(cx + 0.18f * k, bot - 0.10f * k, cx + 0.55f * k, cy + 0.66f * k,
+                cx + 0.80f * k, cy + 0.40f * k);
+        clip.cubicTo(cx + 1.08f * k, cy + 0.10f * k, cx + 1.10f * k, top + 0.36f * k,
+                cx + 0.86f * k, top + 0.12f * k);
+        clip.cubicTo(cx + 0.62f * k, top - 0.12f * k, cx + 0.18f * k, top - 0.08f * k,
+                cx, top + 0.22f * k);
+        clip.close();
+        if (filled) {
+            fill.setShader(null);
+            fill.setColor(color);
+            c.drawPath(clip, fill);
+        } else {
+            line.setColor(color);
+            line.setStrokeWidth(sw);
+            line.setStrokeJoin(Paint.Join.ROUND);
+            c.drawPath(clip, line);
+        }
+    }
+
+    // ---- the like button (the player's left button)
+
+    /** Our own idea of the state just after a tap, until the app says (3 s at most). */
+    private static Boolean likeShown;
+    private static long likeAt;
+
+    private static PlaybackState.CustomAction likeAction(MediaController mc) {
+        PlaybackState ps = mc != null ? mc.getPlaybackState() : null;
+        if (ps == null || ps.getCustomActions() == null) return null;
+        PlaybackState.CustomAction best = null;
+        for (PlaybackState.CustomAction a : ps.getCustomActions()) {
+            String k = (a.getAction() + " " + a.getName()).toLowerCase(Locale.ROOT);
+            if (k.contains("dislike") || k.contains("thumbs_down") || k.contains("thumb_down")
+                    || k.contains("thumbs down")) {
+                continue;
+            }
+            if (k.contains("like") || k.contains("heart") || k.contains("favo")
+                    || k.contains("love") || k.contains("thumb") || k.contains("collection")
+                    || k.contains("library") || k.contains("saved") || k.contains("лайк")
+                    || k.contains("нрав") || k.contains("избран")) {
+                best = a;
+                break;
+            }
+        }
+        return best;
+    }
+
+    private static boolean actionSaysLiked(PlaybackState.CustomAction a) {
+        String k = (a.getAction() + " " + a.getName()).toLowerCase(Locale.ROOT);
+        return k.contains("remove") || k.contains("unlike") || k.contains("unfav")
+                || k.contains("liked") || k.contains("saved") || k.contains("удал")
+                || k.contains("убрать") || k.contains("_on") || k.endsWith(" on")
+                || k.contains("filled") || k.contains("active");
+    }
+
+    /** Liked now: the app's rating if it has one, else what its like action says. */
+    private static boolean liked() {
+        if (likeShown != null && SystemClock.uptimeMillis() - likeAt < 3000) {
+            return likeShown;
+        }
+        likeShown = null;
+        try {
+            MediaController mc = Media.controller();
+            if (mc == null) return false;
+            MediaMetadata md = mc.getMetadata();
+            Rating r = md != null ? md.getRating(MediaMetadata.METADATA_KEY_USER_RATING) : null;
+            if (r != null && r.isRated()) {
+                if (r.getRatingStyle() == Rating.RATING_HEART) return r.hasHeart();
+                if (r.getRatingStyle() == Rating.RATING_THUMB_UP_DOWN) return r.isThumbUp();
+            }
+            PlaybackState.CustomAction a = likeAction(mc);
+            return a != null && actionSaysLiked(a);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void like() {
+        try {
+            MediaController mc = Media.controller();
+            if (mc == null) return;
+            boolean now = liked();
+            PlaybackState.CustomAction a = likeAction(mc);
+            int style = mc.getRatingType();
+            if (a != null) {
+                mc.getTransportControls().sendCustomAction(a, null);
+            } else if (style == Rating.RATING_HEART) {
+                mc.getTransportControls().setRating(Rating.newHeartRating(!now));
+            } else if (style == Rating.RATING_THUMB_UP_DOWN) {
+                mc.getTransportControls().setRating(now ? Rating.newUnratedRating(style)
+                        : Rating.newThumbRating(true));
+            } else {
+                // No like for this app: try a heart rating all the same.
+                mc.getTransportControls().setRating(Rating.newHeartRating(!now));
+            }
+            likeShown = !now;
+            likeAt = SystemClock.uptimeMillis();
+            performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+        } catch (Throwable t) {
+            say("notification center: like", t);
         }
     }
 
@@ -2087,6 +2273,9 @@ final class NotifCenter extends View {
     private static final int M_SCROLL = 1;
     private static final int M_SWIPE = 2;
     private static final int M_IGNORE = 3;
+    /** Dragging the Priority | Recent capsule. */
+    private static final int M_TAB = 4;
+    private float tabFrom;
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
@@ -2109,6 +2298,20 @@ final class NotifCenter extends View {
             case MotionEvent.ACTION_MOVE: {
                 float dx = x - downX;
                 float dy = y - downY;
+                if (mode == M_NONE && downRow != null && downRow.type == R_SEG
+                        && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)
+                        && downX >= left + SEG_X * u && downX <= right - SEG_END * u) {
+                    // Hold the capsule and slide it between Priority and Recent.
+                    mode = M_TAB;
+                    if (tabAnim != null) tabAnim.cancel();
+                    tabFrom = tabPos;
+                    requestDisallow(true);
+                }
+                if (mode == M_TAB) {
+                    tabPos = Math.max(0f, Math.min(1f, tabFrom + dx / segSpan()));
+                    invalidate();
+                    return true;
+                }
                 if (mode == M_NONE) {
                     if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f
                             && downRow != null && (downRow.type == R_CARD
@@ -2154,6 +2357,9 @@ final class NotifCenter extends View {
                     postInvalidateOnAnimation();
                 } else if (mode == M_SWIPE && dragKey != null) {
                     release(downRow.item, x - downX, vx);
+                } else if (mode == M_TAB) {
+                    int to = Math.abs(vx) > 300f * u ? (vx > 0 ? 1 : 0) : Math.round(tabPos);
+                    slideTab(to);
                 } else if (mode == M_NONE) {
                     tap(x, y);
                 }
@@ -2162,6 +2368,7 @@ final class NotifCenter extends View {
             }
             case MotionEvent.ACTION_CANCEL:
                 if (mode == M_SWIPE && dragKey != null) settle(dragKey, 0f, false);
+                if (mode == M_TAB) slideTab(tab);
                 endTouch();
                 return true;
             default:
@@ -2281,6 +2488,39 @@ final class NotifCenter extends View {
         }
     }
 
+    /** The capsule's travel from Priority to Recent, as drawSeg lays it out. */
+    private float segSpan() {
+        float tl = left + SEG_X * u;
+        float tr = right - SEG_END * u;
+        float pw = ((tr - tl) - 2f * PILL_X * u) / 2f - PILL_SHORT * u;
+        return Math.max(1f, (tr - tl) - 2f * PILL_X * u - pw);
+    }
+
+    /** The capsule let go: it springs to a side, which becomes the tab. */
+    private void slideTab(int t) {
+        if (t != tab) {
+            tab = t;
+            laidOut = false;
+            scrollY = 0f;
+            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        }
+        if (tabAnim != null) tabAnim.cancel();
+        final float from = tabPos;
+        final float to = t;
+        tabAnim = ValueAnimator.ofFloat(0f, 1f);
+        tabAnim.setDuration(Math.max(120, Math.round(380 * Math.abs(to - from))));
+        tabAnim.setInterpolator(new PathInterpolator(0.3f, 0f, 0f, 1f));
+        tabAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator v) {
+                tabPos = from + (to - from) * (Float) v.getAnimatedValue();
+                invalidate();
+            }
+        });
+        tabAnim.start();
+        invalidate();
+    }
+
     private void setTab(int t) {
         if (t == tab) return;
         tab = t;
@@ -2314,11 +2554,24 @@ final class NotifCenter extends View {
         }
         laidOut = false;
         invalidate();
+        // One UI's own "Clear": every notification that can be cleared, for this user.
+        boolean done = false;
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            Object b = sm.getMethod("getService", String.class).invoke(null, "statusbar");
+            Class<?> stub = Class.forName("com.android.internal.statusbar.IStatusBarService$Stub");
+            Object svc = stub.getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+            int user = (Integer) android.os.UserHandle.class.getMethod("myUserId").invoke(null);
+            svc.getClass().getMethod("onClearAllNotifications", int.class).invoke(svc, user);
+            done = true;
+        } catch (Throwable t) {
+            say("notification center: clear all (status bar)", t);
+        }
         if (l == null || keys.isEmpty()) return;
         try {
             l.cancelNotifications(keys.toArray(new String[0]));
         } catch (Throwable t) {
-            XLog.e("notification center: clear all", t);
+            if (!done) XLog.e("notification center: clear all", t);
         }
     }
 
@@ -2326,7 +2579,9 @@ final class NotifCenter extends View {
         float w = cw;
         float mid = w / 2f;
         if (y >= 100f * u) {
-            if (Math.abs(x - (mid - SKIP_DX * u)) < 30f * u) {
+            if (Math.abs(x - STAR_X * u) < 28f * u) {
+                like();
+            } else if (Math.abs(x - (mid - SKIP_DX * u)) < 30f * u) {
                 Media.previous();
             } else if (Math.abs(x - mid) < 30f * u) {
                 Media.playPause();

@@ -32,7 +32,7 @@
         }
     .end annotation
 
-    .line 128
+    .line 134
     iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$4;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/Haptics$4;->val$p:Landroid/content/SharedPreferences;
@@ -47,7 +47,7 @@
 .method public onSelected(I)V
     .registers 5
 
-    .line 131
+    .line 137
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$4;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$4;->val$p:Landroid/content/SharedPreferences;
@@ -57,7 +57,7 @@
     # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
     invoke-static {v0, v1, v2, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
 
-    .line 132
+    .line 138
     iget-object p1, p0, Ldev/flexy/controlcenter/Haptics$4;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$4;->val$p:Landroid/content/SharedPreferences;
@@ -65,6 +65,6 @@
     # invokes: Ldev/flexy/controlcenter/Haptics;->tryIt(Landroid/content/Context;Landroid/content/SharedPreferences;)V
     invoke-static {p1, v0}, Ldev/flexy/controlcenter/Haptics;->access$200(Landroid/content/Context;Landroid/content/SharedPreferences;)V
 
-    .line 133
+    .line 139
     return-void
 .end method

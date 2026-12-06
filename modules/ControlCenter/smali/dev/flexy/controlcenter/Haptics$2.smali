@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 96
+    .line 99
     iput-object p1, p0, Ldev/flexy/controlcenter/Haptics$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,7 +43,7 @@
 .method public onChanged(Z)V
     .registers 6
 
-    .line 99
+    .line 102
     iget-object v0, p0, Ldev/flexy/controlcenter/Haptics$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/Haptics$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
@@ -56,15 +56,15 @@
 
     move-result-object v1
 
-    .line 100
+    .line 103
     nop
 
-    .line 99
+    .line 102
     const-string v2, "notif_center"
 
     # invokes: Ldev/flexy/controlcenter/Haptics;->save(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
     invoke-static {v0, v1, v2, p1}, Ldev/flexy/controlcenter/Haptics;->access$000(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/String;I)V
 
-    .line 101
+    .line 104
     return-void
 .end method

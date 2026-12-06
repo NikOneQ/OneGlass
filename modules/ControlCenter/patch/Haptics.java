@@ -49,6 +49,8 @@ final class Haptics {
     // ---- System UI side: the values, through the provider.
 
     static Cursor query(Context context, Uri uri) {
+        Cursor icons = NcIcons.query(context, uri);
+        if (icons != null) return icons;
         if (uri == null || !PATH.equals(uri.getPath())) return null;
         MatrixCursor c = new MatrixCursor(new String[]{ON, STYLE, STRENGTH, TOUCH,
                 NotifCenter.COLUMN});
@@ -74,6 +76,7 @@ final class Haptics {
     // ---- The settings app.
 
     static String title(Rows rows, String page) {
+        if (NcIcons.PAGE.equals(page)) return NcIcons.title(rows);
         return PAGE.equals(page) ? text(rows).title : null;
     }
 
@@ -100,9 +103,12 @@ final class Haptics {
                                 NotifCenter.COLUMN, on ? 1 : 0);
                     }
                 });
+        // 2.53: the notification center's app icons (One UI's, or pictures of one's own).
+        NcIcons.mainRow(activity, rows, nc.card);
     }
 
     static boolean build(final SettingsActivity activity, final Rows rows, Page page) {
+        if (NcIcons.build(activity, rows, page)) return true;
         if (page == null || !PAGE.equals(page.id)) return false;
         final Text t = text(rows);
         final SharedPreferences p = activity.getSharedPreferences(PREFS, 0);

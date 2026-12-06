@@ -54,7 +54,7 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 202
+    .line 208
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -63,7 +63,7 @@
 .method synthetic constructor <init>(Ldev/flexy/controlcenter/Haptics$1;)V
     .registers 2
 
-    .line 202
+    .line 208
     invoke-direct {p0}, Ldev/flexy/controlcenter/Haptics$Text;-><init>()V
 
     return-void
