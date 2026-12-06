@@ -18,7 +18,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 506
+    .line 509
     invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
 
     return-void
@@ -29,7 +29,7 @@
 .method protected beforeHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
     .registers 4
 
-    .line 509
+    .line 512
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->self:Ljava/lang/ref/WeakReference;
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$000()Ljava/lang/ref/WeakReference;
 
@@ -41,7 +41,7 @@
 
     check-cast v0, Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 510
+    .line 513
     if-eqz v0, :cond_23
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->shown:Z
@@ -64,12 +64,12 @@
 
     if-ne v0, v1, :cond_23
 
-    .line 511
+    .line 514
     sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
 
     invoke-virtual {p1, v0}, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->setResult(Ljava/lang/Object;)V
 
-    .line 513
+    .line 516
     :cond_23
     return-void
 .end method

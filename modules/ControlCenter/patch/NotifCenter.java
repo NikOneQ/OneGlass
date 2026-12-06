@@ -105,6 +105,7 @@ final class NotifCenter extends View {
 
     /** SecPanelSplitHelper.currentState of the notification shade (PanelTransitionState). */
     private static final int SHADE_STATE = 1;
+    private static final int SLIDING = 2;
     private static final int TYPE_STATUS_BAR = 2000;
     private static final int G_LIVE = 0;
     private static final int G_CALL = 1;
@@ -351,6 +352,8 @@ final class NotifCenter extends View {
     private Bitmap bdMid;
     private Bitmap bdFull;
     private long bdAt;
+    private long shownAt;
+    private static boolean loggedCapture;
     private LinearGradient dimShader;
     private int dimFor;
     private final Matrix dimAt = new Matrix();
@@ -530,7 +533,7 @@ final class NotifCenter extends View {
         try {
             NotifCenter v = self.get();
             if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) return cc;
-            return 1f;
+            return Math.max(cc, ncShare());
         } catch (Throwable t) {
             return cc;
         }
@@ -584,8 +587,13 @@ final class NotifCenter extends View {
             float pt = Math.min(dm.widthPixels, dm.heightPixels) / 393f;
             float radius = Math.max(1f, (BLUR_PT * pt - 0.5f) / 0.57735f) * snap;
             float[] want = {radius, s[1], s[2], 0f, 255f, 0f, 255f};
+            // Sliding to or from Control Center: its curve and ours mixed by how much each has.
+            float nc = ncShare();
+            float w = nc / Math.max(0.001f, nc + (1f - nc));
             for (int i = 0; i < want.length; i++) {
-                toneTo[i].setFloat(curve, s[i] + (want[i] - s[i]) * f);
+                float ours = s[i] + (want[i] - s[i]) * f;
+                float cc = toneTo[i].getFloat(curve);
+                toneTo[i].setFloat(curve, cc + (ours - cc) * w);
             }
             if (!toneLogged) {
                 toneLogged = true;
@@ -773,10 +781,14 @@ final class NotifCenter extends View {
             if (v == null) return;
             // SecPanelSplitHelper's states: 0 quick settings, 1 the notification shade,
             // 2 sliding between them, 3 both in one panel (no split: left to One UI).
-            boolean want = enabled && ControlCenter.splitState == SHADE_STATE
+            // 1: the notification shade; 2: sliding between it and Control Center (shown then
+            // too, riding along, or One UI's own list would show during the slide).
+            boolean want = enabled && (ControlCenter.splitState == SHADE_STATE
+                    || ControlCenter.splitState == SLIDING)
                     && ControlCenter.expansion > 0f && !CCHost.lockScreenUp()
                     && v.isAttachedToWindow();
             v.show(want, ControlCenter.expansion);
+            v.follow();
         } catch (Throwable t) {
             XLog.e("notification center: update", t);
         }
@@ -784,7 +796,38 @@ final class NotifCenter extends View {
 
     private static void guard() {
         NotifCenter v = self.get();
-        if (v != null && v.shown) hideOneUi(true);
+        if (v != null && v.shown) {
+            hideOneUi(true);
+            v.follow();
+        }
+    }
+
+    /** How much of the screen the notification center has (1 but while sliding to Control Center). */
+    static float ncShare() {
+        if (ControlCenter.splitState != SLIDING) return 1f;
+        float cc;
+        try {
+            CCView v = ControlCenter.current();
+            cc = v != null ? v.pageShare() : 1f - ControlCenter.slide;
+        } catch (Throwable t) {
+            cc = 1f - ControlCenter.slide;
+        }
+        return Math.max(0f, Math.min(1f, 1f - cc));
+    }
+
+    /** While sliding, ride next to Control Center: it moves by slide x width x sign. */
+    private void follow() {
+        float tx = 0f;
+        if (shown && ControlCenter.splitState == SLIDING) {
+            float sign = 1f;
+            try {
+                sign = PanelSwitch.sign();
+            } catch (Throwable t) {
+                sign = 1f;
+            }
+            tx = (ncShare() - 1f) * getWidth() * sign;
+        }
+        if (getTranslationX() != tx) setTranslationX(tx);
     }
 
     private static void hideOneUi(boolean hide) {
@@ -850,6 +893,7 @@ final class NotifCenter extends View {
         progress = Math.max(0f, Math.min(1f, expansion));
         if (want && !shown) {
             shown = true;
+            shownAt = SystemClock.uptimeMillis();
             stackOpen = false;
             scrollY = 0f;
             scroller.forceFinished(true);
@@ -897,6 +941,7 @@ final class NotifCenter extends View {
             bdMid = null;
             bdFull = null;
             setVisibility(GONE);
+            setTranslationX(0f);
             hideOneUi(false);
             if (live) retone();
             live = false;
@@ -1037,6 +1082,11 @@ final class NotifCenter extends View {
                         bdMid = b;
                         bdFull = c;
                         bdAt = SystemClock.uptimeMillis();
+                        if (!loggedCapture) {
+                            loggedCapture = true;
+                            XLog.i("notification center: backdrop captured in "
+                                    + (bdAt - shownAt) + " ms");
+                        }
                         invalidate();
                     }
                 });
@@ -1078,13 +1128,36 @@ final class NotifCenter extends View {
         Bitmap mid = bdMid;
         Bitmap sharp = bdSharp;
         boolean through = live && liveBlur();
-        if (!through && (full == null || mid == null || sharp == null)) return;
-        float in = through ? 1f : clamp((now - bdAt) / 90f);
+        boolean ours = full != null && mid != null && sharp != null;
+        float in = through ? 1f : ours ? clamp((now - bdAt) / 90f) : 0f;
+        // Until our capture is in, Control Center's own (taken as the shade was pulled) stands
+        // in for it, so One UI's grey panel never shows through.
+        Backdrop.Snapshot sn = through || in >= 1f ? null : standIn();
+        if (!through && !ours && sn == null) return;
         float s = smooth(t / BLUR_MS);
         float rest = 1f - clamp(t / DIM_MS);
         float dim = 1f - rest * rest;
-        if (!through) drawShot(c, full, mid, sharp, in, s);
-        drawDim(c, dim * in);
+        if (!through) {
+            if (sn != null) {
+                drawShot(c, sn.blurred, sn.soft != null ? sn.soft : sn.blurred, sn.sharp, 1f, s);
+            }
+            if (ours) drawShot(c, full, mid, sharp, in, s);
+        }
+        drawDim(c, dim * (through || sn != null ? 1f : in));
+    }
+
+    /** Control Center's capture if it was taken for this opening (or just before it). */
+    private Backdrop.Snapshot standIn() {
+        try {
+            Backdrop.Snapshot sn = Backdrop.current();
+            if (sn == null || sn.sharp == null || sn.blurred == null || sn.sharp.isRecycled()
+                    || sn.blurred.isRecycled() || sn.uptime < shownAt - 1500L) {
+                return null;
+            }
+            return sn;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private void drawShot(Canvas c, Bitmap full, Bitmap mid, Bitmap sharp, float in, float s) {

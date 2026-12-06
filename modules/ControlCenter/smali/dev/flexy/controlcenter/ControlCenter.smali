@@ -1500,6 +1500,8 @@
     invoke-static {}, Ldev/flexy/controlcenter/ControlCenter;->update()V
 
     .line 309
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->update()V
+
     const/4 v0, 0x0
 
     invoke-static {v0}, Ldev/flexy/controlcenter/SystemBlur;->update(Z)V
