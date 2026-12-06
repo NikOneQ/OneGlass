@@ -2604,7 +2604,7 @@ final class NotifCenter extends View {
             }
         }
         if (bn > 1) {
-            drawBadge(c, x + ICON_X * u + is - 1f * u, iy - 5f * u, bn, ba, bs);
+            drawBadge(c, x + ICON_X * u + is - 1f * u, iy - 4f * u, bn, ba, bs);
         }
         float tx = x + TEXT_X * u;
         float base = y + TITLE_BASE * u;
@@ -2636,10 +2636,10 @@ final class NotifCenter extends View {
             badgeText.setTextAlign(Paint.Align.CENTER);
         }
         badgeText.setTypeface(Typeface.create(title.getTypeface(), Typeface.BOLD));
-        badgeText.setTextSize(16.5f * u);
+        badgeText.setTextSize(23f * u);
         String t = n > 99 ? "99+" : String.valueOf(n);
-        float h = 29f * u;
-        float w = Math.max(h, badgeText.measureText(t) + 14f * u);
+        float h = 40f * u;
+        float w = Math.max(h, badgeText.measureText(t) + 18f * u);
         int save = c.save();
         c.scale(scale, scale, cx, cy);
         float l = cx - w / 2f;

@@ -5430,7 +5430,7 @@
     .line 2639
     iget-object v0, v6, Ldev/flexy/controlcenter/NotifCenter;->badgeText:Landroid/graphics/Paint;
 
-    const/high16 v1, 0x41840000    # 16.5f
+    const/high16 v1, 0x41b80000    # 23.0f
 
     iget v2, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -5458,7 +5458,7 @@
     move-object v11, v0
 
     .line 2641
-    const/high16 v0, 0x41e80000    # 29.0f
+    const/high16 v0, 0x42200000    # 40.0f
 
     iget v1, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -5471,7 +5471,7 @@
 
     move-result v0
 
-    const/high16 v1, 0x41600000    # 14.0f
+    const/high16 v1, 0x41900000    # 18.0f
 
     iget v2, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -6052,7 +6052,7 @@
 
     sub-float/2addr v2, v1
 
-    const/high16 v1, 0x40a00000    # 5.0f
+    const/high16 v1, 0x40800000    # 4.0f
 
     iget v3, v7, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
