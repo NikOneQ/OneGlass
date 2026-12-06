@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -37,6 +38,7 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
+import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
@@ -341,6 +343,8 @@ final class NotifCenter extends View {
     // the background
     private int gen;
     private Bitmap bdSharp;
+    /** One UI's window blur is under this view (no capture of our own). */
+    private boolean live;
     private Bitmap bdMid;
     private Bitmap bdFull;
     private long bdAt;
@@ -510,6 +514,108 @@ final class NotifCenter extends View {
             XposedBridge.hookAllMethods(s, "onTouchEvent", mute);
         } catch (Throwable t) {
             XLog.e("notification center: no " + STACK_VIEW, t);
+        }
+    }
+
+    // ---- One UI's window blur as the backdrop, as Control Center does ("system blur")
+
+    /**
+     * Called by SystemBlur.share(): while the notification center is shown, One UI's window
+     * blur is ours to tune (cc is Control Center's own share).
+     */
+    static float blurShare(float cc) {
+        try {
+            NotifCenter v = self.get();
+            if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) return cc;
+            return 1f;
+        } catch (Throwable t) {
+            return cc;
+        }
+    }
+
+    private static Field[] toneTo;
+    private static Field[] toneFrom;
+    private static Field toneSnap;
+    private static Field toneApplied;
+    private static boolean toneBroken;
+    private static boolean toneLogged;
+
+    private static void toneFields() throws Throwable {
+        if (toneTo != null) return;
+        Class<?> k = Class.forName("dev.flexy.controlcenter.SystemBlur");
+        String[] n = {"Radius", "Saturation", "Bias", "MinX", "MaxX", "MinY", "MaxY"};
+        Field[] to = new Field[n.length];
+        Field[] from = new Field[n.length];
+        for (int i = 0; i < n.length; i++) {
+            Field f = k.getDeclaredField("f" + n[i]);
+            f.setAccessible(true);
+            to[i] = (Field) f.get(null);
+            from[i] = k.getDeclaredField("s" + n[i]);
+            from[i].setAccessible(true);
+            if (to[i] == null) throw new IllegalStateException("SystemBlur.f" + n[i] + " not set");
+        }
+        toneSnap = k.getDeclaredField("snapF");
+        toneSnap.setAccessible(true);
+        toneApplied = k.getDeclaredField("applied");
+        toneApplied.setAccessible(true);
+        toneFrom = from;
+        toneTo = to;
+    }
+
+    /**
+     * Called by SystemBlur.write() after it wrote Control Center's curve (f is the share): with
+     * the notification center shown, One UI's blur gets the concept's radius (9.5 pt) and no
+     * tone change of its own, since the dimming gradient is drawn here, over it.
+     */
+    static void tone(Object curve, float f) {
+        try {
+            NotifCenter v = self.get();
+            if (curve == null || v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) {
+                return;
+            }
+            toneFields();
+            float[] s = new float[toneFrom.length];
+            for (int i = 0; i < s.length; i++) s[i] = toneFrom[i].getFloat(null);
+            float snap = toneSnap.getFloat(null);
+            DisplayMetrics dm = Resources.getSystem().getDisplayMetrics();
+            float pt = Math.min(dm.widthPixels, dm.heightPixels) / 393f;
+            float radius = Math.max(1f, (BLUR_PT * pt - 0.5f) / 0.57735f) * snap;
+            float[] want = {radius, s[1], s[2], 0f, 255f, 0f, 255f};
+            for (int i = 0; i < want.length; i++) {
+                toneTo[i].setFloat(curve, s[i] + (want[i] - s[i]) * f);
+            }
+            if (!toneLogged) {
+                toneLogged = true;
+                XLog.i("notification center: One UI's window blur is the backdrop (radius "
+                        + Math.round(radius) + " px at fraction " + snap + "; One UI's curve was"
+                        + " radius " + s[0] + ", saturation " + s[1] + ", curve " + s[2]
+                        + ", x " + s[3] + ".." + s[4] + ", y " + s[5] + ".." + s[6] + ")");
+            }
+        } catch (Throwable t) {
+            toneBroken = true;
+            XLog.e("notification center: window blur, the screen capture instead", t);
+        }
+    }
+
+    /** Make SystemBlur write the curve again now (the notification center came or went). */
+    private static void retone() {
+        try {
+            if (SystemBlur.mode() != 0 || toneBroken) return;
+            toneFields();
+            toneApplied.setFloat(null, -1f);
+            SystemBlur.update(false);
+        } catch (Throwable t) {
+            toneBroken = true;
+            XLog.e("notification center: window blur, the screen capture instead", t);
+        }
+    }
+
+    /** One UI's window blur shows through: no screen capture needed. */
+    private static boolean liveBlur() {
+        try {
+            return !toneBroken && SystemBlur.mode() == 0;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -767,7 +873,9 @@ final class NotifCenter extends View {
             hideOneUi(true);
             locate();
             findStatusClock();
-            capture();
+            live = liveBlur();
+            if (live) retone();
+            else capture();
             MAIN.removeCallbacks(tick);
             MAIN.post(tick);
             if (!loggedShow) {
@@ -785,6 +893,8 @@ final class NotifCenter extends View {
             bdFull = null;
             setVisibility(GONE);
             hideOneUi(false);
+            if (live) retone();
+            live = false;
             MAIN.removeCallbacks(tick);
             if (velocity != null) {
                 velocity.recycle();
@@ -962,11 +1072,17 @@ final class NotifCenter extends View {
         Bitmap full = bdFull;
         Bitmap mid = bdMid;
         Bitmap sharp = bdSharp;
-        if (full == null || mid == null || sharp == null) return;
-        float in = clamp((now - bdAt) / 90f);
+        boolean through = live && liveBlur();
+        if (!through && (full == null || mid == null || sharp == null)) return;
+        float in = through ? 1f : clamp((now - bdAt) / 90f);
         float s = smooth(t / BLUR_MS);
         float rest = 1f - clamp(t / DIM_MS);
         float dim = 1f - rest * rest;
+        if (!through) drawShot(c, full, mid, sharp, in, s);
+        drawDim(c, dim * in);
+    }
+
+    private void drawShot(Canvas c, Bitmap full, Bitmap mid, Bitmap sharp, float in, float s) {
         int save = in < 1f ? c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(in * 255))
                 : c.save();
         c.translate(-screenX, -screenY);
@@ -983,6 +1099,9 @@ final class NotifCenter extends View {
         }
         bmp.setAlpha(255);
         c.restoreToCount(save);
+    }
+
+    private void drawDim(Canvas c, float a) {
         if (dimShader == null || dimFor != screenH) {
             int[] colors = new int[DIM_BY.length];
             for (int i = 0; i < colors.length; i++) colors[i] = argb(DIM_BY[i], 0, 0, 0);
@@ -994,7 +1113,7 @@ final class NotifCenter extends View {
         dimShader.setLocalMatrix(dimAt);
         fill.setShader(dimShader);
         fill.setColor(0xFF000000);
-        fill.setAlpha(Math.round(255 * dim * in));
+        fill.setAlpha(Math.round(255 * a));
         c.drawRect(0, 0, getWidth(), getHeight(), fill);
         fill.setShader(null);
     }

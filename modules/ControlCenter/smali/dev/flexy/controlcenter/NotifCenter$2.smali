@@ -33,7 +33,7 @@
         }
     .end annotation
 
-    .line 398
+    .line 402
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$2;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -46,7 +46,7 @@
 .method public run()V
     .registers 4
 
-    .line 401
+    .line 405
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$2;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->shown:Z
@@ -58,13 +58,13 @@
 
     return-void
 
-    .line 402
+    .line 406
     :cond_9
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$2;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {v0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 403
+    .line 407
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->MAIN:Landroid/os/Handler;
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$400()Landroid/os/Handler;
 
@@ -92,6 +92,6 @@
     :goto_23
     invoke-virtual {v0, p0, v1, v2}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 404
+    .line 408
     return-void
 .end method

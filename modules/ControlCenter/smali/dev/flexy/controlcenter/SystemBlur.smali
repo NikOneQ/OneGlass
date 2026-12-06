@@ -3942,6 +3942,21 @@
 .end method
 
 .method private static share()F
+    .registers 2
+
+    .prologue
+    invoke-static {}, Ldev/flexy/controlcenter/SystemBlur;->share0()F
+
+    move-result v0
+
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->blurShare(F)F
+
+    move-result v0
+
+    return v0
+.end method
+
+.method private static share0()F
     .registers 4
 
     .prologue
@@ -4347,6 +4362,8 @@
     invoke-virtual {v1, p0, v0}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
     .line 726
+    invoke-static {p0, p1}, Ldev/flexy/controlcenter/NotifCenter;->tone(Ljava/lang/Object;F)V
+
     const/4 v0, 0x1
 
     sput-boolean v0, Ldev/flexy/controlcenter/SystemBlur;->wrote:Z
