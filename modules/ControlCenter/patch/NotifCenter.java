@@ -347,6 +347,8 @@ final class NotifCenter extends View {
         long when;
         int group;
         boolean clearable;
+        /** Not clearable for a listener, but One UI's shade dismisses it: through the status bar. */
+        boolean forced;
         boolean autoCancel;
         PendingIntent intent;
         Bitmap icon;
@@ -1628,6 +1630,14 @@ final class NotifCenter extends View {
                 if (it.title == null && it.text == null) continue;
                 it.when = n.when > 0 && n.when <= now + 60000 ? n.when : s.getPostTime();
                 it.clearable = s.isClearable();
+                if (!it.clearable && swipeable(s, n)) {
+                    // One UI's shade lets these go too (foreground services since Android 14).
+                    it.clearable = true;
+                    it.forced = true;
+                    forcedUser.put(it.key, new Object[]{it.pkg, userOf(s)});
+                } else {
+                    forcedUser.remove(it.key);
+                }
                 it.autoCancel = (n.flags & Notification.FLAG_AUTO_CANCEL) != 0;
                 it.intent = n.contentIntent;
                 it.big = str(x, Notification.EXTRA_BIG_TEXT);
@@ -3388,8 +3398,79 @@ final class NotifCenter extends View {
         an.start();
     }
 
+    /** Package and user of the notifications we dismiss as the shade does (key to {pkg, user}). */
+    private static final Map<String, Object[]> forcedUser = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int userOf(StatusBarNotification s) {
+        try {
+            return s.getUser().getIdentifier();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /**
+     * An ongoing notification One UI's shade lets the user swipe away: a foreground service's
+     * (Android 14+), unless it says no (FLAG_NO_CLEAR, FLAG_NO_DISMISS) or is a call or media.
+     */
+    private static boolean swipeable(StatusBarNotification s, Notification n) {
+        int fgs = 0x40;
+        int noClear = 0x20;
+        int noDismiss = 0x2000;
+        if ((n.flags & (noClear | noDismiss)) != 0 || (n.flags & fgs) == 0) return false;
+        String cat = n.category;
+        if (Notification.CATEGORY_CALL.equals(cat) || Notification.CATEGORY_TRANSPORT.equals(cat)
+                || Notification.CATEGORY_NAVIGATION.equals(cat)) {
+            return false;
+        }
+        return n.extras == null || !n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION);
+    }
+
+    /** What the shade does on a swipe: the status bar service clears it (not a listener). */
+    private static boolean cancelAsShade(String key) {
+        Object[] who = forcedUser.get(key);
+        if (who == null) return false;
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            Object b = sm.getMethod("getService", String.class).invoke(null, "statusbar");
+            Class<?> stub = Class.forName("com.android.internal.statusbar.IStatusBarService$Stub");
+            Object svc = stub.getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+            Method m = null;
+            for (Method c : svc.getClass().getMethods()) {
+                if (c.getName().equals("onNotificationClear")) m = c;
+            }
+            if (m == null) throw new NoSuchMethodException("onNotificationClear");
+            Class<?>[] pt = m.getParameterTypes();
+            Object[] args = new Object[pt.length];
+            int strings = 0;
+            int ints = 0;
+            for (int i = 0; i < pt.length; i++) {
+                if (pt[i] == String.class) {
+                    args[i] = strings++ == 0 ? who[0] : key;
+                } else if (pt[i] == int.class) {
+                    args[i] = ints++ == 0 ? who[1] : (Object) (ints == 2 ? 1 : 0);
+                } else {
+                    Object nv = null;
+                    try {
+                        nv = pt[i].getMethod("obtain", String.class, int.class, int.class,
+                                boolean.class).invoke(null, key, 0, 0, false);
+                    } catch (Throwable t) {
+                        nv = null;
+                    }
+                    args[i] = nv;
+                }
+            }
+            m.invoke(svc, args);
+            return true;
+        } catch (Throwable t) {
+            XLog.e("notification center: dismiss as the shade", t);
+            return false;
+        }
+    }
+
     private static void cancel(String key) {
         NotificationListenerService l = listener;
+        if (cancelAsShade(key)) return;
         if (l == null) return;
         try {
             l.cancelNotification(key);
@@ -3525,7 +3606,7 @@ final class NotifCenter extends View {
         NotificationListenerService l = listener;
         List<String> keys = new ArrayList<>();
         for (Item it : items) {
-            if (it.clearable && !gone.contains(it.key)) {
+            if (it.clearable && !it.forced && !gone.contains(it.key)) {
                 keys.add(it.key);
                 gone.add(it.key);
             }
