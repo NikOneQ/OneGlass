@@ -458,6 +458,16 @@ final class NotifCenter extends View {
     private float dateInkL;
     private float dateDigits;
     private float fontsFor = -1f;
+    /** The text face the paints were set from (the font chosen in the module's settings). */
+    private Typeface fontsTf;
+    /**
+     * 2.60: each card's height and scale as they spring (h, speed, scale, speed): a long press
+     * opens a notification smoothly, and cards coming out of a stack grow from its size.
+     */
+    private final Map<String, float[]> grow = new HashMap<>();
+    /** The scale each card of a stack is drawn at, for opening it. */
+    private final Map<String, Float> stackedScale = new HashMap<>();
+    private boolean inStack;
     private float lineExtra;
     private Bitmap artFor;
     private BitmapShader artShader;
@@ -1892,11 +1902,16 @@ final class NotifCenter extends View {
                 Float from = stackedAt.get(r.key);
                 moving.put(r.key, from != null ? new float[]{from, 0f, 1f}
                         : new float[]{r.y, 0f, 0f});
+                Float sc = stackedScale.get(r.key);
+                if (from != null && r.item != null && r.type == R_CARD) {
+                    grow.put(r.key, new float[]{r.item.h, 0f, sc != null ? sc : 1f, 0f});
+                }
             }
         }
         for (Iterator<String> i = moving.keySet().iterator(); i.hasNext(); ) {
             if (!keys.contains(i.next())) i.remove();
         }
+        grow.keySet().retainAll(keys);
     }
 
     /** One step of every row's spring toward its place; true while any still moves. */
@@ -1927,12 +1942,44 @@ final class NotifCenter extends View {
             }
             if (m[0] != r.y || m[2] < 1f) busy = true;
         }
+        for (Row r : rows) {
+            if (r.type != R_CARD || r.item == null) continue;
+            float[] g = grow.get(r.key);
+            if (g == null || t < END) {
+                grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
+                continue;
+            }
+            if (dt > 0f) {
+                g[1] += (-w * w * (g[0] - r.item.h) - 2f * z * w * g[1]) * dt;
+                g[0] += g[1] * dt;
+                g[3] += (-w * w * (g[2] - 1f) - 2f * z * w * g[3]) * dt;
+                g[2] += g[3] * dt;
+            }
+            if (Math.abs(g[0] - r.item.h) < 0.4f && Math.abs(g[1]) < 6f) {
+                g[0] = r.item.h;
+                g[1] = 0f;
+            }
+            if (Math.abs(g[2] - 1f) < 0.002f && Math.abs(g[3]) < 0.02f) {
+                g[2] = 1f;
+                g[3] = 0f;
+            }
+            if (g[0] != r.item.h || g[2] != 1f) busy = true;
+        }
         return busy;
     }
 
+    /** The card's height now (springing to its laid-out one). */
+    private float hNow(Item it) {
+        if (inStack) return it.h;
+        float[] g = grow.get(it.key);
+        return g != null ? g[0] : it.h;
+    }
+
     private void fonts() {
-        if (fontsFor == u) return;
+        Typeface cur = Symbols.text();
+        if (fontsFor == u && fontsTf == cur) return;
         fontsFor = u;
+        fontsTf = cur;
         timeP.setTypeface(face(590, TIME_PT));
         timeP.setTextSize(TIME_PT * u);
         dateP.setTypeface(face(590, DATE_PT));
@@ -2048,6 +2095,8 @@ final class NotifCenter extends View {
         else place();
         if (screenY != oldY) laidOut = false;
         if (stale) reload();
+        // The font chosen in the module's settings came in (or changed) after the first layout.
+        if (laidOut && Symbols.text() != fontsTf) laidOut = false;
         if (!laidOut) layoutRows();
         boolean busy = stepRows(now);
         paint(c, t, now);
@@ -2068,6 +2117,7 @@ final class NotifCenter extends View {
         if (scrollY > 0f) c.clipRect(0, statusBar - screenY, getWidth(), getHeight());
         c.translate(0f, -scrollY);
         stackedAt.clear();
+        stackedScale.clear();
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             float[] m = moving.get(r.key);
@@ -2094,9 +2144,17 @@ final class NotifCenter extends View {
                 case R_MEDIA:
                     drawMedia(c, y, a, now);
                     break;
-                case R_CARD:
+                case R_CARD: {
+                    float[] g = grow.get(r.key);
+                    float sc = g != null ? g[2] : 1f;
+                    int s3 = c.save();
+                    if (Math.abs(sc - 1f) > 0.001f) {
+                        c.scale(sc, sc, left + cw / 2f, y + hNow(r.item));
+                    }
                     drawCard(c, r.item, left + offset(r.item), y, cw, a);
+                    c.restoreToCount(s3);
                     break;
+                }
                 case R_STACK:
                     drawStack(c, r, y, a);
                     break;
@@ -2405,12 +2463,14 @@ final class NotifCenter extends View {
     }
 
     private void drawCard(Canvas c, Item it, float x, float y, float w, float a) {
-        float h = it.h;
+        float h = hNow(it);
         rect.set(x, y, x + w, y + h);
         glass(c, rect, CARD_R * u, a, CARD_FILL);
         float is = ICON * u;
         float th = it.textH > 0f ? it.textH : h;
-        float iy = y + (th - is) / 2f + 0.5f * u;
+        float iy = y + (Math.min(th, h) - is) / 2f + 0.5f * u;
+        int clipSave = c.save();
+        c.clipRect(x, y, x + w, y + h);
         if (it.icon != null) {
             rect.set(x + ICON_X * u, iy, x + ICON_X * u + is, iy + is);
             bmp.setAlpha(Math.round(255 * a));
@@ -2432,7 +2492,11 @@ final class NotifCenter extends View {
             it.body.draw(c);
             c.restoreToCount(save);
         }
-        if (h > th + 1f && !it.acts.isEmpty()) drawActs(c, it, x, y + th, w, a);
+        if (h > th + 1f && !it.acts.isEmpty()) {
+            float open = clamp((h - th) / ((ACT_H + ACT_PAD) * u));
+            drawActs(c, it, x, y + th, w, a * open * open);
+        }
+        c.restoreToCount(clipSave);
     }
 
     /** An opened notification's buttons: one row of glass capsules under its text. */
@@ -2483,6 +2547,15 @@ final class NotifCenter extends View {
 
     /** A stack: the cards behind, smaller and lower, show only below the ones in front. */
     private void drawStack(Canvas c, Row r, float top, float a) {
+        inStack = true;
+        try {
+            drawStack0(c, r, top, a);
+        } finally {
+            inStack = false;
+        }
+    }
+
+    private void drawStack0(Canvas c, Row r, float top, float a) {
         Item first = r.item;
         int behind = Math.min(3, r.stackItems.size() - 1);
         float x0 = left + offset(first);
@@ -2494,6 +2567,7 @@ final class NotifCenter extends View {
             float s = STACK_SCALE[k - 1];
             float bk = bottom0 + STACK_DY[k - 1] * u;
             stackedAt.put(it.key, bk - it.h);
+            stackedScale.put(it.key, s);
             int save = c.save();
             clip.reset();
             addSquircle(clip, x0, top, x0 + cw, bottom0, CARD_R * u);
@@ -3029,6 +3103,11 @@ final class NotifCenter extends View {
                 invalidate();
                 return;
             case R_FOLD:
+                {
+                    float[] fm = moving.get(r.key);
+                    moving.put("stack:" + r.stackId, new float[]{
+                            (fm != null ? fm[0] : r.y) + r.h, 0f, 1f});
+                }
                 openStacks.remove(r.stackId);
                 if (REST.equals(r.stackId)) {
                     for (Iterator<String> i = openStacks.iterator(); i.hasNext(); ) {
@@ -3204,6 +3283,7 @@ final class NotifCenter extends View {
                 tv.setText(ch);
                 tv.setTextColor(0xFFFFFFFF);
                 tv.setTextSize(15);
+                tv.setTypeface(face(400, 15f));
                 tv.setSingleLine(true);
                 tv.setPadding(Math.round(14 * dp), Math.round(8 * dp), Math.round(14 * dp),
                         Math.round(8 * dp));
@@ -3248,6 +3328,7 @@ final class NotifCenter extends View {
         field.setTextColor(0xFFFFFFFF);
         field.setHintTextColor(0x8CFFFFFF);
         field.setTextSize(17);
+        field.setTypeface(face(400, 17f));
         CharSequence label = input != null ? input.getLabel() : null;
         field.setHint(label != null && label.length() > 0 ? label
                 : Lang.t("Ответить", "Reply") + (it.title != null ? " · " + it.title : ""));
@@ -3263,7 +3344,7 @@ final class NotifCenter extends View {
         send.setText("↑");
         send.setTextColor(0xFFFFFFFF);
         send.setTextSize(20);
-        send.setTypeface(Typeface.DEFAULT_BOLD);
+        send.setTypeface(face(700, 20f));
         send.setGravity(android.view.Gravity.CENTER);
         android.graphics.drawable.GradientDrawable sendBg =
                 new android.graphics.drawable.GradientDrawable();
