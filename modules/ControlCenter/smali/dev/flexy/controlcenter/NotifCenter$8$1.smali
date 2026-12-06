@@ -51,7 +51,7 @@
         }
     .end annotation
 
-    .line 1077
+    .line 1244
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$8;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->val$a:Landroid/graphics/Bitmap;
@@ -70,7 +70,7 @@
 .method public run()V
     .registers 6
 
-    .line 1080
+    .line 1247
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$8;
 
     iget v0, v0, Ldev/flexy/controlcenter/NotifCenter$8;->val$g:I
@@ -80,7 +80,7 @@
     iget-object v1, v1, Ldev/flexy/controlcenter/NotifCenter$8;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->gen:I
-    invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1600(Ldev/flexy/controlcenter/NotifCenter;)I
+    invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1500(Ldev/flexy/controlcenter/NotifCenter;)I
 
     move-result v1
 
@@ -111,7 +111,7 @@
 
     goto :goto_8a
 
-    .line 1081
+    .line 1248
     :cond_25
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$8;
 
@@ -120,9 +120,9 @@
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->val$a:Landroid/graphics/Bitmap;
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdSharp:Landroid/graphics/Bitmap;
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1702(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1602(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 1082
+    .line 1249
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$8;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$8;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -130,9 +130,9 @@
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->val$b:Landroid/graphics/Bitmap;
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdMid:Landroid/graphics/Bitmap;
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1802(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1702(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 1083
+    .line 1250
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$8;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$8;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -140,9 +140,9 @@
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->val$c:Landroid/graphics/Bitmap;
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdFull:Landroid/graphics/Bitmap;
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1902(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1802(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 1084
+    .line 1251
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$8;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$8;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -152,23 +152,23 @@
     move-result-wide v1
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdAt:J
-    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->access$2002(Ldev/flexy/controlcenter/NotifCenter;J)J
+    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->access$1902(Ldev/flexy/controlcenter/NotifCenter;J)J
 
-    .line 1085
+    .line 1252
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->loggedCapture:Z
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$2100()Z
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$2000()Z
 
     move-result v0
 
     if-nez v0, :cond_82
 
-    .line 1086
+    .line 1253
     const/4 v0, 0x1
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->loggedCapture:Z
-    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$2102(Z)Z
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$2002(Z)Z
 
-    .line 1087
+    .line 1254
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
@@ -183,9 +183,9 @@
 
     iget-object v1, v1, Ldev/flexy/controlcenter/NotifCenter$8;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 1088
+    .line 1255
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->bdAt:J
-    invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->access$2000(Ldev/flexy/controlcenter/NotifCenter;)J
+    invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1900(Ldev/flexy/controlcenter/NotifCenter;)J
 
     move-result-wide v1
 
@@ -194,7 +194,7 @@
     iget-object v3, v3, Ldev/flexy/controlcenter/NotifCenter$8;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->shownAt:J
-    invoke-static {v3}, Ldev/flexy/controlcenter/NotifCenter;->access$2200(Ldev/flexy/controlcenter/NotifCenter;)J
+    invoke-static {v3}, Ldev/flexy/controlcenter/NotifCenter;->access$2100(Ldev/flexy/controlcenter/NotifCenter;)J
 
     move-result-wide v3
 
@@ -214,10 +214,10 @@
 
     move-result-object v0
 
-    .line 1087
+    .line 1254
     invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
 
-    .line 1090
+    .line 1257
     :cond_82
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$8$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$8;
 
@@ -225,10 +225,10 @@
 
     invoke-virtual {v0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 1091
+    .line 1258
     return-void
 
-    .line 1080
+    .line 1247
     :cond_8a
     :goto_8a
     return-void

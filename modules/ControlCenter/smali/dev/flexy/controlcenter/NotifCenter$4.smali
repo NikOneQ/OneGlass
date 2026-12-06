@@ -18,7 +18,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 487
+    .line 490
     invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
 
     return-void
@@ -29,7 +29,7 @@
 .method protected beforeHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
     .registers 5
 
-    .line 491
+    .line 494
     const/4 v0, 0x0
 
     :try_start_1
@@ -57,7 +57,7 @@
 
     check-cast v2, Landroid/view/MotionEvent;
 
-    .line 492
+    .line 495
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->route(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;Landroid/view/View;Landroid/view/MotionEvent;)Z
     invoke-static {p1, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->access$700(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;Landroid/view/View;Landroid/view/MotionEvent;)Z
 
@@ -65,32 +65,32 @@
 
     if-eqz v1, :cond_23
 
-    .line 493
+    .line 496
     sget-object v1, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
 
     invoke-virtual {p1, v1}, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->setResult(Ljava/lang/Object;)V
     :try_end_23
     .catchall {:try_start_1 .. :try_end_23} :catchall_24
 
-    .line 498
+    .line 501
     :cond_23
     goto :goto_2d
 
-    .line 495
+    .line 498
     :catchall_24
     move-exception p1
 
-    .line 496
+    .line 499
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->owning:Z
     invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$802(Z)Z
 
-    .line 497
+    .line 500
     const-string v0, "notification center: touch"
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->say(Ljava/lang/String;Ljava/lang/Throwable;)V
     invoke-static {v0, p1}, Ldev/flexy/controlcenter/NotifCenter;->access$900(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 499
+    .line 502
     :goto_2d
     return-void
 .end method

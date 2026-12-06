@@ -252,7 +252,10 @@ final class NotifCenter extends View {
     private static WeakReference<NotifCenter> self = new WeakReference<>(null);
     private static WeakReference<ViewGroup> host = new WeakReference<>(null);
     private static WeakReference<View> stack = new WeakReference<>(null);
-    private static WeakReference<View> header = new WeakReference<>(null);
+    /** One UI's views that we clipped to nothing; only these are given back. */
+    private static final java.util.ArrayList<WeakReference<View>> hidden = new java.util.ArrayList<>();
+    private static long scannedAt;
+    private static boolean dumped;
     private static boolean enabled = true;
     private static boolean observing;
     private static boolean hooked;
@@ -510,7 +513,7 @@ final class NotifCenter extends View {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam p) {
                     NotifCenter v = self.get();
-                    if (v != null && v.shown && p.thisObject == stack.get()) {
+                    if (v != null && v.shown && isHidden(p.thisObject)) {
                         p.setResult(Boolean.FALSE);
                     }
                 }
@@ -830,31 +833,195 @@ final class NotifCenter extends View {
         if (getTranslationX() != tx) setTranslationX(tx);
     }
 
+    /** Ids of One UI's shade views that sit under the notification center. */
+    private static final String[] HIDE_IDS = {
+        "notification_stack_scroller", "shade_header", "shade_header_root", "split_shade_status_bar",
+        "qs_header", "header_clock", "header_date", "clock", "date", "date_view", "date_clock",
+        "scrim_notifications", "notification_shelf", "now_bar", "nowbar", "notification_panel_header",
+        "quick_qs_status_icons", "shade_header_system_icons", "privacy_container", "carrier_group",
+    };
+
+    /** Words in the class names of One UI's shade views that sit under the notification center. */
+    private static final String[] HIDE_CLASSES = {
+        "NotificationStackScroll", "NotificationShelf", "ExpandableNotificationRow", "NotificationSection",
+        "NotificationBackground", "NotificationsScrim", "ShadeHeader", "StatusBarHeader", "QSHeader",
+        "Clock", "DateView", "NowBar", "Nowbar", "HeadsUp",
+    };
+
+    /**
+     * Clips every One UI view under the notification center to nothing (and gives back only
+     * the ones we clipped). The whole shade window is searched, not just the first match: One
+     * UI keeps its header clock and its notification backgrounds in more than one place.
+     */
     private static void hideOneUi(boolean hide) {
         ViewGroup c = host.get();
+        if (!hide) {
+            for (WeakReference<View> r : hidden) {
+                View v = r.get();
+                if (v == null) continue;
+                Rect b = v.getClipBounds();
+                if (b != null && b.isEmpty()) v.setClipBounds(null);
+            }
+            hidden.clear();
+            stack = new WeakReference<>(null);
+            scannedAt = 0L;
+            return;
+        }
         if (c == null) return;
-        View s = stack.get();
-        if (s == null || !s.isAttachedToWindow()) {
-            s = find(c.getRootView(), id(c, "notification_stack_scroller"));
-            stack = new WeakReference<>(s);
+        long now = SystemClock.uptimeMillis();
+        if (scannedAt == 0L || now - scannedAt > 400L) {
+            scannedAt = now;
+            View root = c.getRootView();
+            java.util.HashSet<Integer> ids = new java.util.HashSet<>();
+            for (String n : HIDE_IDS) {
+                int i = id(c, n);
+                if (i != 0) ids.add(i);
+            }
+            java.util.ArrayList<View> keep = new java.util.ArrayList<>();
+            NotifCenter me = self.get();
+            if (me != null) keep.add(me);
+            collectCc(root, keep);
+            java.util.ArrayList<View> found = new java.util.ArrayList<>();
+            scan(root, ids, keep, found);
+            View h = motionChild(c);
+            if (h != null && !found.contains(h)) {
+                boolean ok = true;
+                for (View k : keep) {
+                    if (holds(h, k)) ok = false;
+                }
+                if (ok) found.add(h);
+            }
+            for (View v : found) {
+                if (isHidden(v)) continue;
+                Rect b = v.getClipBounds();
+                if (b != null && b.isEmpty()) continue; // someone else hid it: theirs to give back
+                hidden.add(new WeakReference<>(v));
+                if (stack.get() == null && kind(v, "NotificationStackScroll")) stack = new WeakReference<>(v);
+            }
+            if (!dumped) {
+                dumped = true;
+                dump(root, keep);
+            }
         }
-        View h = header.get();
-        if (h == null || h.getParent() != c) {
-            h = motionChild(c);
-            header = new WeakReference<>(h);
+        for (WeakReference<View> r : hidden) {
+            View v = r.get();
+            if (v == null) continue;
+            Rect b = v.getClipBounds();
+            if (b == null || !b.isEmpty()) v.setClipBounds(NOTHING);
         }
-        clipped(s, hide);
-        clipped(h, hide);
     }
 
-    private static void clipped(View v, boolean hide) {
-        if (v == null) return;
+    static boolean isHidden(Object o) {
+        if (o == null) return false;
+        for (WeakReference<View> r : hidden) {
+            if (r.get() == o) return true;
+        }
+        return false;
+    }
+
+    /** Control Center's views: never hidden, nor anything holding them. */
+    private static void collectCc(View v, java.util.ArrayList<View> out) {
+        if (v instanceof CCView) {
+            out.add(v);
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectCc(g.getChildAt(i), out);
+        }
+    }
+
+    private static boolean holds(View v, View inner) {
+        for (Object p = inner; p instanceof View; p = ((View) p).getParent()) {
+            if (p == v) return true;
+        }
+        return false;
+    }
+
+    private static boolean kind(View v, String word) {
+        for (Class<?> k = v.getClass(); k != null && k != View.class && k != ViewGroup.class; k = k.getSuperclass()) {
+            String n = k.getName();
+            if (n.startsWith("android.") || n.startsWith("java.")) return false;
+            if (n.substring(n.lastIndexOf('.') + 1).contains(word)) return true;
+        }
+        return false;
+    }
+
+    private static boolean wanted(View v, java.util.Set<Integer> ids) {
+        if (v.getId() != View.NO_ID && ids.contains(v.getId())) return true;
+        for (String w : HIDE_CLASSES) {
+            if (kind(v, w)) return true;
+        }
+        return false;
+    }
+
+    private static void scan(View v, java.util.Set<Integer> ids, java.util.List<View> keep, java.util.List<View> out) {
+        boolean holdsKept = false;
+        for (View k : keep) {
+            if (k == v) return; // ours, or Control Center's: leave the whole branch alone
+            if (holds(v, k)) holdsKept = true;
+        }
+        if (!holdsKept && v.getVisibility() == View.VISIBLE && wanted(v, ids)) {
+            out.add(v);
+            return; // clipping it hides everything inside
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) scan(g.getChildAt(i), ids, keep, out);
+        }
+    }
+
+    /** Once: the shade window's views, so whatever of One UI still shows can be named. */
+    private static void dump(View root, java.util.List<View> keep) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            dump(root, keep, 0, sb);
+            String all = sb.toString();
+            int part = 1;
+            for (int i = 0; i < all.length(); part++) {
+                int end = Math.min(all.length(), i + 3500);
+                if (end < all.length()) {
+                    int nl = all.lastIndexOf('\n', end);
+                    if (nl > i) end = nl + 1;
+                }
+                XLog.i("notification center: shade views " + part + "\n" + all.substring(i, end));
+                i = end;
+            }
+        } catch (Throwable t) {
+            XLog.e("notification center: dump", t);
+        }
+    }
+
+    private static void dump(View v, java.util.List<View> keep, int depth, StringBuilder sb) {
+        if (depth > 14 || sb.length() > 40000) return;
+        for (int i = 0; i < depth; i++) sb.append(' ');
+        String n = v.getClass().getName();
+        sb.append(n.substring(n.lastIndexOf('.') + 1));
+        if (v.getId() != View.NO_ID) {
+            try {
+                sb.append(" #").append(v.getResources().getResourceEntryName(v.getId()));
+            } catch (Throwable t) {
+                sb.append(" #?");
+            }
+        }
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        sb.append(' ').append(at[0]).append(',').append(at[1]).append(' ')
+                .append(v.getWidth()).append('x').append(v.getHeight());
+        if (v.getVisibility() != View.VISIBLE) sb.append(v.getVisibility() == View.GONE ? " gone" : " invisible");
+        if (v.getAlpha() < 1f) sb.append(" a").append(Math.round(v.getAlpha() * 100f));
         Rect b = v.getClipBounds();
-        boolean is = b != null && b.isEmpty();
-        if (hide && !is) {
-            v.setClipBounds(NOTHING);
-        } else if (!hide && is) {
-            v.setClipBounds(null);
+        if (b != null && b.isEmpty()) sb.append(" clipped");
+        if (isHidden(v)) sb.append(" HIDDEN");
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null) sb.append(" \"").append(t.length() > 24 ? t.subSequence(0, 24) : t).append('"');
+        }
+        sb.append('\n');
+        if (keep.contains(v) || isHidden(v) || v.getVisibility() == View.GONE) return;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) dump(g.getChildAt(i), keep, depth + 1, sb);
         }
     }
 

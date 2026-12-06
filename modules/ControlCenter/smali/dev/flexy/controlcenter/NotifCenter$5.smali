@@ -18,7 +18,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 509
+    .line 512
     invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
 
     return-void
@@ -27,9 +27,9 @@
 
 # virtual methods
 .method protected beforeHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
-    .registers 4
+    .registers 3
 
-    .line 512
+    .line 515
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->self:Ljava/lang/ref/WeakReference;
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$000()Ljava/lang/ref/WeakReference;
 
@@ -41,35 +41,30 @@
 
     check-cast v0, Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 513
-    if-eqz v0, :cond_23
+    .line 516
+    if-eqz v0, :cond_1f
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->shown:Z
     invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$100(Ldev/flexy/controlcenter/NotifCenter;)Z
 
     move-result v0
 
-    if-eqz v0, :cond_23
+    if-eqz v0, :cond_1f
 
     iget-object v0, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
 
-    # getter for: Ldev/flexy/controlcenter/NotifCenter;->stack:Ljava/lang/ref/WeakReference;
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1000()Ljava/lang/ref/WeakReference;
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->isHidden(Ljava/lang/Object;)Z
 
-    move-result-object v1
+    move-result v0
 
-    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+    if-eqz v0, :cond_1f
 
-    move-result-object v1
-
-    if-ne v0, v1, :cond_23
-
-    .line 514
+    .line 517
     sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
 
     invoke-virtual {p1, v0}, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->setResult(Ljava/lang/Object;)V
 
-    .line 516
-    :cond_23
+    .line 519
+    :cond_1f
     return-void
 .end method
