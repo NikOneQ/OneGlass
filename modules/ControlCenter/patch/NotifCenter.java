@@ -1454,6 +1454,9 @@ final class NotifCenter extends View {
             if (ours) drawShot(c, full, mid, sharp, in, s);
         }
         float da = dim * (through || sn != null ? 1f : in);
+        // One UI's window blur can run ahead of our clock (a quick swipe): dim at least as much
+        // as it blurs, so the blur never shows undimmed (a grey veil) for a moment.
+        if (through) da = Math.max(da, SystemBlur.tonePart());
         if (ccBlur) {
             // As Control Center: black at 50 % over the window blur (CCView, JOIN_MIN_ALPHA),
             // 55 % over a screen capture (BackdropPainter.DIM, alpha 140).

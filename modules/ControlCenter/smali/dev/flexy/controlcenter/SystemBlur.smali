@@ -4385,3 +4385,62 @@
 
     goto :goto_62
 .end method
+
+# How much of our tone One UI's window blur carries now: min(1, fraction / CURVE_FULL), the
+# same share write() puts into the curve; 0 when the window blur is not the backdrop.
+.method static tonePart()F
+    .registers 2
+
+    sget v0, Ldev/flexy/controlcenter/SystemBlur;->mode:I
+
+    if-nez v0, :cond_none
+
+    sget v0, Ldev/flexy/controlcenter/SystemBlur;->snapF:F
+
+    const v1, 0x3f19999a    # 0.6f
+
+    div-float/2addr v0, v1
+
+    const/high16 v1, 0x3f800000    # 1.0f
+
+    invoke-static {v0, v1}, Ljava/lang/Math;->min(FF)F
+
+    move-result v0
+
+    const/4 v1, 0x0
+
+    invoke-static {v0, v1}, Ljava/lang/Math;->max(FF)F
+
+    move-result v0
+
+    return v0
+
+    :cond_none
+    const/4 v0, 0x0
+
+    return v0
+.end method
+
+# Control Center's dimming drive: its own ease on the opening progress, but never behind One
+# UI's window blur, so the blur never shows undimmed (the grey veil while opening).
+.method static dimDrive(F)F
+    .registers 3
+
+    const v0, 0x3f266666    # 0.65f
+
+    div-float v0, p0, v0
+
+    invoke-static {v0}, Ldev/flexy/controlcenter/Style;->easeOut(F)F
+
+    move-result v0
+
+    invoke-static {}, Ldev/flexy/controlcenter/SystemBlur;->tonePart()F
+
+    move-result v1
+
+    invoke-static {v0, v1}, Ljava/lang/Math;->max(FF)F
+
+    move-result v0
+
+    return v0
+.end method

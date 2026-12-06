@@ -10369,11 +10369,7 @@
     mul-float v18, v5, v4
 
     .line 3283
-    const v5, 0x3f266666    # 0.65f
-
-    div-float v5, v14, v5
-
-    invoke-static {v5}, Ldev/flexy/controlcenter/Style;->easeOut(F)F
+    invoke-static {v14}, Ldev/flexy/controlcenter/SystemBlur;->dimDrive(F)F
 
     move-result v5
 
