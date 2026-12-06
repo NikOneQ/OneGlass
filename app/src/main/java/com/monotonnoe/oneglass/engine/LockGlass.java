@@ -109,6 +109,9 @@ final class LockGlass {
     static final int G_RIM = 49;
     /** [50] a stencil font's cuts filled (1, 9.10; 0: the pieces kept, as the font cuts them). */
     static final int G_BRIDGE = 50;
+    /** [51] the glass's colour (RGB, 0: none), [52] how far it goes (%). 9.18. */
+    static final int G_TINT = 51;
+    static final int G_TINT_AMOUNT = 52;
     /** The app's own clock glass values ([42] to [50]), sent straight to System UI. */
     static final String EXTRA_CLOCK_GLASS = "clock_glass";
     /**
@@ -174,6 +177,8 @@ final class LockGlass {
             + "uniform float ring;\n"
             + "uniform float ringAt;\n"
             + "uniform float ringW;\n"
+            + "uniform float3 tint;\n"
+            + "uniform float tintAmt;\n"
             + "half4 main(float2 p) {\n"
             // Only the digit's own pixels: the margin round it is for the lens to read from.
             + "    if (p.x < box.x || p.y < box.y || p.x > box.z || p.y > box.w) return half4(0.0);\n"
@@ -193,6 +198,13 @@ final class LockGlass {
             // The fill: saturated, then white light added.
             + "    half l = dot(b, half3(0.2126, 0.7152, 0.0722));\n"
             + "    half3 col = (half3(l) + (b - half3(l)) * half(sat)) * half(gain) + half(lift);\n"
+            // 9.18: the colour chosen for the clock: the glass's own light kept, its hue moved.
+            + "    if (tintAmt > 0.0) {\n"
+            + "        float cl = dot(float3(col), float3(0.2126, 0.7152, 0.0722));\n"
+            + "        float tl = max(dot(tint, float3(0.2126, 0.7152, 0.0722)), 0.05);\n"
+            + "        float3 tc = clamp(tint * (cl / tl), 0.0, 1.0);\n"
+            + "        col = half3(mix(float3(col), tc, tintAmt));\n"
+            + "    }\n"
             // The rim and the glow under the top and bottom edges.
             + "    float up = max(-n.y, 0.0);\n"
             + "    float dn = max(n.y, 0.0);\n"
@@ -312,7 +324,7 @@ final class LockGlass {
         }
     }
 
-    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 6, 100, 100, 15, 100, 100, 100, 29, 50, 141, 100, 28, 100, 1};
+    static volatile int[] settings = {1, 163, 1, 95, 10, 20, 14, 5, 1, 49, 93, 58, 1, 24, 15, 6, 50, 0, 0, 60, 0, 1, 0, 1, 8, 30, 0, 3, 1, 1, 1, 0, 0, 0, 100, 100, 24, 6, 100, 100, 15, 100, 100, 100, 29, 50, 141, 100, 28, 100, 1, 0, 60};
     private static Context app;
     /** Bumped when the picture or the settings change, so digits rebuild their glass. */
     private static int generation;
@@ -1413,6 +1425,11 @@ final class LockGlass {
             glass.setFloatUniform("ring", Math.min(1f, DEPTH_SHADE * FIT_RING * setting(s, G_RING, 1f)));
             glass.setFloatUniform("ringAt", FIT_RING_AT_DP * unit);
             glass.setFloatUniform("ringW", Math.max(0.7f, FIT_RING_W_DP * unit));
+            int rgb = s.length > G_TINT ? s[G_TINT] : 0;
+            float amt = rgb != 0 ? Math.max(0f, Math.min(1f, setting(s, G_TINT_AMOUNT, 0.6f))) : 0f;
+            glass.setFloatUniform("tint", ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f,
+                    (rgb & 255) / 255f);
+            glass.setFloatUniform("tintAmt", amt);
             RenderEffect shade = RenderEffect.createRuntimeShaderEffect(glass, "content");
             // The fill kept with the effect: record() draws what this effect was made for.
             fill = frosted != null ? frostedFill : null;

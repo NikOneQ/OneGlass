@@ -241,6 +241,8 @@
     <string name="clock_refraction_label">Refraction</string>
     <string name="clock_bevel_label">Lens Width</string>
     <string name="clock_depth_label">Edge Shadow</string>
+    <string name="clock_tint_label">Clock Colour</string>
+    <string name="clock_tint_amount_label">Colour Strength</string>
     <string name="clock_bridge">Fill the Font\'s Cuts</string>
     <string name="clock_bridge_sub">A stencil clock font cuts its digits into pieces; the glass fills the cuts so each digit is one piece of glass.</string>
     <string name="clock_highlight_label">Rim Light</string>

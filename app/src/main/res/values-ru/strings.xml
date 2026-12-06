@@ -239,6 +239,8 @@
     <string name="clock_refraction_label">Преломление</string>
     <string name="clock_bevel_label">Ширина линзы</string>
     <string name="clock_depth_label">Тень у края</string>
+    <string name="clock_tint_label">Цвет часов</string>
+    <string name="clock_tint_amount_label">Сила цвета</string>
     <string name="clock_bridge">Заполнять вырезы шрифта</string>
     <string name="clock_bridge_sub">Трафаретный шрифт часов режет цифры на части; стекло заполняет вырезы, и каждая цифра становится одним куском стекла.</string>
     <string name="clock_highlight_label">Блик</string>

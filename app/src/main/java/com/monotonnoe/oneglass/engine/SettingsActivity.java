@@ -116,6 +116,7 @@ public final class SettingsActivity extends Activity implements Intro.Host {
     private int tintColor;
     private TextView tintFooter;
     private LinearLayout tintRow;
+    private LinearLayout clockTintRow;
     private GlassSlider tintedSlider;
     private TextView transferFooter;
     private Ui ui;
@@ -705,6 +706,75 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         }
     }
 
+    /** The clock glass's colour (RGB, 0: none). */
+    void pickClockTint(int color) {
+        glass[Settings.CG_TINT] = color & 0xFFFFFF;
+        if (clockTintRow != null) {
+            for (int i = 0; i < clockTintRow.getChildCount(); i++) clockTintRow.getChildAt(i).invalidate();
+        }
+        applyPreview();
+        save();
+    }
+
+    void customClockTint() {
+        EditText editText = new EditText(this);
+        editText.setHint("#RRGGBB");
+        editText.setSingleLine(true);
+        int cur = glass[Settings.CG_TINT];
+        if (cur != 0) editText.setText(String.format(Locale.ROOT, "#%06X", cur & 0xFFFFFF));
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(ui.px(20.0f), ui.px(8.0f), ui.px(20.0f), PERCENT);
+        box.addView(editText, new LinearLayout.LayoutParams(-1, -2));
+        new AlertDialog.Builder(this).setTitle(R.string.tint_custom).setView(box)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    try {
+                        int c = Color.parseColor(editText.getText().toString().trim()) & 0xFFFFFF;
+                        pickClockTint(c);
+                    } catch (IllegalArgumentException e) {
+                        android.widget.Toast.makeText(this, R.string.tint_invalid, android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton(android.R.string.cancel, (DialogInterface.OnClickListener) null).show();
+    }
+
+    private final class ClockChip extends View {
+        private final int color;
+        private final Paint paint = new Paint(1);
+
+        ClockChip(int color) {
+            super(SettingsActivity.this);
+            this.color = color;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cx = getWidth() / 2.0f;
+            float cy = getHeight() / 2.0f;
+            float min = Math.min(cx, cy);
+            boolean on = (glass[Settings.CG_TINT] & 0xFFFFFF) == color;
+            float r = on ? min - ui.dp(5.0f) : min - ui.dp(2.0f);
+            paint.setStyle(Paint.Style.FILL);
+            if (color == 0) {
+                paint.setColor(-1);
+                canvas.drawArc(cx - r, cy - r, cx + r, cy + r, 135.0f, 180.0f, true, paint);
+                paint.setColor(-14935010);
+                canvas.drawArc(cx - r, cy - r, cx + r, cy + r, 315.0f, 180.0f, true, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(Math.max(1.0f, ui.dp(0.5f)));
+                paint.setColor(ui.separator);
+                canvas.drawCircle(cx, cy, r, paint);
+            } else {
+                paint.setColor(color | 0xFF000000);
+                canvas.drawCircle(cx, cy, r, paint);
+            }
+            if (on) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(ui.dp(2.5f));
+                paint.setColor(ui.accent);
+                canvas.drawCircle(cx, cy, min - ui.dp(1.5f), paint);
+            }
+        }
+    }
+
     void pickTint(int color) {
         tintColor = color == 0 ? 0 : 0xFF000000 | color;
         if (tintColor != 0 && opacity == 0) {
@@ -777,6 +847,28 @@ public final class SettingsActivity extends Activity implements Intro.Host {
         slider(clock.card, R.string.clock_bevel_label, Settings.CG_LENS, PERCENT);
         slider(clock.card, R.string.clock_highlight_label, Settings.CG_RIM, PERCENT);
         slider(clock.card, R.string.clock_depth_label, Settings.CG_RING, PERCENT);
+        // 9.18: the clock glass's colour.
+        slider(clock.card, R.string.clock_tint_amount_label, Settings.CG_TINT_AMOUNT, PERCENT);
+        HorizontalScrollView clockScroll = new HorizontalScrollView(this);
+        clockScroll.setHorizontalScrollBarEnabled(false);
+        clockScroll.setClipToPadding(false);
+        clockTintRow = new LinearLayout(this);
+        clockTintRow.setOrientation(LinearLayout.HORIZONTAL);
+        clockTintRow.setPadding(PERCENT, ui.px(6.0f), PERCENT, ui.px(6.0f));
+        clockScroll.addView(clockTintRow);
+        for (int c : TINT_COLORS) {
+            ClockChip chip = new ClockChip(c);
+            chip.setOnClickListener(v -> pickClockTint(c));
+            chip.setContentDescription(c == 0 ? getString(R.string.tint_automatic)
+                    : String.format(Locale.ROOT, "#%06X", c));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(40.0f), ui.px(40.0f));
+            lp.setMarginEnd(ui.px(8.0f));
+            clockTintRow.addView(chip, lp);
+        }
+        TextView clockTintTitle = rows.text(getString(R.string.clock_tint_label), 17.0f, ui.label);
+        clockTintTitle.setPadding(PERCENT, ui.px(8.0f), PERCENT, PERCENT);
+        rows.cell(clock.card, clockScroll).addView(clockTintTitle, PERCENT);
+        rows.actionRow(clock.card, getString(R.string.tint_custom), false, () -> customClockTint());
         // 9.10: a stencil font's cuts filled, so each digit is one body of glass.
         toggle(clock.card, R.string.clock_bridge, R.string.clock_bridge_sub, Settings.CG_BRIDGE);
         Rows.Section section3 = this.rows.section(linearLayout, getString(R.string.font), getString(R.string.font_hint));
