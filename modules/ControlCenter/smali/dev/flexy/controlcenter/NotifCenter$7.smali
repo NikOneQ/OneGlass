@@ -22,7 +22,7 @@
 .method constructor <init>(Landroid/os/Handler;Landroid/content/Context;)V
     .registers 3
 
-    .line 782
+    .line 802
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$7;->val$c:Landroid/content/Context;
 
     invoke-direct {p0, p1}, Landroid/database/ContentObserver;-><init>(Landroid/os/Handler;)V
@@ -35,21 +35,21 @@
 .method public onChange(Z)V
     .registers 2
 
-    .line 785
+    .line 805
     const/4 p1, 0x1
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->customStale:Z
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$1102(Z)Z
 
-    .line 786
+    .line 806
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$7;->val$c:Landroid/content/Context;
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->readSetting(Landroid/content/Context;)V
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$1200(Landroid/content/Context;)V
 
-    .line 787
+    .line 807
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->update()V
 
-    .line 788
+    .line 808
     return-void
 .end method

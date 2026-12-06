@@ -1,4 +1,4 @@
-.class Ldev/flexy/controlcenter/NcIcons$9$1;
+.class Ldev/flexy/controlcenter/NcIcons$10$1;
 .super Ljava/lang/Object;
 .source "NcIcons.java"
 
@@ -8,7 +8,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NcIcons$9;->run()V
+    value = Ldev/flexy/controlcenter/NcIcons$10;->run()V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -18,13 +18,13 @@
 
 
 # instance fields
-.field final synthetic this$0:Ldev/flexy/controlcenter/NcIcons$9;
+.field final synthetic this$0:Ldev/flexy/controlcenter/NcIcons$10;
 
 .field final synthetic val$ps:Ljava/util/List;
 
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NcIcons$9;Ljava/util/List;)V
+.method constructor <init>(Ldev/flexy/controlcenter/NcIcons$10;Ljava/util/List;)V
     .registers 3
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
@@ -43,10 +43,10 @@
         }
     .end annotation
 
-    .line 678
-    iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$9$1;->this$0:Ldev/flexy/controlcenter/NcIcons$9;
+    .line 808
+    iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$10$1;->this$0:Ldev/flexy/controlcenter/NcIcons$10;
 
-    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$9$1;->val$ps:Ljava/util/List;
+    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$10$1;->val$ps:Ljava/util/List;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -58,10 +58,10 @@
 .method public run()V
     .registers 3
 
-    .line 681
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$9$1;->this$0:Ldev/flexy/controlcenter/NcIcons$9;
+    .line 811
+    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$10$1;->this$0:Ldev/flexy/controlcenter/NcIcons$10;
 
-    iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$9;->val$activity:Landroid/app/Activity;
+    iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$10;->val$activity:Landroid/app/Activity;
 
     invoke-virtual {v0}, Landroid/app/Activity;->isDestroyed()Z
 
@@ -69,15 +69,15 @@
 
     if-nez v0, :cond_13
 
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$9$1;->this$0:Ldev/flexy/controlcenter/NcIcons$9;
+    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$10$1;->this$0:Ldev/flexy/controlcenter/NcIcons$10;
 
-    iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$9;->val$then:Ldev/flexy/controlcenter/NcIcons$PacksThen;
+    iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$10;->val$then:Ldev/flexy/controlcenter/NcIcons$PacksThen;
 
-    iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$9$1;->val$ps:Ljava/util/List;
+    iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$10$1;->val$ps:Ljava/util/List;
 
     invoke-interface {v0, v1}, Ldev/flexy/controlcenter/NcIcons$PacksThen;->run(Ljava/util/List;)V
 
-    .line 682
+    .line 812
     :cond_13
     return-void
 .end method

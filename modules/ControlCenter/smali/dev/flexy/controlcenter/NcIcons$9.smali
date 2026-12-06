@@ -3,12 +3,12 @@
 .source "NcIcons.java"
 
 # interfaces
-.implements Ljava/lang/Runnable;
+.implements Ljava/util/Comparator;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NcIcons;->withPacks(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$PacksThen;)V
+    value = Ldev/flexy/controlcenter/NcIcons;->packs(Landroid/content/pm/PackageManager;)Ljava/util/List;
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -16,30 +16,31 @@
     name = null
 .end annotation
 
+.annotation system Ldalvik/annotation/Signature;
+    value = {
+        "Ljava/lang/Object;",
+        "Ljava/util/Comparator<",
+        "Ldev/flexy/controlcenter/NcIcons$Pack;",
+        ">;"
+    }
+.end annotation
+
 
 # instance fields
-.field final synthetic val$activity:Landroid/app/Activity;
-
-.field final synthetic val$pm:Landroid/content/pm/PackageManager;
-
-.field final synthetic val$then:Ldev/flexy/controlcenter/NcIcons$PacksThen;
+.field final synthetic val$col:Ljava/text/Collator;
 
 
 # direct methods
-.method constructor <init>(Landroid/content/pm/PackageManager;Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$PacksThen;)V
-    .registers 4
+.method constructor <init>(Ljava/text/Collator;)V
+    .registers 2
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()V"
         }
     .end annotation
 
-    .line 674
-    iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$pm:Landroid/content/pm/PackageManager;
-
-    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$activity:Landroid/app/Activity;
-
-    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$then:Ldev/flexy/controlcenter/NcIcons$PacksThen;
+    .line 653
+    iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$col:Ljava/text/Collator;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -48,29 +49,44 @@
 
 
 # virtual methods
-.method public run()V
+.method public compare(Ldev/flexy/controlcenter/NcIcons$Pack;Ldev/flexy/controlcenter/NcIcons$Pack;)I
     .registers 4
 
-    .line 677
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$pm:Landroid/content/pm/PackageManager;
+    .line 656
+    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$col:Ljava/text/Collator;
 
-    # invokes: Ldev/flexy/controlcenter/NcIcons;->packs(Landroid/content/pm/PackageManager;)Ljava/util/List;
-    invoke-static {v0}, Ldev/flexy/controlcenter/NcIcons;->access$1400(Landroid/content/pm/PackageManager;)Ljava/util/List;
+    iget-object p1, p1, Ldev/flexy/controlcenter/NcIcons$Pack;->label:Ljava/lang/String;
 
-    move-result-object v0
+    iget-object p2, p2, Ldev/flexy/controlcenter/NcIcons$Pack;->label:Ljava/lang/String;
 
-    .line 678
-    # getter for: Ldev/flexy/controlcenter/NcIcons;->MAIN:Landroid/os/Handler;
-    invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$1000()Landroid/os/Handler;
+    invoke-virtual {v0, p1, p2}, Ljava/text/Collator;->compare(Ljava/lang/String;Ljava/lang/String;)I
 
-    move-result-object v1
+    move-result p1
 
-    new-instance v2, Ldev/flexy/controlcenter/NcIcons$9$1;
+    return p1
+.end method
 
-    invoke-direct {v2, p0, v0}, Ldev/flexy/controlcenter/NcIcons$9$1;-><init>(Ldev/flexy/controlcenter/NcIcons$9;Ljava/util/List;)V
+.method public bridge synthetic compare(Ljava/lang/Object;Ljava/lang/Object;)I
+    .registers 3
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x1000,
+            0x1000
+        }
+        names = {
+            null,
+            null
+        }
+    .end annotation
 
-    invoke-virtual {v1, v2}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+    .line 653
+    check-cast p1, Ldev/flexy/controlcenter/NcIcons$Pack;
 
-    .line 684
-    return-void
+    check-cast p2, Ldev/flexy/controlcenter/NcIcons$Pack;
+
+    invoke-virtual {p0, p1, p2}, Ldev/flexy/controlcenter/NcIcons$9;->compare(Ldev/flexy/controlcenter/NcIcons$Pack;Ldev/flexy/controlcenter/NcIcons$Pack;)I
+
+    move-result p1
+
+    return p1
 .end method

@@ -24,7 +24,7 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 488
+    .line 593
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -33,7 +33,7 @@
 .method synthetic constructor <init>(Ldev/flexy/controlcenter/NcIcons$1;)V
     .registers 2
 
-    .line 488
+    .line 593
     invoke-direct {p0}, Ldev/flexy/controlcenter/NcIcons$Pack;-><init>()V
 
     return-void

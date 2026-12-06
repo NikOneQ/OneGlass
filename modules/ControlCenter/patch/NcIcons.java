@@ -3,6 +3,7 @@ package dev.flexy.controlcenter;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -72,6 +73,13 @@ final class NcIcons {
     static final String PAGE = "nc_icons";
     static final String LIST = "/nc_icons";
     static final String ONE = "/nc_icon";
+    /** 2.57: System UI tells which apps post notifications (with their name and One UI icon). */
+    static final String SEEN = "/nc_seen";
+    private static final String SEEN_DIR = "nc_seen";
+    private static final String SEEN_SET = "nc_seen";
+    private static final String SEEN_LABEL = "nc_seen_l_";
+    /** The pack setting meaning "every app's own icon" (as BlurIcons' "app"). */
+    private static final String APP = "app";
     static final Uri SETTINGS = Uri.parse("content://dev.flexy.controlcenter.settings");
     private static final String DIR = "nc_icons";
     private static final int SIZE = 192;
@@ -144,6 +152,71 @@ final class NcIcons {
         int n;
         while ((n = in.read(b)) > 0) out.write(b, 0, n);
         return out.toByteArray();
+    }
+
+    /** The provider's update(): an app seen posting notifications (from System UI). */
+    static int update(Context c, Uri uri, ContentValues v) {
+        if (uri == null || v == null || !SEEN.equals(uri.getPath())) return 0;
+        String pkg = v.getAsString("pkg");
+        if (pkg == null || !safe(pkg)) return 0;
+        SharedPreferences p = prefs(c);
+        Set<String> had = p.getStringSet(SEEN_SET, null);
+        Set<String> set = had != null ? new HashSet<>(had) : new HashSet<String>();
+        set.add(pkg);
+        SharedPreferences.Editor e = p.edit().putStringSet(SEEN_SET, set);
+        String label = v.getAsString("label");
+        if (label != null && !label.isEmpty()) e.putString(SEEN_LABEL + pkg, label);
+        e.commit();
+        byte[] png = v.getAsByteArray("png");
+        if (png != null && png.length > 0) {
+            File d = new File(c.getFilesDir(), SEEN_DIR);
+            if (!d.isDirectory()) d.mkdirs();
+            try (FileOutputStream out = new FileOutputStream(new File(d, pkg + ".png"))) {
+                out.write(png);
+            } catch (Throwable ignored) {
+                // The name is enough.
+            }
+        }
+        return 1;
+    }
+
+    private static final HashSet<String> reported = new HashSet<>();
+
+    /** System UI: tell the settings app about an app with notifications, once per start. */
+    static void report(final Context c, final String pkg, final Drawable icon) {
+        synchronized (reported) {
+            if (pkg == null || !reported.add(pkg)) return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    PackageManager pm = c.getPackageManager();
+                    ContentValues v = new ContentValues();
+                    v.put("pkg", pkg);
+                    try {
+                        v.put("label", String.valueOf(pm.getApplicationLabel(
+                                pm.getApplicationInfo(pkg, 0))));
+                    } catch (Throwable ignored) {
+                        // No name then.
+                    }
+                    if (icon != null) {
+                        Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                        Drawable d = icon.getConstantState() != null
+                                ? icon.getConstantState().newDrawable().mutate() : icon;
+                        d.setBounds(0, 0, 96, 96);
+                        d.draw(new Canvas(b));
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        b.compress(Bitmap.CompressFormat.PNG, 100, out);
+                        v.put("png", out.toByteArray());
+                    }
+                    c.getContentResolver().update(Uri.withAppendedPath(SETTINGS, SEEN.substring(1)),
+                            v, null, null);
+                } catch (Throwable ignored) {
+                    // The settings app is not there.
+                }
+            }
+        }, "nc-seen").start();
     }
 
     // ---- System UI: reading them
@@ -294,14 +367,16 @@ final class NcIcons {
 
     private static void choose(final Activity activity, final Text t, final App a, final ImageView iv) {
         final File f = new File(dir(activity), a.pkg + ".png");
-        String[] items = f.isFile() ? new String[]{t.fromPack, t.pick, t.reset}
-                : new String[]{t.fromPack, t.pick};
+        String[] items = f.isFile() ? new String[]{t.fromPack, t.appIcon, t.pick, t.reset}
+                : new String[]{t.fromPack, t.appIcon, t.pick};
         new AlertDialog.Builder(activity)
                 .setTitle(a.label)
                 .setItems(items, (d, which) -> {
                     if (which == 0) {
                         fromPack(activity, t, a, iv);
                     } else if (which == 1) {
+                        appIcon(activity, a, iv);
+                    } else if (which == 2) {
                         pick(activity, a.pkg, iv);
                     } else {
                         f.delete();
@@ -447,6 +522,36 @@ final class NcIcons {
                         a.search = (a.label + " " + pkg).toLowerCase(Locale.ROOT);
                         out.add(a);
                     }
+                    // Apps that post notifications without a launcher icon (screenshots, the
+                    // system's own): as System UI told, with its name and One UI icon.
+                    SharedPreferences sp = activity.getSharedPreferences(PREFS, 0);
+                    Set<String> seenSet = sp.getStringSet(SEEN_SET, null);
+                    if (seenSet != null) {
+                        for (String pkg : new ArrayList<>(seenSet)) {
+                            if (me.equals(pkg) || !safe(pkg) || !seen.add(pkg)) continue;
+                            App a = new App();
+                            a.pkg = pkg;
+                            String l = sp.getString(SEEN_LABEL + pkg, null);
+                            try {
+                                ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                                if (l == null) l = String.valueOf(pm.getApplicationLabel(ai));
+                                a.icon = pm.getApplicationIcon(ai);
+                            } catch (Throwable ignored) {
+                                // Not visible to the settings app: what System UI sent.
+                            }
+                            if (a.icon == null) {
+                                File f = new File(new File(activity.getFilesDir(), SEEN_DIR),
+                                        pkg + ".png");
+                                Bitmap b = f.isFile() ? BitmapFactory.decodeFile(f.getPath()) : null;
+                                if (b != null) {
+                                    a.icon = new BitmapDrawable(activity.getResources(), b);
+                                }
+                            }
+                            a.label = l != null ? l : pkg;
+                            a.search = (a.label + " " + pkg).toLowerCase(Locale.ROOT);
+                            out.add(a);
+                        }
+                    }
                     final Collator col = Collator.getInstance();
                     Collections.sort(out, new Comparator<App>() {
                         @Override
@@ -505,6 +610,7 @@ final class NcIcons {
     private static String packName(Context c, Text t) {
         String p = prefs(c).getString(PACK, null);
         if (p == null) return t.none;
+        if (APP.equals(p)) return t.appIcons;
         try {
             PackageManager pm = c.getPackageManager();
             return pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString();
@@ -664,6 +770,30 @@ final class NcIcons {
         return ok;
     }
 
+    /** The app's own icon (not One UI's tray version) as its picture. */
+    private static void appIcon(Activity activity, final App a, final ImageView iv) {
+        final Context c = activity.getApplicationContext();
+        final Bitmap b = renderApp(a, SIZE);
+        if (b == null || !save(c, a.pkg, b)) return;
+        unpack(c, a.pkg);
+        iv.setImageDrawable(new BitmapDrawable(c.getResources(), b));
+        changed(c);
+    }
+
+    private static Bitmap renderApp(App a, int size) {
+        if (a.icon == null) return null;
+        try {
+            Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Drawable d = a.icon.getConstantState() != null
+                    ? a.icon.getConstantState().newDrawable().mutate() : a.icon;
+            d.setBounds(0, 0, size, size);
+            d.draw(new Canvas(b));
+            return b;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     /** The installed packs, off the main thread, then {@code then} with them. */
     private interface PacksThen {
         void run(List<Pack> packs);
@@ -691,6 +821,11 @@ final class NcIcons {
             @Override
             public void run(final List<Pack> ps) {
                 String cur = prefs(activity).getString(PACK, null);
+                // As BlurIcons: One UI's, every app's own, or a pack.
+                Pack own = new Pack();
+                own.pkg = APP;
+                own.label = t.appIcons;
+                ps.add(0, own);
                 String[] items = new String[ps.size() + 1];
                 int checked = 0;
                 items[0] = t.none;
@@ -699,7 +834,7 @@ final class NcIcons {
                     if (ps.get(i).pkg.equals(cur)) checked = i + 1;
                 }
                 AlertDialog.Builder b = new AlertDialog.Builder(activity).setTitle(t.choosePack);
-                if (ps.isEmpty()) b.setMessage(t.noPacks + ".\n\n" + t.packFooter);
+                if (ps.size() == 1) b.setMessage(t.noPacks + ".\n\n" + t.packFooter);
                 b.setSingleChoiceItems(items, checked, (d, which) -> {
                     d.dismiss();
                     applyPack(activity, t, which == 0 ? null : ps.get(which - 1), row);
@@ -727,7 +862,15 @@ final class NcIcons {
                             if (safe(pkg)) new File(dir(app), pkg + ".png").delete();
                         }
                         Set<String> now = new HashSet<>();
-                        PackData d = pack != null ? open(app, pack.pkg) : null;
+                        boolean own = pack != null && APP.equals(pack.pkg);
+                        PackData d = pack != null && !own ? open(app, pack.pkg) : null;
+                        if (own) {
+                            for (App a : list) {
+                                if (new File(dir(app), a.pkg + ".png").isFile()) continue; // by hand
+                                Bitmap b = renderApp(a, SIZE);
+                                if (b != null && save(app, a.pkg, b)) now.add(a.pkg);
+                            }
+                        }
                         if (d != null) {
                             for (App a : list) {
                                 if (new File(dir(app), a.pkg + ".png").isFile()) continue; // by hand
@@ -737,7 +880,7 @@ final class NcIcons {
                                 if (b != null && save(app, a.pkg, b)) now.add(a.pkg);
                             }
                         }
-                        p.edit().putString(PACK, d != null ? pack.pkg : null)
+                        p.edit().putString(PACK, d != null || own ? pack.pkg : null)
                                 .putStringSet(PACK_APPS, now).commit();
                         final int n = now.size();
                         final Set<String> touched = new HashSet<>(was);
@@ -964,7 +1107,7 @@ final class NcIcons {
     private static final class Text {
         String title, standard, footer, loading, noResults, pick, reset;
         String packHeader, pack, packFooter, none, fromPack, noPacks, applying, applied, search,
-                choosePack, notInPack;
+                choosePack, notInPack, appIcon, appIcons;
     }
 
     private static Text text(Rows rows) {
@@ -996,6 +1139,8 @@ final class NcIcons {
                 t.search = "Поиск";
                 t.choosePack = "Пак иконок";
                 t.notInPack = "В этом паке нет иконки для приложения — выберите любую";
+                t.appIcon = "Значок приложения";
+                t.appIcons = "Значки приложений";
                 break;
             case "es":
                 t.title = "Iconos de notificaciones";
@@ -1016,6 +1161,8 @@ final class NcIcons {
                 t.search = "Buscar";
                 t.choosePack = "Paquete de iconos";
                 t.notInPack = "Este paquete no tiene icono para la app: elige cualquiera";
+                t.appIcon = "Icono de la app";
+                t.appIcons = "Iconos de las apps";
                 break;
             case "pt":
                 t.title = "Ícones das notificações";
@@ -1036,6 +1183,8 @@ final class NcIcons {
                 t.search = "Buscar";
                 t.choosePack = "Pacote de ícones";
                 t.notInPack = "Este pacote não tem ícone para o app: escolha qualquer um";
+                t.appIcon = "Ícone do app";
+                t.appIcons = "Ícones dos apps";
                 break;
             case "in":
             case "id":
@@ -1057,6 +1206,8 @@ final class NcIcons {
                 t.search = "Cari";
                 t.choosePack = "Paket ikon";
                 t.notInPack = "Paket ini tidak punya ikon untuk aplikasi ini: pilih yang mana saja";
+                t.appIcon = "Ikon aplikasi";
+                t.appIcons = "Ikon aplikasi";
                 break;
             case "ar":
                 t.title = "أيقونات الإشعارات";
@@ -1077,6 +1228,8 @@ final class NcIcons {
                 t.search = "بحث";
                 t.choosePack = "حزمة الأيقونات";
                 t.notInPack = "لا توجد أيقونة لهذا التطبيق في الحزمة: اختر أيًا منها";
+                t.appIcon = "أيقونة التطبيق";
+                t.appIcons = "أيقونات التطبيقات";
                 break;
             default:
                 t.title = "Notification Icons";
@@ -1097,6 +1250,8 @@ final class NcIcons {
                 t.search = "Search";
                 t.choosePack = "Icon Pack";
                 t.notInPack = "This pack has no icon for the app: pick any";
+                t.appIcon = "App's Icon";
+                t.appIcons = "Apps' Own Icons";
                 break;
         }
         return t;

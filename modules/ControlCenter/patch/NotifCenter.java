@@ -202,10 +202,10 @@ final class NotifCenter extends View {
     private static final float SKIP_DX = 73.6f;
     private static final float AIRPLAY_R = 25.17f;
 
-    /** The glass: a 22% grey, a black hairline outside, a light line inside it. */
-    private static final int CARD_FILL = 0x389D9D9D;
-    /** The player's glass is lighter: 21% of a light grey (fitted on the concept). */
-    private static final int MEDIA_FILL = 0x36D2D2D2;
+    /** The glass: a 19.6% grey (2.57: a touch less milky than the concept's 22%), a black hairline outside, a light line inside it. */
+    private static final int CARD_FILL = 0x329D9D9D;
+    /** The player's glass is lighter: 18.8% of a light grey (2.57: from the concept's 21%). */
+    private static final int MEDIA_FILL = 0x30D2D2D2;
     private static final float EDGE_DARK = 0.85f;
     private static final float EDGE_LIT = 0.75f;
     private static final float EDGE_IN = 0.6f;
@@ -560,9 +560,29 @@ final class NotifCenter extends View {
         try {
             NotifCenter v = self.get();
             if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) return cc;
-            return Math.max(cc, ncShare());
+            // Sliding to Control Center: the two pages share the screen, so the blur stays
+            // whole (their shares add up), the same under both.
+            return Math.min(1f, cc + ncShare());
         } catch (Throwable t) {
             return cc;
+        }
+    }
+
+    /**
+     * Called by CCView.onDraw for its dimming (pageShare is its share of the screen): while
+     * sliding next to the notification center with the same blur, Control Center dims as
+     * fully as the center does, so there is no seam between them.
+     */
+    static float dimShare(float pageShare) {
+        try {
+            NotifCenter v = self.get();
+            if (v == null || !v.shown || !ccBlur || !v.live
+                    || ControlCenter.splitState != SLIDING) {
+                return pageShare;
+            }
+            return Math.min(1f, pageShare + ncShare());
+        } catch (Throwable t) {
+            return pageShare;
         }
     }
 
@@ -1573,6 +1593,7 @@ final class NotifCenter extends View {
                 c.drawBitmap(own, null, new RectF(0, 0, s, s), bmp);
             } else {
                 Drawable d = oneUiIcon(pkg);
+                NcIcons.report(getContext().getApplicationContext(), pkg, d);
                 b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
                 Canvas c = new Canvas(b);
                 d.setBounds(0, 0, s, s);

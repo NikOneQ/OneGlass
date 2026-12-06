@@ -502,7 +502,7 @@
     iput v1, v0, Ldev/flexy/controlcenter/Glass$Look;->erase:F
 
     .line 1196
-    const v1, 0x2affffff
+    const v1, 0x25ffffff
 
     iput v1, v0, Ldev/flexy/controlcenter/Glass$Look;->surface:I
 

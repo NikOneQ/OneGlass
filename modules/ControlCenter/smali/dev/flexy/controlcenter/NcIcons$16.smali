@@ -1,9 +1,6 @@
 .class Ldev/flexy/controlcenter/NcIcons$16;
-.super Ljava/lang/Object;
+.super Landroid/widget/BaseAdapter;
 .source "NcIcons.java"
-
-# interfaces
-.implements Landroid/text/TextWatcher;
 
 
 # annotations
@@ -18,146 +15,191 @@
 
 
 # instance fields
-.field final synthetic val$ad:Landroid/widget/BaseAdapter;
+.field final synthetic val$activity:Landroid/app/Activity;
 
-.field final synthetic val$base:Ljava/util/List;
+.field final synthetic val$cache:Landroid/util/LruCache;
+
+.field final synthetic val$cell:I
+
+.field final synthetic val$d:Ldev/flexy/controlcenter/NcIcons$PackData;
+
+.field final synthetic val$dp:F
 
 .field final synthetic val$loader:Landroid/os/Handler;
 
 .field final synthetic val$shown:Ljava/util/List;
 
+.field final synthetic val$thumb:I
+
 
 # direct methods
-.method constructor <init>(Ljava/util/List;Ljava/util/List;Landroid/os/Handler;Landroid/widget/BaseAdapter;)V
-    .registers 5
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()V"
-        }
-    .end annotation
+.method constructor <init>(Ljava/util/List;Landroid/app/Activity;IFLandroid/util/LruCache;Landroid/os/Handler;Ldev/flexy/controlcenter/NcIcons$PackData;I)V
+    .registers 9
 
-    .line 912
+    .line 1001
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
 
-    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$base:Ljava/util/List;
+    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$activity:Landroid/app/Activity;
 
-    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$loader:Landroid/os/Handler;
+    iput p3, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$cell:I
 
-    iput-object p4, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$ad:Landroid/widget/BaseAdapter;
+    iput p4, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$dp:F
 
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p5, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$cache:Landroid/util/LruCache;
+
+    iput-object p6, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$loader:Landroid/os/Handler;
+
+    iput-object p7, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$d:Ldev/flexy/controlcenter/NcIcons$PackData;
+
+    iput p8, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$thumb:I
+
+    invoke-direct {p0}, Landroid/widget/BaseAdapter;-><init>()V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public afterTextChanged(Landroid/text/Editable;)V
-    .registers 5
+.method public getCount()I
+    .registers 2
 
-    .line 923
-    invoke-virtual {p1}, Ljava/lang/Object;->toString()Ljava/lang/String;
-
-    move-result-object p1
-
-    invoke-virtual {p1}, Ljava/lang/String;->trim()Ljava/lang/String;
-
-    move-result-object p1
-
-    sget-object v0, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
-
-    invoke-virtual {p1, v0}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
-
-    move-result-object p1
-
-    const/16 v0, 0x20
-
-    const/16 v1, 0x5f
-
-    invoke-virtual {p1, v0, v1}, Ljava/lang/String;->replace(CC)Ljava/lang/String;
-
-    move-result-object p1
-
-    .line 924
+    .line 1004
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
 
-    invoke-interface {v0}, Ljava/util/List;->clear()V
+    invoke-interface {v0}, Ljava/util/List;->size()I
 
-    .line 925
-    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$base:Ljava/util/List;
+    move-result v0
 
-    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
-
-    move-result-object v0
-
-    :goto_21
-    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
-
-    move-result v1
-
-    if-eqz v1, :cond_45
-
-    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-
-    move-result-object v1
-
-    check-cast v1, Ljava/lang/String;
-
-    .line 926
-    invoke-virtual {p1}, Ljava/lang/String;->isEmpty()Z
-
-    move-result v2
-
-    if-nez v2, :cond_3f
-
-    sget-object v2, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
-
-    invoke-virtual {v1, v2}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
-
-    move-result-object v2
-
-    invoke-virtual {v2, p1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result v2
-
-    if-eqz v2, :cond_44
-
-    :cond_3f
-    iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
-
-    invoke-interface {v2, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
-
-    .line 927
-    :cond_44
-    goto :goto_21
-
-    .line 928
-    :cond_45
-    iget-object p1, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$loader:Landroid/os/Handler;
-
-    const/4 v0, 0x0
-
-    invoke-virtual {p1, v0}, Landroid/os/Handler;->removeCallbacksAndMessages(Ljava/lang/Object;)V
-
-    .line 929
-    iget-object p1, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$ad:Landroid/widget/BaseAdapter;
-
-    invoke-virtual {p1}, Landroid/widget/BaseAdapter;->notifyDataSetChanged()V
-
-    .line 930
-    return-void
+    return v0
 .end method
 
-.method public beforeTextChanged(Ljava/lang/CharSequence;III)V
-    .registers 5
+.method public getItem(I)Ljava/lang/Object;
+    .registers 3
 
-    .line 915
-    return-void
+    .line 1009
+    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
+
+    invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object p1
+
+    return-object p1
 .end method
 
-.method public onTextChanged(Ljava/lang/CharSequence;III)V
-    .registers 5
+.method public getItemId(I)J
+    .registers 4
 
-    .line 919
-    return-void
+    .line 1014
+    int-to-long v0, p1
+
+    return-wide v0
+.end method
+
+.method public getView(ILandroid/view/View;Landroid/view/ViewGroup;)Landroid/view/View;
+    .registers 6
+
+    .line 1019
+    instance-of p3, p2, Landroid/widget/ImageView;
+
+    if-eqz p3, :cond_8
+
+    move-object p3, p2
+
+    check-cast p3, Landroid/widget/ImageView;
+
+    goto :goto_f
+
+    .line 1020
+    :cond_8
+    new-instance p3, Landroid/widget/ImageView;
+
+    iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$activity:Landroid/app/Activity;
+
+    invoke-direct {p3, v0}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
+
+    .line 1021
+    :goto_f
+    if-nez p2, :cond_2e
+
+    .line 1022
+    new-instance p2, Landroid/widget/AbsListView$LayoutParams;
+
+    iget v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$cell:I
+
+    iget v1, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$cell:I
+
+    invoke-direct {p2, v0, v1}, Landroid/widget/AbsListView$LayoutParams;-><init>(II)V
+
+    invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+
+    .line 1023
+    sget-object p2, Landroid/widget/ImageView$ScaleType;->FIT_CENTER:Landroid/widget/ImageView$ScaleType;
+
+    invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
+
+    .line 1024
+    const/high16 p2, 0x40800000    # 4.0f
+
+    iget v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$dp:F
+
+    mul-float/2addr v0, p2
+
+    invoke-static {v0}, Ljava/lang/Math;->round(F)I
+
+    move-result p2
+
+    .line 1025
+    invoke-virtual {p3, p2, p2, p2, p2}, Landroid/widget/ImageView;->setPadding(IIII)V
+
+    .line 1027
+    :cond_2e
+    iget-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
+
+    invoke-interface {p2, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, Ljava/lang/String;
+
+    .line 1028
+    invoke-virtual {p3, p1}, Landroid/widget/ImageView;->setTag(Ljava/lang/Object;)V
+
+    .line 1029
+    invoke-virtual {p3, p1}, Landroid/widget/ImageView;->setContentDescription(Ljava/lang/CharSequence;)V
+
+    .line 1030
+    iget-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$cache:Landroid/util/LruCache;
+
+    invoke-virtual {p2, p1}, Landroid/util/LruCache;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object p2
+
+    check-cast p2, Landroid/graphics/Bitmap;
+
+    .line 1031
+    if-eqz p2, :cond_4a
+
+    .line 1032
+    invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
+
+    goto :goto_58
+
+    .line 1034
+    :cond_4a
+    const/4 p2, 0x0
+
+    invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+
+    .line 1035
+    iget-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$loader:Landroid/os/Handler;
+
+    new-instance v0, Ldev/flexy/controlcenter/NcIcons$16$1;
+
+    invoke-direct {v0, p0, p1, p3}, Ldev/flexy/controlcenter/NcIcons$16$1;-><init>(Ldev/flexy/controlcenter/NcIcons$16;Ljava/lang/String;Landroid/widget/ImageView;)V
+
+    invoke-virtual {p2, v0}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+
+    .line 1051
+    :goto_58
+    return-object p3
 .end method

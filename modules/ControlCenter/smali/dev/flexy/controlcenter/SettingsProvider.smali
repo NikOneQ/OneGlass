@@ -441,11 +441,17 @@
 .end method
 
 .method public update(Landroid/net/Uri;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I
-    .registers 6
+    .registers 7
 
     .prologue
     .line 118
-    const/4 v0, 0x0
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/SettingsProvider;->getContext()Landroid/content/Context;
+
+    move-result-object v0
+
+    invoke-static {v0, p1, p2}, Ldev/flexy/controlcenter/NcIcons;->update(Landroid/content/Context;Landroid/net/Uri;Landroid/content/ContentValues;)I
+
+    move-result v0
 
     return v0
 .end method

@@ -8,7 +8,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NcIcons;->build(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Page;)Z
+    value = Ldev/flexy/controlcenter/NcIcons;->mainRow(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Ldev/flexy/controlcenter/Rows$Card;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -20,26 +20,18 @@
 # instance fields
 .field final synthetic val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
-.field final synthetic val$packRow:[Ldev/flexy/controlcenter/Rows$Row;
-
-.field final synthetic val$t:Ldev/flexy/controlcenter/NcIcons$Text;
-
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/NcIcons$Text;[Ldev/flexy/controlcenter/Rows$Row;)V
-    .registers 4
+.method constructor <init>(Ldev/flexy/controlcenter/SettingsActivity;)V
+    .registers 2
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()V"
         }
     .end annotation
 
-    .line 213
+    .line 269
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
-
-    iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
-
-    iput-object p3, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$packRow:[Ldev/flexy/controlcenter/Rows$Row;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -49,22 +41,15 @@
 
 # virtual methods
 .method public run()V
-    .registers 5
+    .registers 3
 
-    .line 216
+    .line 272
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
-    iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
+    const-string v1, "nc_icons"
 
-    iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$2;->val$packRow:[Ldev/flexy/controlcenter/Rows$Row;
+    invoke-static {v0, v1}, Ldev/flexy/controlcenter/SettingsActivity;->access$9001(Ldev/flexy/controlcenter/SettingsActivity;Ljava/lang/String;)V
 
-    const/4 v3, 0x0
-
-    aget-object v2, v2, v3
-
-    # invokes: Ldev/flexy/controlcenter/NcIcons;->choosePack(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/Rows$Row;)V
-    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NcIcons;->access$000(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/Rows$Row;)V
-
-    .line 217
+    .line 273
     return-void
 .end method

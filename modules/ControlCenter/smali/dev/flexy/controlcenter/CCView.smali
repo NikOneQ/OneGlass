@@ -10377,7 +10377,11 @@
 
     move-result v5
 
-    mul-float v20, v5, v4
+    invoke-static {v4}, Ldev/flexy/controlcenter/NotifCenter;->dimShare(F)F
+
+    move-result v6
+
+    mul-float v20, v5, v6
 
     .line 3284
     const v5, 0x3e99999a    # 0.3f
