@@ -15,6 +15,8 @@
 
 
 # instance fields
+.field foldTitle:Ljava/lang/String;
+
 .field h:F
 
 .field item:Ldev/flexy/controlcenter/NotifCenter$Item;
@@ -22,6 +24,8 @@
 .field key:Ljava/lang/String;
 
 .field order:I
+
+.field stackId:Ljava/lang/String;
 
 .field stackItems:Ljava/util/List;
     .annotation system Ldalvik/annotation/Signature;
@@ -42,7 +46,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 324
+    .line 340
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void

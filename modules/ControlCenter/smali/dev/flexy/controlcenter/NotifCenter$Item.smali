@@ -15,7 +15,19 @@
 
 
 # instance fields
+.field final acts:Ljava/util/List;
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "Ljava/util/List<",
+            "Landroid/app/Notification$Action;",
+            ">;"
+        }
+    .end annotation
+.end field
+
 .field autoCancel:Z
+
+.field big:Ljava/lang/String;
 
 .field body:Landroid/text/StaticLayout;
 
@@ -35,6 +47,8 @@
 
 .field text:Ljava/lang/String;
 
+.field textH:F
+
 .field title:Ljava/lang/String;
 
 .field titleShown:Ljava/lang/String;
@@ -44,10 +58,17 @@
 
 # direct methods
 .method constructor <init>()V
-    .registers 1
+    .registers 2
 
-    .line 307
+    .line 317
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 331
+    new-instance v0, Ljava/util/ArrayList;
+
+    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+
+    iput-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$Item;->acts:Ljava/util/List;
 
     return-void
 .end method

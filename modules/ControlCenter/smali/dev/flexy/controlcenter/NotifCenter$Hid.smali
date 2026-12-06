@@ -32,23 +32,23 @@
 .method constructor <init>(Landroid/view/View;)V
     .registers 3
 
-    .line 272
+    .line 282
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 273
+    .line 283
     new-instance v0, Ljava/lang/ref/WeakReference;
 
     invoke-direct {v0, p1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
 
     iput-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$Hid;->v:Ljava/lang/ref/WeakReference;
 
-    .line 274
+    .line 284
     invoke-virtual {p1}, Landroid/view/View;->getTranslationX()F
 
     move-result p1
 
     iput p1, p0, Ldev/flexy/controlcenter/NotifCenter$Hid;->tx:F
 
-    .line 275
+    .line 285
     return-void
 .end method

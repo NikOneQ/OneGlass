@@ -64,6 +64,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -122,6 +123,15 @@ final class NotifCenter extends View {
     private static final int R_CARD = 3;
     private static final int R_STACK = 4;
     private static final int R_EMPTY = 5;
+    /** 2.58: over an opened app stack, the app's name and "Show less". */
+    private static final int R_FOLD = 6;
+    private static final float FOLD_H = 34f;
+    private static final float FOLD_PILL_H = 26f;
+    /** 2.58: a notification opened by a long press: its whole text, then its buttons. */
+    private static final int OPEN_LINES = 14;
+    private static final float ACT_H = 34f;
+    private static final float ACT_PAD = 10f;
+    private static final float ACT_GAP = 8f;
 
     // ---- the concept's design, in points (pt) of a 393 pt wide phone; y from the screen's top
 
@@ -315,9 +325,15 @@ final class NotifCenter extends View {
         boolean autoCancel;
         PendingIntent intent;
         Bitmap icon;
+        /** The long text (big text style), shown when the notification is opened. */
+        String big;
+        /** Its buttons (those that need no typed reply), at most three. */
+        final List<Notification.Action> acts = new ArrayList<>();
         // laid out
         String titleShown;
         StaticLayout body;
+        /** Height of the text part; the buttons (if opened) go below it. */
+        float textH;
         float h;
     }
 
@@ -329,6 +345,10 @@ final class NotifCenter extends View {
         float h;
         Item item;
         List<Item> stackItems;
+        /** The app stack this row belongs to (a stack, or the header of an opened one). */
+        String stackId;
+        /** A header's own title (else the app's name). */
+        String foldTitle;
     }
 
     private final List<Item> items = new ArrayList<>();
@@ -343,7 +363,17 @@ final class NotifCenter extends View {
     private boolean shown;
     private boolean stale = true;
     private boolean laidOut;
-    private boolean stackOpen;
+    /** App stacks opened by a tap (closed again with "Show less"). */
+    private final Set<String> openStacks = new HashSet<>();
+    /** Notifications opened by a long press. */
+    private final Set<String> expanded = new HashSet<>();
+    /** Swiping a stack away clears all of its notifications: the others, by the first's key. */
+    private final Map<String, List<String>> alsoGone = new HashMap<>();
+    private final Map<String, String> labels = new HashMap<>();
+    private Runnable longPress;
+    private boolean longFired;
+    private int lyOrder;
+    private boolean lyAny;
     private float progress;
     private float tabPos;
     private ValueAnimator tabAnim;
@@ -1122,7 +1152,8 @@ final class NotifCenter extends View {
         if (want && !shown) {
             shown = true;
             shownAt = SystemClock.uptimeMillis();
-            stackOpen = false;
+            openStacks.clear();
+            expanded.clear();
             scrollY = 0f;
             scroller.forceFinished(true);
             swipe.clear();
@@ -1488,6 +1519,20 @@ final class NotifCenter extends View {
                 it.clearable = s.isClearable();
                 it.autoCancel = (n.flags & Notification.FLAG_AUTO_CANCEL) != 0;
                 it.intent = n.contentIntent;
+                it.big = str(x, Notification.EXTRA_BIG_TEXT);
+                if (n.actions != null) {
+                    for (Notification.Action ac : n.actions) {
+                        if (ac == null || ac.actionIntent == null || ac.title == null
+                                || ac.title.length() == 0) {
+                            continue;
+                        }
+                        if (ac.getRemoteInputs() != null && ac.getRemoteInputs().length > 0) {
+                            continue;
+                        }
+                        it.acts.add(ac);
+                        if (it.acts.size() == 3) break;
+                    }
+                }
                 it.group = group(s, n, ranked ? r : null);
                 it.icon = icon(it.pkg);
                 items.add(it);
@@ -1685,45 +1730,127 @@ final class NotifCenter extends View {
         List<Item> live = new ArrayList<>();
         for (Item it : items) if (!gone.contains(it.key)) live.add(it);
         for (Item it : live) measure(it);
+        lyOrder = order;
+        lyAny = any;
         if (tab == 1) {
-            for (int i = 0; i < live.size(); i++) {
-                y += any ? (i == 0 ? GROUP_GAP : ITEM_GAP) * u : 0f;
-                y = add(R_CARD, live.get(i).key, order++, y, live.get(i).h, live.get(i));
-                any = true;
-            }
+            y = addGroup(live, "recent", y);
         } else {
             for (int g = G_LIVE; g <= G_REST; g++) {
                 List<Item> in = new ArrayList<>();
                 for (Item it : live) if (it.group == g) in.add(it);
                 if (in.isEmpty()) continue;
-                if (g == G_REST && in.size() > 1 && !stackOpen) {
-                    y += any ? GROUP_GAP * u : 0f;
-                    Row r = new Row();
-                    r.type = R_STACK;
-                    r.key = "stack:" + in.get(0).key;
-                    r.order = order++;
-                    r.y = y;
-                    r.item = in.get(0);
-                    r.stackItems = in;
-                    int behind = Math.min(3, in.size() - 1);
-                    r.h = in.get(0).h + STACK_DY[behind - 1] * u;
-                    rows.add(r);
-                    y += r.h;
-                    any = true;
+                if (g == G_REST && in.size() > 1 && !allOneApp(in)) {
+                    // The rest: one stack of them all; a tap opens it into app stacks.
+                    y += lyAny ? GROUP_GAP * u : 0f;
+                    lyAny = true;
+                    if (!openStacks.contains(REST)) {
+                        Row r = new Row();
+                        r.type = R_STACK;
+                        r.key = "stack:" + REST;
+                        r.order = lyOrder++;
+                        r.y = y;
+                        r.item = in.get(0);
+                        r.stackItems = in;
+                        r.stackId = REST;
+                        int behind = Math.min(3, in.size() - 1);
+                        r.h = in.get(0).h + STACK_DY[behind - 1] * u;
+                        rows.add(r);
+                        y += r.h;
+                        continue;
+                    }
+                    Row f = new Row();
+                    f.type = R_FOLD;
+                    f.key = "fold:" + REST;
+                    f.order = lyOrder++;
+                    f.y = y;
+                    f.h = FOLD_H * u;
+                    f.item = in.get(0);
+                    f.stackItems = in;
+                    f.stackId = REST;
+                    f.foldTitle = Lang.t("Другие уведомления", "Other Notifications");
+                    rows.add(f);
+                    y += f.h;
+                    lyAny = false;
+                    y = addGroup(in, "priority" + g, y);
+                    lyAny = true;
                     continue;
                 }
-                for (int i = 0; i < in.size(); i++) {
-                    y += any ? (i == 0 ? GROUP_GAP : ITEM_GAP) * u : 0f;
-                    y = add(R_CARD, in.get(i).key, order++, y, in.get(i).h, in.get(i));
-                    any = true;
-                }
+                y = addGroup(in, "priority" + g, y);
             }
         }
+        order = lyOrder;
+        any = lyAny;
         if (!any) y = add(R_EMPTY, "empty", order, y + 34f * u, 40f * u, null);
         y += 48f * u;
         maxScroll = Math.max(0f, y - h);
         scrollY = Math.max(0f, Math.min(maxScroll, scrollY));
         settleRows();
+    }
+
+    /**
+     * 2.58: the notifications of one app make one stack, as on iOS (in the order of their
+     * newest); a tap opens it, with the app's name and "Show less" over its cards.
+     */
+    private static final String REST = "rest";
+
+    private static boolean allOneApp(List<Item> in) {
+        for (Item it : in) if (!it.pkg.equals(in.get(0).pkg)) return false;
+        return true;
+    }
+
+    private float addGroup(List<Item> in, String scope, float y) {
+        LinkedHashMap<String, List<Item>> by = new LinkedHashMap<>();
+        for (Item it : in) {
+            List<Item> l = by.get(it.pkg);
+            if (l == null) {
+                l = new ArrayList<>();
+                by.put(it.pkg, l);
+            }
+            l.add(it);
+        }
+        boolean first = true;
+        for (Map.Entry<String, List<Item>> e : by.entrySet()) {
+            List<Item> l = e.getValue();
+            String id = scope + ":" + e.getKey();
+            y += lyAny ? (first ? GROUP_GAP : ITEM_GAP) * u : 0f;
+            first = false;
+            lyAny = true;
+            if (l.size() > 1 && !openStacks.contains(id)) {
+                Row r = new Row();
+                r.type = R_STACK;
+                r.key = "stack:" + id;
+                r.order = lyOrder++;
+                r.y = y;
+                r.item = l.get(0);
+                r.stackItems = l;
+                r.stackId = id;
+                int behind = Math.min(3, l.size() - 1);
+                r.h = l.get(0).h + STACK_DY[behind - 1] * u;
+                rows.add(r);
+                y += r.h;
+                continue;
+            }
+            if (l.size() > 1) {
+                Row f = new Row();
+                f.type = R_FOLD;
+                f.key = "fold:" + id;
+                f.order = lyOrder++;
+                f.y = y;
+                f.h = FOLD_H * u;
+                f.item = l.get(0);
+                f.stackItems = l;
+                f.stackId = id;
+                rows.add(f);
+                y += f.h;
+                for (int i = 0; i < l.size(); i++) {
+                    if (i > 0) y += ITEM_GAP * u;
+                    y = add(R_CARD, l.get(i).key, lyOrder++, y, l.get(i).h, l.get(i));
+                }
+                continue;
+            }
+            y = add(R_CARD, l.get(0).key, lyOrder++, y, l.get(0).h, l.get(0));
+        }
+        return y;
     }
 
     /** A screen y in points, in this view's coordinates. */
@@ -1840,10 +1967,12 @@ final class NotifCenter extends View {
                 Math.max(10f, textW - timeW), TextUtils.TruncateAt.END).toString();
         it.body = null;
         int lines = 1;
-        if (it.text != null) {
-            it.body = StaticLayout.Builder.obtain(it.text, 0, it.text.length(), body,
+        boolean open = expanded.contains(it.key);
+        String text = open && it.big != null && it.big.length() > 0 ? it.big : it.text;
+        if (text != null) {
+            it.body = StaticLayout.Builder.obtain(text, 0, text.length(), body,
                             Math.max(10, Math.round(textW)))
-                    .setMaxLines(2)
+                    .setMaxLines(open ? OPEN_LINES : 2)
                     .setEllipsize(TextUtils.TruncateAt.END)
                     .setIncludePad(false)
                     .setLineSpacing(lineExtra, 1f)
@@ -1851,7 +1980,8 @@ final class NotifCenter extends View {
                     .build();
             lines = Math.max(1, it.body.getLineCount());
         }
-        it.h = (CARD_H + (lines - 1) * LINE) * u;
+        it.textH = (CARD_H + (lines - 1) * LINE) * u;
+        it.h = it.textH + (open && !it.acts.isEmpty() ? (ACT_H + ACT_PAD) * u : 0f);
     }
 
     private String when(long t) {
@@ -1961,6 +2091,9 @@ final class NotifCenter extends View {
                     break;
                 case R_STACK:
                     drawStack(c, r, y, a);
+                    break;
+                case R_FOLD:
+                    drawFold(c, r, y, a);
                     break;
                 default:
                     drawEmpty(c, y, a);
@@ -2268,7 +2401,8 @@ final class NotifCenter extends View {
         rect.set(x, y, x + w, y + h);
         glass(c, rect, CARD_R * u, a, CARD_FILL);
         float is = ICON * u;
-        float iy = y + (h - is) / 2f + 0.5f * u;
+        float th = it.textH > 0f ? it.textH : h;
+        float iy = y + (th - is) / 2f + 0.5f * u;
         if (it.icon != null) {
             rect.set(x + ICON_X * u, iy, x + ICON_X * u + is, iy + is);
             bmp.setAlpha(Math.round(255 * a));
@@ -2290,6 +2424,53 @@ final class NotifCenter extends View {
             it.body.draw(c);
             c.restoreToCount(save);
         }
+        if (h > th + 1f && !it.acts.isEmpty()) drawActs(c, it, x, y + th, w, a);
+    }
+
+    /** An opened notification's buttons: one row of glass capsules under its text. */
+    private void drawActs(Canvas c, Item it, float x, float top, float w, float a) {
+        int n = it.acts.size();
+        float x0 = x + ACT_PAD * u;
+        float bw = (w - 2f * ACT_PAD * u - (n - 1) * ACT_GAP * u) / n;
+        float bh = ACT_H * u;
+        for (int i = 0; i < n; i++) {
+            float l = x0 + i * (bw + ACT_GAP * u);
+            fill.setShader(null);
+            fill.setColor(white(0.16f * a));
+            c.drawRoundRect(l, top, l + bw, top + bh, bh / 2f, bh / 2f, fill);
+            String t = ell(String.valueOf(it.acts.get(i).title), small, bw - 16f * u);
+            small.setColor(white(a));
+            small.getTextBounds(t, 0, t.length(), bounds);
+            c.drawText(t, l + (bw - bounds.width()) / 2f - bounds.left,
+                    top + bh / 2f - bounds.exactCenterY(), small);
+        }
+    }
+
+    /** Over an opened app stack: the app's name on the left, "Show less" on the right. */
+    private void drawFold(Canvas c, Row r, float top, float a) {
+        String pkg = r.item.pkg;
+        String name = r.foldTitle != null ? r.foldTitle : labels.get(pkg);
+        if (name == null) {
+            name = label(pkg);
+            if (name == null) name = pkg;
+            labels.put(pkg, name);
+        }
+        float ph = FOLD_PILL_H * u;
+        float cy = top + (r.h - ph) / 2f + ph / 2f - 2f * u;
+        String less = Lang.t("Свернуть", "Show less");
+        small.getTextBounds(less, 0, less.length(), bounds);
+        float pw = bounds.width() + 28f * u;
+        float pr = right;
+        float pl = pr - pw;
+        fill.setShader(null);
+        fill.setColor(white(0.18f * a));
+        c.drawRoundRect(pl, cy - ph / 2f, pr, cy + ph / 2f, ph / 2f, ph / 2f, fill);
+        small.setColor(white(a));
+        c.drawText(less, pl + 14f * u - bounds.left, cy - bounds.exactCenterY(), small);
+        String t = ell(name, title, pl - left - 16f * u);
+        title.setColor(white(a));
+        title.getTextBounds(t, 0, t.length(), bounds);
+        c.drawText(t, left + 6f * u - bounds.left, cy - bounds.exactCenterY(), title);
     }
 
     /** A stack: the cards behind, smaller and lower, show only below the ones in front. */
@@ -2605,6 +2786,25 @@ final class NotifCenter extends View {
                 mode = M_NONE;
                 downRow = rowAt(y + scrollY);
                 dragKey = null;
+                longFired = false;
+                if (longPress == null) {
+                    longPress = new Runnable() {
+                        @Override
+                        public void run() {
+                            if (mode != M_NONE || downRow == null || downRow.type != R_CARD) return;
+                            String k = downRow.item.key;
+                            if (!expanded.remove(k)) expanded.add(k);
+                            longFired = true;
+                            laidOut = false;
+                            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                            invalidate();
+                        }
+                    };
+                }
+                removeCallbacks(longPress);
+                if (downRow != null && downRow.type == R_CARD) {
+                    postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout());
+                }
                 if (maxScroll > 0f) requestDisallow(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
@@ -2618,6 +2818,9 @@ final class NotifCenter extends View {
                     if (tabAnim != null) tabAnim.cancel();
                     tabFrom = tabPos;
                     requestDisallow(true);
+                }
+                if (longPress != null && (Math.abs(dx) > slop || Math.abs(dy) > slop)) {
+                    removeCallbacks(longPress);
                 }
                 if (mode == M_TAB) {
                     tabPos = Math.max(0f, Math.min(1f, tabFrom + dx / segSpan()));
@@ -2668,11 +2871,18 @@ final class NotifCenter extends View {
                             Math.round(maxScroll));
                     postInvalidateOnAnimation();
                 } else if (mode == M_SWIPE && dragKey != null) {
+                    if (downRow.type == R_STACK && downRow.stackItems != null) {
+                        List<String> more = new ArrayList<>();
+                        for (Item o : downRow.stackItems) {
+                            if (o != downRow.item && o.clearable) more.add(o.key);
+                        }
+                        alsoGone.put(downRow.item.key, more);
+                    }
                     release(downRow.item, x - downX, vx);
                 } else if (mode == M_TAB) {
                     int to = Math.abs(vx) > 300f * u ? (vx > 0 ? 1 : 0) : Math.round(tabPos);
                     slideTab(to);
-                } else if (mode == M_NONE) {
+                } else if (mode == M_NONE && !longFired) {
                     tap(x, y);
                 }
                 endTouch();
@@ -2689,6 +2899,7 @@ final class NotifCenter extends View {
     }
 
     private void endTouch() {
+        if (longPress != null) removeCallbacks(longPress);
         mode = M_NONE;
         if (velocity != null) {
             velocity.recycle();
@@ -2742,6 +2953,13 @@ final class NotifCenter extends View {
                         swipe.remove(key);
                         laidOut = false;
                         cancel(key);
+                        List<String> more = alsoGone.remove(key);
+                        if (more != null) {
+                            for (String k : more) {
+                                gone.add(k);
+                                cancel(k);
+                            }
+                        }
                     } else {
                         swipe.remove(key);
                     }
@@ -2786,10 +3004,30 @@ final class NotifCenter extends View {
                 mediaTap(x - left, ry);
                 return;
             case R_CARD:
-                open(r.item);
+                if (ry > r.item.textH + 1f && r.item.h > r.item.textH + 1f
+                        && !r.item.acts.isEmpty()) {
+                    int n = r.item.acts.size();
+                    float inner = cw - 2f * ACT_PAD * u;
+                    int i = (int) ((x - left - ACT_PAD * u) / Math.max(1f, inner) * n);
+                    act(r.item, r.item.acts.get(Math.max(0, Math.min(n - 1, i))));
+                } else {
+                    open(r.item);
+                }
                 return;
             case R_STACK:
-                stackOpen = true;
+                openStacks.add(r.stackId);
+                laidOut = false;
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                invalidate();
+                return;
+            case R_FOLD:
+                openStacks.remove(r.stackId);
+                if (REST.equals(r.stackId)) {
+                    for (Iterator<String> i = openStacks.iterator(); i.hasNext(); ) {
+                        if (i.next().startsWith("priority" + G_REST + ":")) i.remove();
+                    }
+                }
+                for (Item it : r.stackItems) expanded.remove(it.key);
                 laidOut = false;
                 invalidate();
                 return;
@@ -2914,6 +3152,32 @@ final class NotifCenter extends View {
         if (pi != null) {
             send(pi);
         }
+    }
+
+    /** A button of an opened notification: an app screen closes the shade, the rest do not. */
+    private void act(Item it, Notification.Action ac) {
+        PendingIntent pi = ac.actionIntent;
+        boolean screen = false;
+        try {
+            screen = pi.isActivity();
+        } catch (Throwable ignored) {
+            screen = false;
+        }
+        if (screen) {
+            send(pi);
+        } else {
+            try {
+                ActivityOptions o = ActivityOptions.makeBasic();
+                o.setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                pi.send(getContext(), 0, null, null, null, null, o.toBundle());
+            } catch (Throwable t) {
+                XLog.e("notification center: action", t);
+            }
+        }
+        if (it.autoCancel && it.clearable) cancel(it.key);
+        stale = true;
+        invalidate();
     }
 
     private void open(Item it) {
