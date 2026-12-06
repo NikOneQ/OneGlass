@@ -2759,8 +2759,8 @@ final class NotifCenter extends View {
      * behind to refract, so the glass works on the notifications' own elements.
      */
     private void seeThrough(Canvas c, Row r, float x0, float top, float bottom0, float a, int behind) {
-        // Not while the shade is opening (the cards still change size every frame): fades in after.
-        a *= clamp((t - (END - 220f)) / 220f);
+        // Appears 100 ms into the opening (fading in over 140 ms).
+        a *= clamp((t - 100f) / 140f);
         if (Build.VERSION.SDK_INT < 33 || !c.isHardwareAccelerated() || a <= 0.01f) return;
         try {
             float m = 24f * u;

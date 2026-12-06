@@ -864,6 +864,26 @@
     .line 308
     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/LiquidToggle;->applyPress(F)V
 
+    sput p3, Ldev/flexy/controlcenter/LiquidKnob;->alpha:F
+
+    move-object v1, p1
+
+    iget-object v2, p0, Ldev/flexy/controlcenter/LiquidToggle;->thumb:Landroid/graphics/RectF;
+
+    iget-object v3, p0, Ldev/flexy/controlcenter/LiquidToggle;->track:Landroid/graphics/RectF;
+
+    move v4, v6
+
+    move v5, v0
+
+    invoke-static {v1, v2, v3, v4, v5}, Ldev/flexy/controlcenter/LiquidKnob;->draw(Landroid/graphics/Canvas;Landroid/graphics/RectF;Landroid/graphics/RectF;IF)Z
+
+    move-result v1
+
+    if-nez v1, :goto_10
+
+    const/4 v5, 0x0
+
     goto :goto_118
 .end method
 

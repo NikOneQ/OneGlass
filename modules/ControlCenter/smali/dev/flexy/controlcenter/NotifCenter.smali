@@ -20840,13 +20840,13 @@
 
     iget v1, v8, Ldev/flexy/controlcenter/NotifCenter;->t:F
 
-    const/high16 v2, 0x445c0000    # 880.0f
+    const/high16 v2, 0x42c80000    # 100.0f
 
     sub-float/2addr v1, v2
 
-    const/high16 v2, 0x435c0000    # 220.0f
+    const/high16 v3, 0x430c0000    # 140.0f
 
-    div-float/2addr v1, v2
+    div-float/2addr v1, v3
 
     invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->clamp(F)F
 
@@ -20855,156 +20855,154 @@
     mul-float v1, v1, p6
 
     .line 2764
-    sget v2, Landroid/os/Build$VERSION;->SDK_INT:I
+    sget v3, Landroid/os/Build$VERSION;->SDK_INT:I
 
-    const/16 v3, 0x21
+    const/16 v4, 0x21
 
-    if-lt v2, v3, :cond_1a9
+    if-lt v3, v4, :cond_1a4
 
     invoke-virtual/range {p1 .. p1}, Landroid/graphics/Canvas;->isHardwareAccelerated()Z
 
-    move-result v2
+    move-result v3
 
-    if-eqz v2, :cond_1a9
+    if-eqz v3, :cond_1a4
 
-    const v2, 0x3c23d70a    # 0.01f
+    const v3, 0x3c23d70a    # 0.01f
 
-    cmpg-float v2, v1, v2
+    cmpg-float v3, v1, v3
 
-    if-gtz v2, :cond_27
+    if-gtz v3, :cond_27
 
-    goto/16 :goto_1a9
+    goto/16 :goto_1a4
 
     .line 2766
     :cond_27
     :try_start_27
-    iget v2, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    iget v3, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    const/high16 v3, 0x41c00000    # 24.0f
+    const/high16 v4, 0x41c00000    # 24.0f
 
-    mul-float v15, v2, v3
+    mul-float v15, v3, v4
 
     .line 2767
-    sub-float v2, p5, p4
+    sub-float v3, p5, p4
 
     .line 2768
-    iget v3, v8, Ldev/flexy/controlcenter/NotifCenter;->cw:F
+    iget v4, v8, Ldev/flexy/controlcenter/NotifCenter;->cw:F
 
-    const/high16 v4, 0x40000000    # 2.0f
+    const/high16 v5, 0x40000000    # 2.0f
 
-    mul-float v5, v15, v4
+    mul-float v6, v15, v5
 
-    add-float/2addr v3, v5
+    add-float/2addr v4, v6
 
-    invoke-static {v3}, Ljava/lang/Math;->round(F)I
+    invoke-static {v4}, Ljava/lang/Math;->round(F)I
 
-    move-result v3
+    move-result v4
 
     .line 2769
-    sget-object v6, Ldev/flexy/controlcenter/NotifCenter;->STACK_DY:[F
+    sget-object v7, Ldev/flexy/controlcenter/NotifCenter;->STACK_DY:[F
 
-    add-int/lit8 v7, p7, -0x1
+    add-int/lit8 v9, p7, -0x1
 
-    aget v6, v6, v7
-
-    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float/2addr v6, v7
-
-    add-float/2addr v6, v2
-
-    add-float/2addr v6, v5
-
-    invoke-static {v6}, Ljava/lang/Math;->round(F)I
-
-    move-result v5
-
-    .line 2770
-    iget-object v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
-
-    if-nez v6, :cond_56
-
-    new-instance v6, Landroid/graphics/RuntimeShader;
-
-    const-string v7, "uniform shader content;\nuniform float4 box;\nuniform float rad;\nuniform float lensH;\nuniform float lensA;\nhalf4 main(float2 p) {\n    float2 c = (box.xy + box.zw) * 0.5;\n    float2 hs = (box.zw - box.xy) * 0.5;\n    float2 d = p - c;\n    float2 q = abs(d) - (hs - float2(rad));\n    float2 s = float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);\n    float2 qo = max(q, float2(0.0));\n    float e = rad - length(qo) - min(max(q.x, q.y), 0.0);\n    float2 g;\n    if (q.x > 0.0 || q.y > 0.0) g = normalize(qo) * s;\n    else g = q.x > q.y ? float2(s.x, 0.0) : float2(0.0, s.y);\n    float t = 1.0 - clamp(e / lensH, 0.0, 1.0);\n    float k = lensA * (1.0 - sqrt(max(1.0 - t * t, 0.0)));\n    return content.eval(p + g * k);\n}\n"
-
-    invoke-direct {v6, v7}, Landroid/graphics/RuntimeShader;-><init>(Ljava/lang/String;)V
-
-    iput-object v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
-
-    .line 2771
-    :cond_56
-    int-to-long v6, v3
-
-    const/16 v9, 0x28
-
-    shl-long/2addr v6, v9
-
-    int-to-long v9, v5
-
-    const/16 v11, 0x14
-
-    shl-long/2addr v9, v11
-
-    xor-long/2addr v6, v9
+    aget v7, v7, v9
 
     iget v9, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    const/high16 v10, 0x42c80000    # 100.0f
+    mul-float/2addr v7, v9
 
-    mul-float/2addr v9, v10
+    add-float/2addr v7, v3
 
-    invoke-static {v9}, Ljava/lang/Math;->round(F)I
+    add-float/2addr v7, v6
 
-    move-result v9
+    invoke-static {v7}, Ljava/lang/Math;->round(F)I
 
-    int-to-long v9, v9
+    move-result v6
 
-    xor-long/2addr v6, v9
+    .line 2770
+    iget-object v7, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
 
-    const/high16 v16, 0x40800000    # 4.0f
+    if-nez v7, :cond_56
 
-    mul-float v9, v2, v16
+    new-instance v7, Landroid/graphics/RuntimeShader;
 
-    invoke-static {v9}, Ljava/lang/Math;->round(F)I
+    const-string v9, "uniform shader content;\nuniform float4 box;\nuniform float rad;\nuniform float lensH;\nuniform float lensA;\nhalf4 main(float2 p) {\n    float2 c = (box.xy + box.zw) * 0.5;\n    float2 hs = (box.zw - box.xy) * 0.5;\n    float2 d = p - c;\n    float2 q = abs(d) - (hs - float2(rad));\n    float2 s = float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);\n    float2 qo = max(q, float2(0.0));\n    float e = rad - length(qo) - min(max(q.x, q.y), 0.0);\n    float2 g;\n    if (q.x > 0.0 || q.y > 0.0) g = normalize(qo) * s;\n    else g = q.x > q.y ? float2(s.x, 0.0) : float2(0.0, s.y);\n    float t = 1.0 - clamp(e / lensH, 0.0, 1.0);\n    float k = lensA * (1.0 - sqrt(max(1.0 - t * t, 0.0)));\n    return content.eval(p + g * k);\n}\n"
 
-    move-result v9
+    invoke-direct {v7, v9}, Landroid/graphics/RuntimeShader;-><init>(Ljava/lang/String;)V
 
-    int-to-long v9, v9
+    iput-object v7, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
 
-    const/16 v11, 0x8
+    .line 2771
+    :cond_56
+    int-to-long v9, v4
 
-    shl-long/2addr v9, v11
+    const/16 v7, 0x28
 
-    xor-long/2addr v6, v9
+    shl-long/2addr v9, v7
+
+    int-to-long v11, v6
+
+    const/16 v7, 0x14
+
+    shl-long/2addr v11, v7
+
+    xor-long/2addr v9, v11
+
+    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
+
+    mul-float/2addr v7, v2
+
+    invoke-static {v7}, Ljava/lang/Math;->round(F)I
+
+    move-result v2
+
+    int-to-long v11, v2
+
+    xor-long/2addr v9, v11
+
+    const/high16 v2, 0x40800000    # 4.0f
+
+    mul-float v7, v3, v2
+
+    invoke-static {v7}, Ljava/lang/Math;->round(F)I
+
+    move-result v7
+
+    int-to-long v11, v7
+
+    const/16 v7, 0x8
+
+    shl-long/2addr v11, v7
+
+    xor-long/2addr v9, v11
 
     .line 2772
-    iget-object v9, v8, Ldev/flexy/controlcenter/NotifCenter;->lensEffect:Landroid/graphics/RenderEffect;
+    iget-object v7, v8, Ldev/flexy/controlcenter/NotifCenter;->lensEffect:Landroid/graphics/RenderEffect;
 
-    const/high16 v17, 0x41b80000    # 23.0f
+    const/high16 v16, 0x41b80000    # 23.0f
 
-    if-eqz v9, :cond_83
+    if-eqz v7, :cond_81
 
-    iget-wide v9, v8, Ldev/flexy/controlcenter/NotifCenter;->lensKey:J
+    iget-wide v11, v8, Ldev/flexy/controlcenter/NotifCenter;->lensKey:J
 
-    cmp-long v9, v6, v9
+    cmp-long v7, v9, v11
 
-    if-eqz v9, :cond_d2
+    if-eqz v7, :cond_cd
 
     .line 2773
-    :cond_83
-    iput-wide v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensKey:J
+    :cond_81
+    iput-wide v9, v8, Ldev/flexy/controlcenter/NotifCenter;->lensKey:J
 
     .line 2774
     iget-object v9, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
 
     const-string v10, "box"
 
-    iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->cw:F
+    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->cw:F
 
-    add-float v13, v15, v6
+    add-float v13, v15, v7
 
-    add-float v14, v15, v2
+    add-float v14, v15, v3
 
     move v11, v15
 
@@ -21013,108 +21011,108 @@
     invoke-virtual/range {v9 .. v14}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;FFFF)V
 
     .line 2775
-    iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
+    iget-object v3, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
 
-    const-string v6, "rad"
+    const-string v7, "rad"
 
-    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    iget v9, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    mul-float v7, v7, v17
+    mul-float v9, v9, v16
 
-    invoke-virtual {v2, v6, v7}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
+    invoke-virtual {v3, v7, v9}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
 
     .line 2776
-    iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
+    iget-object v3, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
 
-    const-string v6, "lensH"
+    const-string v7, "lensH"
 
-    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    iget v9, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    const/high16 v9, 0x41200000    # 10.0f
+    const/high16 v10, 0x41200000    # 10.0f
 
-    mul-float/2addr v7, v9
+    mul-float/2addr v9, v10
 
-    invoke-virtual {v2, v6, v7}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
+    invoke-virtual {v3, v7, v9}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
 
     .line 2777
-    iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
+    iget-object v3, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
 
-    const-string v6, "lensA"
+    const-string v7, "lensA"
+
+    iget v9, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
+
+    mul-float/2addr v9, v2
+
+    invoke-virtual {v3, v7, v9}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
+
+    .line 2778
+    iget-object v3, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
+
+    const-string v7, "content"
+
+    .line 2779
+    invoke-static {v3, v7}, Landroid/graphics/RenderEffect;->createRuntimeShaderEffect(Landroid/graphics/RuntimeShader;Ljava/lang/String;)Landroid/graphics/RenderEffect;
+
+    move-result-object v3
 
     iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    mul-float v7, v7, v16
+    mul-float/2addr v7, v2
 
-    invoke-virtual {v2, v6, v7}, Landroid/graphics/RuntimeShader;->setFloatUniform(Ljava/lang/String;F)V
+    iget v9, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    .line 2778
-    iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensShader:Landroid/graphics/RuntimeShader;
+    mul-float/2addr v9, v2
 
-    const-string v6, "content"
+    sget-object v2, Landroid/graphics/Shader$TileMode;->DECAL:Landroid/graphics/Shader$TileMode;
 
-    .line 2779
-    invoke-static {v2, v6}, Landroid/graphics/RenderEffect;->createRuntimeShaderEffect(Landroid/graphics/RuntimeShader;Ljava/lang/String;)Landroid/graphics/RenderEffect;
+    .line 2780
+    invoke-static {v7, v9, v2}, Landroid/graphics/RenderEffect;->createBlurEffect(FFLandroid/graphics/Shader$TileMode;)Landroid/graphics/RenderEffect;
 
     move-result-object v2
 
-    iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float v6, v6, v16
-
-    iget v7, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float v7, v7, v16
-
-    sget-object v9, Landroid/graphics/Shader$TileMode;->DECAL:Landroid/graphics/Shader$TileMode;
-
-    .line 2780
-    invoke-static {v6, v7, v9}, Landroid/graphics/RenderEffect;->createBlurEffect(FFLandroid/graphics/Shader$TileMode;)Landroid/graphics/RenderEffect;
-
-    move-result-object v6
-
     .line 2778
-    invoke-static {v2, v6}, Landroid/graphics/RenderEffect;->createChainEffect(Landroid/graphics/RenderEffect;Landroid/graphics/RenderEffect;)Landroid/graphics/RenderEffect;
+    invoke-static {v3, v2}, Landroid/graphics/RenderEffect;->createChainEffect(Landroid/graphics/RenderEffect;Landroid/graphics/RenderEffect;)Landroid/graphics/RenderEffect;
 
     move-result-object v2
 
     iput-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensEffect:Landroid/graphics/RenderEffect;
 
     .line 2782
-    :cond_d2
-    :goto_d2
+    :cond_cd
+    :goto_cd
     iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 
     invoke-virtual {v2}, Ljava/util/ArrayList;->size()I
 
     move-result v2
 
-    iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
+    iget v3, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
 
-    if-gt v2, v6, :cond_e9
+    if-gt v2, v3, :cond_e4
 
     iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 
-    new-instance v6, Landroid/graphics/RenderNode;
+    new-instance v3, Landroid/graphics/RenderNode;
 
     const-string v7, "ncLens"
 
-    invoke-direct {v6, v7}, Landroid/graphics/RenderNode;-><init>(Ljava/lang/String;)V
+    invoke-direct {v3, v7}, Landroid/graphics/RenderNode;-><init>(Ljava/lang/String;)V
 
-    invoke-virtual {v2, v6}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    invoke-virtual {v2, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    goto :goto_d2
+    goto :goto_cd
 
     .line 2783
-    :cond_e9
+    :cond_e4
     iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensNodes:Ljava/util/ArrayList;
 
-    iget v6, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
+    iget v3, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
 
-    add-int/lit8 v7, v6, 0x1
+    add-int/lit8 v7, v3, 0x1
 
     iput v7, v8, Ldev/flexy/controlcenter/NotifCenter;->lensUsed:I
 
-    invoke-virtual {v2, v6}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+    invoke-virtual {v2, v3}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
 
     move-result-object v2
 
@@ -21125,7 +21123,7 @@
     .line 2784
     const/4 v10, 0x0
 
-    invoke-virtual {v9, v10, v10, v3, v5}, Landroid/graphics/RenderNode;->setPosition(IIII)Z
+    invoke-virtual {v9, v10, v10, v4, v6}, Landroid/graphics/RenderNode;->setPosition(IIII)Z
 
     .line 2785
     iget-object v2, v8, Ldev/flexy/controlcenter/NotifCenter;->lensEffect:Landroid/graphics/RenderEffect;
@@ -21144,18 +21142,18 @@
     invoke-virtual {v9, v1}, Landroid/graphics/RenderNode;->setAlpha(F)Z
 
     .line 2787
-    invoke-virtual {v9, v3, v5}, Landroid/graphics/RenderNode;->beginRecording(II)Landroid/graphics/RecordingCanvas;
+    invoke-virtual {v9, v4, v6}, Landroid/graphics/RenderNode;->beginRecording(II)Landroid/graphics/RecordingCanvas;
 
     move-result-object v11
-    :try_end_110
-    .catchall {:try_start_27 .. :try_end_110} :catchall_1a2
+    :try_end_10b
+    .catchall {:try_start_27 .. :try_end_10b} :catchall_19d
 
     .line 2792
     sub-float v1, v15, p3
 
     sub-float v2, v15, p4
 
-    :try_start_114
+    :try_start_10f
     invoke-virtual {v11, v1, v2}, Landroid/graphics/RecordingCanvas;->translate(FF)V
 
     .line 2793
@@ -21163,7 +21161,7 @@
 
     iget v2, v8, Ldev/flexy/controlcenter/NotifCenter;->cw:F
 
-    div-float/2addr v2, v4
+    div-float/2addr v2, v5
 
     add-float v12, v1, v2
 
@@ -21175,8 +21173,8 @@
     .line 2795
     move/from16 v14, p7
 
-    :goto_123
-    if-lt v14, v13, :cond_164
+    :goto_11e
+    if-lt v14, v13, :cond_15f
 
     .line 2796
     move-object/from16 v7, p2
@@ -21226,7 +21224,7 @@
 
     iget v2, v8, Ldev/flexy/controlcenter/NotifCenter;->cw:F
 
-    const/high16 v16, 0x3f800000    # 1.0f
+    const/high16 v17, 0x3f800000    # 1.0f
 
     move-object/from16 v1, p0
 
@@ -21238,25 +21236,25 @@
 
     move/from16 v6, v18
 
-    move/from16 v7, v16
+    move/from16 v7, v17
 
     invoke-direct/range {v1 .. v7}, Ldev/flexy/controlcenter/NotifCenter;->drawCard(Landroid/graphics/Canvas;Ldev/flexy/controlcenter/NotifCenter$Item;FFFF)V
 
     .line 2802
     invoke-virtual {v11, v13}, Landroid/graphics/RecordingCanvas;->restoreToCount(I)V
-    :try_end_160
-    .catchall {:try_start_114 .. :try_end_160} :catchall_19b
+    :try_end_15b
+    .catchall {:try_start_10f .. :try_end_15b} :catchall_196
 
     .line 2795
     add-int/lit8 v14, v14, -0x1
 
     const/4 v13, 0x1
 
-    goto :goto_123
+    goto :goto_11e
 
     .line 2805
-    :cond_164
-    :try_start_164
+    :cond_15f
+    :try_start_15f
     iput-boolean v10, v8, Ldev/flexy/controlcenter/NotifCenter;->iconsOnly:Z
 
     .line 2806
@@ -21284,7 +21282,7 @@
 
     iget v1, v8, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    mul-float v7, v1, v17
+    mul-float v7, v1, v16
 
     move-object/from16 v1, p0
 
@@ -21315,10 +21313,10 @@
     invoke-virtual {v0, v10}, Landroid/graphics/Canvas;->restoreToCount(I)V
 
     .line 2817
-    goto :goto_1a8
+    goto :goto_1a3
 
     .line 2805
-    :catchall_19b
+    :catchall_196
     move-exception v0
 
     iput-boolean v10, v8, Ldev/flexy/controlcenter/NotifCenter;->iconsOnly:Z
@@ -21328,11 +21326,11 @@
 
     .line 2807
     throw v0
-    :try_end_1a2
-    .catchall {:try_start_164 .. :try_end_1a2} :catchall_1a2
+    :try_end_19d
+    .catchall {:try_start_15f .. :try_end_19d} :catchall_19d
 
     .line 2815
-    :catchall_1a2
+    :catchall_19d
     move-exception v0
 
     .line 2816
@@ -21341,12 +21339,12 @@
     invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
     .line 2818
-    :goto_1a8
+    :goto_1a3
     return-void
 
     .line 2764
-    :cond_1a9
-    :goto_1a9
+    :cond_1a4
+    :goto_1a4
     return-void
 .end method
 
