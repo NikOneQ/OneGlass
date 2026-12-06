@@ -5368,7 +5368,7 @@
 .end method
 
 .method private drawBadge(Landroid/graphics/Canvas;FFIFF)V
-    .registers 28
+    .registers 29
 
     .line 2633
     move-object/from16 v6, p0
@@ -5430,7 +5430,7 @@
     .line 2639
     iget-object v0, v6, Ldev/flexy/controlcenter/NotifCenter;->badgeText:Landroid/graphics/Paint;
 
-    const/high16 v1, 0x41b80000    # 23.0f
+    const/high16 v1, 0x41280000    # 10.5f
 
     iget v2, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -5458,7 +5458,7 @@
     move-object v11, v0
 
     .line 2641
-    const/high16 v0, 0x42200000    # 40.0f
+    const/high16 v0, 0x41700000    # 15.0f
 
     iget v1, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -5471,7 +5471,7 @@
 
     move-result v0
 
-    const/high16 v1, 0x41900000    # 18.0f
+    const/high16 v1, 0x40e00000    # 7.0f
 
     iget v2, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -5530,61 +5530,59 @@
     .line 2649
     iget v1, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    const/high16 v18, 0x40400000    # 3.0f
+    const/high16 v2, 0x3fc00000    # 1.5f
 
-    mul-float v1, v1, v18
+    mul-float/2addr v1, v2
 
     sub-float v1, v15, v1
 
-    const/high16 v2, 0x3f800000    # 1.0f
-
-    iget v3, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float/2addr v3, v2
-
-    sub-float v2, v17, v3
-
-    iget v3, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float/2addr v3, v14
-
-    add-float/2addr v2, v3
-
-    add-float v19, v15, v0
-
-    iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float v0, v0, v18
-
-    add-float v3, v19, v0
-
-    add-float v20, v17, v12
-
-    iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float v0, v0, v18
-
-    add-float v0, v20, v0
+    const/high16 v3, 0x3f000000    # 0.5f
 
     iget v4, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    mul-float/2addr v4, v14
+    mul-float/2addr v4, v3
 
-    add-float/2addr v4, v0
+    add-float v3, v17, v4
 
-    const/high16 v0, 0x40c00000    # 6.0f
+    add-float v18, v15, v0
 
-    iget v5, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    mul-float/2addr v5, v0
+    mul-float/2addr v0, v2
 
-    add-float/2addr v5, v12
+    add-float v4, v18, v0
 
-    div-float/2addr v5, v14
+    add-float v19, v17, v12
+
+    const/high16 v0, 0x40200000    # 2.5f
+
+    iget v2, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
+
+    mul-float/2addr v2, v0
+
+    add-float v20, v19, v2
+
+    const/high16 v0, 0x40400000    # 3.0f
+
+    iget v2, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
+
+    mul-float/2addr v2, v0
+
+    add-float/2addr v2, v12
+
+    div-float v21, v2, v14
 
     move-object/from16 v0, p0
 
-    const/4 v14, 0x0
+    move v2, v3
+
+    move v3, v4
+
+    move/from16 v4, v20
+
+    move v14, v5
+
+    move/from16 v5, v21
 
     invoke-direct/range {v0 .. v5}, Ldev/flexy/controlcenter/NotifCenter;->squircle(FFFFF)Landroid/graphics/Path;
 
@@ -5610,41 +5608,41 @@
     .line 2651
     iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    const/high16 v1, 0x3fc00000    # 1.5f
+    const v1, 0x3f333333    # 0.7f
 
     mul-float/2addr v0, v1
 
     sub-float v2, v15, v0
 
-    iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    const v0, 0x3f4ccccd    # 0.8f
 
-    mul-float/2addr v0, v1
+    iget v3, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    add-float v3, v17, v0
+    mul-float/2addr v3, v0
 
-    iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
-
-    mul-float/2addr v0, v1
-
-    add-float v4, v19, v0
+    add-float v3, v17, v3
 
     iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
     mul-float/2addr v0, v1
 
-    add-float v0, v20, v0
+    add-float v4, v18, v0
 
-    iget v5, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    const v0, 0x3fe66666    # 1.8f
 
-    mul-float/2addr v5, v1
+    iget v1, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    add-float/2addr v5, v0
+    mul-float/2addr v1, v0
 
-    iget v0, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    add-float v5, v19, v1
 
-    mul-float v0, v0, v18
+    const v0, 0x3fb33333    # 1.4f
 
-    add-float/2addr v12, v0
+    iget v1, v6, Ldev/flexy/controlcenter/NotifCenter;->u:F
+
+    mul-float/2addr v1, v0
+
+    add-float/2addr v12, v1
 
     const/high16 v0, 0x40000000    # 2.0f
 
@@ -5686,9 +5684,9 @@
 
     move/from16 v2, v17
 
-    move/from16 v3, v19
+    move/from16 v3, v18
 
-    move/from16 v4, v20
+    move/from16 v4, v19
 
     move/from16 v5, v16
 
@@ -6033,7 +6031,7 @@
     :goto_e2
     const/4 v2, 0x1
 
-    if-le v4, v2, :cond_106
+    if-le v4, v2, :cond_105
 
     .line 2607
     iget v2, v7, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -6052,13 +6050,11 @@
 
     sub-float/2addr v2, v1
 
-    const/high16 v1, 0x40800000    # 4.0f
+    iget v1, v7, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
-    iget v3, v7, Ldev/flexy/controlcenter/NotifCenter;->u:F
+    mul-float v1, v1, v17
 
-    mul-float/2addr v3, v1
-
-    sub-float v3, v0, v3
+    add-float v3, v0, v1
 
     move-object/from16 v0, p0
 
@@ -6072,16 +6068,16 @@
 
     invoke-direct/range {v0 .. v6}, Ldev/flexy/controlcenter/NotifCenter;->drawBadge(Landroid/graphics/Canvas;FFIFF)V
 
-    goto :goto_109
+    goto :goto_108
 
     .line 2606
-    :cond_106
+    :cond_105
     move/from16 v16, v15
 
     move v15, v6
 
     .line 2609
-    :goto_109
+    :goto_108
     const v0, 0x4277999a    # 61.9f
 
     iget v1, v7, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -6111,16 +6107,16 @@
     .line 2612
     iget-object v2, v9, Ldev/flexy/controlcenter/NotifCenter$Item;->titleShown:Ljava/lang/String;
 
-    if-eqz v2, :cond_128
+    if-eqz v2, :cond_127
 
     iget-object v2, v9, Ldev/flexy/controlcenter/NotifCenter$Item;->titleShown:Ljava/lang/String;
 
-    goto :goto_12a
+    goto :goto_129
 
-    :cond_128
+    :cond_127
     const-string v2, ""
 
-    :goto_12a
+    :goto_129
     iget-object v3, v7, Ldev/flexy/controlcenter/NotifCenter;->title:Landroid/text/TextPaint;
 
     invoke-virtual {v8, v2, v0, v1, v3}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
@@ -6180,7 +6176,7 @@
     .line 2617
     iget-object v1, v9, Ldev/flexy/controlcenter/NotifCenter$Item;->body:Landroid/text/StaticLayout;
 
-    if-eqz v1, :cond_18c
+    if-eqz v1, :cond_18b
 
     .line 2618
     iget-object v1, v7, Ldev/flexy/controlcenter/NotifCenter;->body:Landroid/text/TextPaint;
@@ -6226,12 +6222,12 @@
     invoke-virtual {v8, v1}, Landroid/graphics/Canvas;->restoreToCount(I)V
 
     .line 2624
-    :cond_18c
+    :cond_18b
     add-float v17, v14, v17
 
     cmpl-float v0, v12, v17
 
-    if-lez v0, :cond_1b8
+    if-lez v0, :cond_1b7
 
     iget-object v0, v9, Ldev/flexy/controlcenter/NotifCenter$Item;->acts:Ljava/util/List;
 
@@ -6239,7 +6235,7 @@
 
     move-result v0
 
-    if-nez v0, :cond_1b8
+    if-nez v0, :cond_1b7
 
     .line 2625
     sub-float/2addr v12, v14
@@ -6276,7 +6272,7 @@
     invoke-direct/range {v0 .. v6}, Ldev/flexy/controlcenter/NotifCenter;->drawActs(Landroid/graphics/Canvas;Ldev/flexy/controlcenter/NotifCenter$Item;FFFF)V
 
     .line 2628
-    :cond_1b8
+    :cond_1b7
     move/from16 v0, v16
 
     invoke-virtual {v8, v0}, Landroid/graphics/Canvas;->restoreToCount(I)V

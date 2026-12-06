@@ -2604,7 +2604,7 @@ final class NotifCenter extends View {
             }
         }
         if (bn > 1) {
-            drawBadge(c, x + ICON_X * u + is - 1f * u, iy - 4f * u, bn, ba, bs);
+            drawBadge(c, x + ICON_X * u + is - 1f * u, iy + 1f * u, bn, ba, bs);
         }
         float tx = x + TEXT_X * u;
         float base = y + TITLE_BASE * u;
@@ -2636,19 +2636,19 @@ final class NotifCenter extends View {
             badgeText.setTextAlign(Paint.Align.CENTER);
         }
         badgeText.setTypeface(Typeface.create(title.getTypeface(), Typeface.BOLD));
-        badgeText.setTextSize(23f * u);
+        badgeText.setTextSize(10.5f * u);
         String t = n > 99 ? "99+" : String.valueOf(n);
-        float h = 40f * u;
-        float w = Math.max(h, badgeText.measureText(t) + 18f * u);
+        float h = 15f * u;
+        float w = Math.max(h, badgeText.measureText(t) + 7f * u);
         int save = c.save();
         c.scale(scale, scale, cx, cy);
         float l = cx - w / 2f;
         float tp = cy - h / 2f;
         fill.setShader(null);
         fill.setColor(argb(0.10f * a, 0, 0, 0));
-        c.drawPath(squircle(l - 3f * u, tp - 1f * u + 2f * u, l + w + 3f * u, tp + h + 3f * u + 2f * u, (h + 6f * u) / 2f), fill);
+        c.drawPath(squircle(l - 1.5f * u, tp + 0.5f * u, l + w + 1.5f * u, tp + h + 2.5f * u, (h + 3f * u) / 2f), fill);
         fill.setColor(argb(0.14f * a, 0, 0, 0));
-        c.drawPath(squircle(l - 1.5f * u, tp + 1.5f * u, l + w + 1.5f * u, tp + h + 1.5f * u + 1.5f * u, (h + 3f * u) / 2f), fill);
+        c.drawPath(squircle(l - 0.7f * u, tp + 0.8f * u, l + w + 0.7f * u, tp + h + 1.8f * u, (h + 1.4f * u) / 2f), fill);
         fill.setColor(white(a));
         c.drawPath(squircle(l, tp, l + w, tp + h, h / 2f), fill);
         badgeText.setColor(argb(a, 28, 28, 30));
