@@ -1097,6 +1097,10 @@
 
 
 # direct methods
+# The black this view drew over the whole screen in its last frame (0..1); the notification
+# center sliding in on top of it adds only what is missing.
+.field static shownDim:F
+
 .method static constructor <clinit>()V
     .registers 11
 
@@ -10430,6 +10434,8 @@
     :goto_20c
     mul-float v4, v4, v20
 
+    invoke-static {v4}, Ldev/flexy/controlcenter/CCView;->noteDim(F)V
+
     .line 3294
     const v5, 0x3b03126f    # 0.002f
 
@@ -10789,6 +10795,8 @@
 
     .line 3301
     :cond_32c
+    invoke-static {}, Ldev/flexy/controlcenter/CCView;->noteNoDim()V
+
     move-object/from16 v0, p0
 
     iget-object v4, v0, Ldev/flexy/controlcenter/CCView;->backdrop:Ldev/flexy/controlcenter/BackdropPainter;
@@ -33740,4 +33748,43 @@
     mul-float/2addr v0, v1
 
     goto :goto_d
+.end method
+
+.method static noteDim(F)V
+    .registers 3
+
+    const/4 v0, 0x0
+
+    invoke-static {p0, v0}, Ljava/lang/Math;->max(FF)F
+
+    move-result v0
+
+    const/high16 v1, 0x3f800000    # 1.0f
+
+    invoke-static {v0, v1}, Ljava/lang/Math;->min(FF)F
+
+    move-result v0
+
+    const v1, 0x3b03126f    # 0.002f
+
+    cmpl-float v1, v0, v1
+
+    if-gtz v1, :cond_drawn
+
+    const/4 v0, 0x0
+
+    :cond_drawn
+    sput v0, Ldev/flexy/controlcenter/CCView;->shownDim:F
+
+    return-void
+.end method
+
+.method static noteNoDim()V
+    .registers 1
+
+    const/4 v0, 0x0
+
+    sput v0, Ldev/flexy/controlcenter/CCView;->shownDim:F
+
+    return-void
 .end method

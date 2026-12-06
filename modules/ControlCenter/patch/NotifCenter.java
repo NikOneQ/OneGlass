@@ -1460,12 +1460,35 @@ final class NotifCenter extends View {
         if (ccBlur) {
             // As Control Center: black at 50 % over the window blur (CCView, JOIN_MIN_ALPHA),
             // 55 % over a screen capture (BackdropPainter.DIM, alpha 140).
+            float a = da * (through ? 0.5f : 140f / 255f);
+            if (through) {
+                // Sliding next to Control Center, its black covers the whole screen under us
+                // (only its content moves, not the view): add just what is missing, or our half
+                // is dimmed twice and turns black.
+                float under = ccDimUnder();
+                if (under > 0f) a = under >= a ? 0f : 1f - (1f - a) / (1f - under);
+            }
             fill.setShader(null);
             fill.setColor(0xFF000000);
-            fill.setAlpha(Math.round(255 * da * (through ? 0.5f : 140f / 255f)));
+            fill.setAlpha(Math.round(255 * a));
             c.drawRect(0, 0, getWidth(), getHeight(), fill);
         } else {
             drawDim(c, da);
+        }
+    }
+
+    /**
+     * The black Control Center drew over the whole screen in its last frame (CCView.shownDim),
+     * while it is on the screen next to us in the slide; 0 otherwise.
+     */
+    private static float ccDimUnder() {
+        try {
+            if (ControlCenter.splitState != SLIDING || !CCHost.shown()) return 0f;
+            View v = CCHost.view();
+            if (v == null || !v.isShown()) return 0f;
+            return Math.max(0f, Math.min(0.99f, CCView.shownDim));
+        } catch (Throwable t) {
+            return 0f;
         }
     }
 
