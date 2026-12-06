@@ -305,6 +305,15 @@ final class NotifCenter extends View {
         return v.getResources().getDisplayMetrics().widthPixels * 4f + 4000f;
     }
     private static long scannedAt;
+    /** The panel state at the last scan: a new state scans again at once. */
+    private static int scannedState = -1;
+    /**
+     * One UI views someone else (Control Center) had hidden at our last scan. Theirs to give
+     * back, ours to hide the moment they do: at the end of a slide from Control Center it gives
+     * back One UI's shade header (clock with seconds, date, icons), which showed under ours
+     * until the next scan.
+     */
+    private static final java.util.ArrayList<WeakReference<View>> others = new java.util.ArrayList<>();
     private static boolean dumped;
     private static boolean enabled = true;
     private static boolean observing;
@@ -1003,14 +1012,18 @@ final class NotifCenter extends View {
                 if (v.getTranslationX() == away(v)) v.setTranslationX(r.tx);
             }
             hidden.clear();
+            others.clear();
             stack = new WeakReference<>(null);
             scannedAt = 0L;
+            scannedState = -1;
             return;
         }
         if (c == null) return;
         long now = SystemClock.uptimeMillis();
-        if (scannedAt == 0L || now - scannedAt > 400L) {
+        if (scannedAt == 0L || now - scannedAt > 400L || scannedState != ControlCenter.splitState) {
             scannedAt = now;
+            scannedState = ControlCenter.splitState;
+            others.clear();
             View root = c.getRootView();
             java.util.HashSet<Integer> ids = new java.util.HashSet<>();
             for (String n : HIDE_IDS) {
@@ -1034,7 +1047,11 @@ final class NotifCenter extends View {
             for (View v : found) {
                 if (isHidden(v)) continue;
                 Rect b = v.getClipBounds();
-                if (b != null && b.isEmpty()) continue; // someone else hid it: theirs to give back
+                if (b != null && b.isEmpty()) {
+                    // Someone else hid it: theirs to give back, ours to take when they do.
+                    others.add(new WeakReference<>(v));
+                    continue;
+                }
                 hidden.add(new Hid(v));
                 if (stack.get() == null && kind(v, "NotificationStackScroll")) stack = new WeakReference<>(v);
             }
@@ -1042,6 +1059,19 @@ final class NotifCenter extends View {
                 dumped = true;
                 dump(root, keep);
             }
+        }
+        // Given back (Control Center went away at the end of a slide): hide it in this very
+        // frame (we run before each draw), not at the next scan.
+        for (int i = others.size() - 1; i >= 0; i--) {
+            View v = others.get(i).get();
+            if (v == null) {
+                others.remove(i);
+                continue;
+            }
+            Rect b = v.getClipBounds();
+            if (b != null && b.isEmpty()) continue;
+            others.remove(i);
+            if (!isHidden(v)) hidden.add(new Hid(v));
         }
         for (Hid r : hidden) {
             View v = r.v.get();
