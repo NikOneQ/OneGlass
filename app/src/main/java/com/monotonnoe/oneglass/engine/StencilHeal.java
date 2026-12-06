@@ -26,8 +26,8 @@ final class StencilHeal {
     private StencilHeal() {
     }
 
-    /** Faces at most this many strokes apart are a stencil's cut. */
-    private static final float MAX_GAP = 0.9f;
+    /** Faces at most this many strokes apart are a stencil's cut (9.16: was 0.9, which bridged the gap at the tail of a 5). */
+    private static final float MAX_GAP = 0.5f;
     /** A face ends in corners: its outline turns by at least this much there (degrees). */
     private static final float CORNER = 35f;
     /** A bridge reaches this far (px) into each face, so it joins the glyph without a seam. */
