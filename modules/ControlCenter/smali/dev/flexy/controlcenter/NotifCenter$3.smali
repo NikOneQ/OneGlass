@@ -18,7 +18,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 517
+    .line 518
     invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
 
     return-void
@@ -29,7 +29,7 @@
 .method protected afterHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
     .registers 3
 
-    .line 521
+    .line 522
     :try_start_0
     iget-object v0, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
 
@@ -37,7 +37,7 @@
 
     if-eqz v0, :cond_d
 
-    .line 522
+    .line 523
     iget-object p1, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
 
     check-cast p1, Landroid/service/notification/NotificationListenerService;
@@ -45,26 +45,26 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->listener:Landroid/service/notification/NotificationListenerService;
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$502(Landroid/service/notification/NotificationListenerService;)Landroid/service/notification/NotificationListenerService;
 
-    .line 524
+    .line 525
     :cond_d
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->changed()V
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$600()V
     :try_end_10
     .catchall {:try_start_0 .. :try_end_10} :catchall_11
 
-    .line 527
+    .line 528
     goto :goto_17
 
-    .line 525
+    .line 526
     :catchall_11
     move-exception p1
 
-    .line 526
+    .line 527
     const-string v0, "notification center: listener"
 
     invoke-static {v0, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 528
+    .line 529
     :goto_17
     return-void
 .end method

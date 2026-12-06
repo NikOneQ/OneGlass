@@ -30,6 +30,7 @@ import android.media.session.MediaController;
 import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Bundle;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -1527,6 +1528,13 @@ final class NotifCenter extends View {
                             continue;
                         }
                         if (ac.getRemoteInputs() != null && ac.getRemoteInputs().length > 0) {
+                            // 2.59: a reply typed here (the first one that takes free text).
+                            if (!freeText(ac)) continue;
+                            boolean had = false;
+                            for (Notification.Action o : it.acts) had |= freeText(o);
+                            if (had) continue;
+                            it.acts.add(0, ac);
+                            if (it.acts.size() > 3) it.acts.remove(3);
                             continue;
                         }
                         it.acts.add(ac);
@@ -3154,8 +3162,196 @@ final class NotifCenter extends View {
         }
     }
 
+    private static boolean freeText(Notification.Action ac) {
+        android.app.RemoteInput[] ins = ac.getRemoteInputs();
+        if (ins == null) return false;
+        for (android.app.RemoteInput ri : ins) if (ri.getAllowFreeFormInput()) return true;
+        return false;
+    }
+
+    /**
+     * 2.59: replying from the notification. A field at the bottom of the screen (over the
+     * shade, as One UI's own dialogs from it), with the keyboard, the send button and the app's
+     * ready answers if it gives any; the text goes to the app as One UI's inline reply does.
+     */
+    private void reply(final Item it, final Notification.Action ac) {
+        final Context c = getContext();
+        final float dp = c.getResources().getDisplayMetrics().density;
+        final android.app.Dialog d = new android.app.Dialog(c,
+                android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(c);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = Math.round(12 * dp);
+        box.setPadding(pad, pad, pad, pad);
+        android.app.RemoteInput in = null;
+        for (android.app.RemoteInput ri : ac.getRemoteInputs()) {
+            if (ri.getAllowFreeFormInput()) {
+                in = ri;
+                break;
+            }
+        }
+        final android.app.RemoteInput input = in;
+        CharSequence[] choices = input != null ? input.getChoices() : null;
+        if (choices != null && choices.length > 0) {
+            android.widget.LinearLayout chips = new android.widget.LinearLayout(c);
+            chips.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
+            hs.setHorizontalScrollBarEnabled(false);
+            hs.addView(chips);
+            for (int i = 0; i < Math.min(5, choices.length); i++) {
+                final CharSequence ch = choices[i];
+                android.widget.TextView tv = new android.widget.TextView(c);
+                tv.setText(ch);
+                tv.setTextColor(0xFFFFFFFF);
+                tv.setTextSize(15);
+                tv.setSingleLine(true);
+                tv.setPadding(Math.round(14 * dp), Math.round(8 * dp), Math.round(14 * dp),
+                        Math.round(8 * dp));
+                android.graphics.drawable.GradientDrawable bg =
+                        new android.graphics.drawable.GradientDrawable();
+                bg.setColor(0xE63A3A3C);
+                bg.setCornerRadius(18 * dp);
+                tv.setBackground(bg);
+                tv.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        sendReply(it, ac, input, ch, true);
+                        d.dismiss();
+                    }
+                });
+                android.widget.LinearLayout.LayoutParams lp =
+                        new android.widget.LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = Math.round(8 * dp);
+                chips.addView(tv, lp);
+            }
+            android.widget.LinearLayout.LayoutParams lp =
+                    new android.widget.LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Math.round(8 * dp);
+            box.addView(hs, lp);
+        }
+        android.widget.LinearLayout bar = new android.widget.LinearLayout(c);
+        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable barBg =
+                new android.graphics.drawable.GradientDrawable();
+        barBg.setColor(0xF02C2C2E);
+        barBg.setCornerRadius(24 * dp);
+        bar.setBackground(barBg);
+        bar.setPadding(Math.round(16 * dp), Math.round(4 * dp), Math.round(5 * dp),
+                Math.round(4 * dp));
+        final android.widget.EditText field = new android.widget.EditText(c);
+        field.setBackground(null);
+        field.setTextColor(0xFFFFFFFF);
+        field.setHintTextColor(0x8CFFFFFF);
+        field.setTextSize(17);
+        CharSequence label = input != null ? input.getLabel() : null;
+        field.setHint(label != null && label.length() > 0 ? label
+                : Lang.t("Ответить", "Reply") + (it.title != null ? " · " + it.title : ""));
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
+        field.setMaxLines(5);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        bar.addView(field, new android.widget.LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final android.widget.TextView send = new android.widget.TextView(c);
+        send.setText("↑");
+        send.setTextColor(0xFFFFFFFF);
+        send.setTextSize(20);
+        send.setTypeface(Typeface.DEFAULT_BOLD);
+        send.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable sendBg =
+                new android.graphics.drawable.GradientDrawable();
+        sendBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        sendBg.setColor(0xFF0A84FF);
+        send.setBackground(sendBg);
+        send.setContentDescription(Lang.t("Отправить", "Send"));
+        int bs = Math.round(36 * dp);
+        bar.addView(send, new android.widget.LinearLayout.LayoutParams(bs, bs));
+        box.addView(bar, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final Runnable go = new Runnable() {
+            @Override
+            public void run() {
+                CharSequence t = field.getText();
+                if (t == null || t.toString().trim().isEmpty()) return;
+                sendReply(it, ac, input, t.toString().trim(), false);
+                d.dismiss();
+            }
+        };
+        send.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                go.run();
+            }
+        });
+        field.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(android.widget.TextView v, int id,
+                    android.view.KeyEvent e) {
+                if (id == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                    go.run();
+                    return true;
+                }
+                return false;
+            }
+        });
+        d.setContentView(box);
+        android.view.Window w = d.getWindow();
+        if (w != null) {
+            w.setType(WindowManager.LayoutParams.FIRST_SYSTEM_WINDOW + 14); // TYPE_STATUS_BAR_SUB_PANEL, as SystemUIDialog
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            w.setGravity(android.view.Gravity.BOTTOM);
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setDimAmount(0.35f);
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND
+                    | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        d.setCanceledOnTouchOutside(true);
+        try {
+            d.show();
+            field.requestFocus();
+        } catch (Throwable t) {
+            XLog.e("notification center: reply", t);
+        }
+    }
+
+    private void sendReply(Item it, Notification.Action ac, android.app.RemoteInput input,
+            CharSequence text, boolean choice) {
+        try {
+            android.app.RemoteInput[] ins = ac.getRemoteInputs();
+            Bundle b = new Bundle();
+            if (input != null) b.putCharSequence(input.getResultKey(), text);
+            Intent fill = new Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+            android.app.RemoteInput.addResultsToIntent(ins, fill, b);
+            android.app.RemoteInput.setResultsSource(fill, choice
+                    ? android.app.RemoteInput.SOURCE_CHOICE
+                    : android.app.RemoteInput.SOURCE_FREE_FORM_INPUT);
+            ActivityOptions o = ActivityOptions.makeBasic();
+            o.setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+            ac.actionIntent.send(getContext(), 0, fill, null, null, null, o.toBundle());
+            performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+        } catch (Throwable t) {
+            XLog.e("notification center: send reply", t);
+        }
+        stale = true;
+        invalidate();
+    }
+
     /** A button of an opened notification: an app screen closes the shade, the rest do not. */
     private void act(Item it, Notification.Action ac) {
+        if (freeText(ac)) {
+            reply(it, ac);
+            return;
+        }
         PendingIntent pi = ac.actionIntent;
         boolean screen = false;
         try {
