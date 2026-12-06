@@ -182,7 +182,9 @@ final class LockGlass {
             + "    float2 g = float2(f.gb) * 2.0 - 1.0;\n"
             + "    float gl = length(g);\n"
             + "    float2 n = gl > 0.05 ? g / gl : float2(0.0, -1.0);\n"
-            + "    half a = mask.eval(p).a;\n"
+            // 9.16: the coverage never reaches past the field's rounded outline: on a flat-ended
+            // stroke's sharp corner the hard mask stuck out beyond the rim as a bare sliver.
+            + "    half a = min(mask.eval(p).a, half(clamp(0.5 + e, 0.0, 1.0)));\n"
             // The lens: what lies further in, up to lensA away at the outline (g points out).
             + "    float t = 1.0 - clamp(e / lensH, 0.0, 1.0);\n"
             + "    float u = lensA * (1.0 - sqrt(max(1.0 - t * t, 0.0)));\n"
