@@ -242,12 +242,6 @@ final class LockGlass {
         return Math.max(0f, Math.min(1.5f, setting(s, G_FROST, 0.5f)));
     }
 
-    /**
-     * 9.16: the fill is blurred 1.7 times the fitted sigma. The fit's wallpaper had no hard
-     * detail; over a wallpaper with dark line work (or trees) the fitted blur left dirty,
-     * streaked patches inside the digits. The slider still scales it from there.
-     */
-    private static final float FROST_FILL = 1.7f;
     /** The frost's sigma before any digit is measured (dp): about 0.5 of a usual stroke. */
     private static final float FROST_FALLBACK_DP = 6f;
     /** The least depth the distance field keeps, and blur it reads the outline through (dp). */
@@ -837,8 +831,8 @@ final class LockGlass {
 
     /** The frost's sigma on screen (px) for a clock of {@code stroke} px (0: not measured). */
     private static float frostSigma(int[] s, float stroke) {
-        return FROST_FILL * (stroke > 0f ? frostShare(s) * stroke
-                : FROST_FALLBACK_DP * density() * frostShare(s) / 0.5f);
+        return stroke > 0f ? frostShare(s) * stroke
+                : FROST_FALLBACK_DP * density() * frostShare(s) / 0.5f;
     }
 
     /** Makes the frosted copy of {@code b} in the background, then redraws the digits. */
