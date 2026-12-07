@@ -3627,8 +3627,10 @@ final class NotifCenter extends View {
             if (v == null) return;
             float e = ControlCenter.expansion;
             float sl = ControlCenter.slide;
-            boolean tr = ControlCenter.tracking;
             if (e <= 0f) return;
+            // Not a finger pull: the opening plays on its own. The global flag says the same, or
+            // One UI's next update would flip it and the opening would catch up in a jerk.
+            ControlCenter.tracking = false;
             v.setExpansion(0f, sl, false);
             v.setExpansion(e, sl, false);
         } catch (Throwable t) {

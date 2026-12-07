@@ -40,7 +40,7 @@
         }
     .end annotation
 
-    .line 3670
+    .line 3672
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iput-boolean p2, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jump:Z
@@ -57,45 +57,45 @@
 .method public onAnimationEnd(Landroid/animation/Animator;)V
     .registers 5
 
-    .line 3675
+    .line 3677
     iget-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->ended:Z
 
     if-eqz p1, :cond_5
 
     return-void
 
-    .line 3676
+    .line 3678
     :cond_5
     const/4 p1, 0x1
 
     iput-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->ended:Z
 
-    .line 3677
+    .line 3679
     iget-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jump:Z
 
     const/4 v1, 0x0
 
     if-eqz v0, :cond_29
 
-    .line 3678
+    .line 3680
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jumped:[Z
 
     aget-boolean v0, v0, v1
 
     if-nez v0, :cond_1c
 
-    .line 3679
+    .line 3681
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jumped:[Z
 
     aput-boolean p1, v0, v1
 
-    .line 3680
+    .line 3682
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->switchToControlCenter()V
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$3600(Ldev/flexy/controlcenter/NotifCenter;)V
 
-    .line 3682
+    .line 3684
     :cond_1c
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
@@ -109,20 +109,20 @@
 
     goto :goto_39
 
-    .line 3691
+    .line 3693
     :cond_29
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->pageDrag:Z
     invoke-static {p1, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$3702(Ldev/flexy/controlcenter/NotifCenter;Z)Z
 
-    .line 3692
+    .line 3694
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->pageBusy:Z
     invoke-static {p1, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$3802(Ldev/flexy/controlcenter/NotifCenter;Z)Z
 
-    .line 3693
+    .line 3695
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     const/4 v0, 0x0
@@ -130,7 +130,7 @@
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->setPageTx(F)V
     invoke-static {p1, v0}, Ldev/flexy/controlcenter/NotifCenter;->access$3500(Ldev/flexy/controlcenter/NotifCenter;F)V
 
-    .line 3695
+    .line 3697
     :goto_39
     return-void
 .end method
