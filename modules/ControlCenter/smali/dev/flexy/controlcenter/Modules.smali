@@ -1466,6 +1466,8 @@
 
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/Modules;->register(Ldev/flexy/controlcenter/Modules$Info;Ldev/flexy/controlcenter/Fn$Factory;)V
 
+    invoke-static {}, Ldev/flexy/controlcenter/MotionCues;->register()V
+
     .line 196
     return-void
 

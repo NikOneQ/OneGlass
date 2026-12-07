@@ -266,6 +266,12 @@
 
     invoke-static {v0, v5, v1, v3}, Ldev/flexy/controlcenter/GlyphData;->put(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)V
 
+    const-string v0, "motion"
+
+    const-string v1, "M2.5 6.5A1.9 1.9 0 1 0 6.3 6.5A1.9 1.9 0 1 0 2.5 6.5ZM17.7 6.5A1.9 1.9 0 1 0 21.5 6.5A1.9 1.9 0 1 0 17.7 6.5ZM2.5 12A1.9 1.9 0 1 0 6.3 12A1.9 1.9 0 1 0 2.5 12ZM17.7 12A1.9 1.9 0 1 0 21.5 12A1.9 1.9 0 1 0 17.7 12ZM2.5 17.5A1.9 1.9 0 1 0 6.3 17.5A1.9 1.9 0 1 0 2.5 17.5ZM17.7 17.5A1.9 1.9 0 1 0 21.5 17.5A1.9 1.9 0 1 0 17.7 17.5ZM8.9 12A3.1 3.1 0 1 0 15.1 12A3.1 3.1 0 1 0 8.9 12Z"
+
+    invoke-static {v0, v5, v1, v3}, Ldev/flexy/controlcenter/GlyphData;->put(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)V
+
     .line 120
     const-string v0, "airplane.slash"
 
