@@ -3681,6 +3681,9 @@ final class NotifCenter extends View {
         } catch (Throwable t) {
             XLog.e("notification center: panel switch jump", t);
         }
+        // Control Center opens by itself when it was closed; when it was left open (a second
+        // swipe right after the first) it is already at 1 and its opening has to be started over.
+        watchControlCenter(SystemClock.uptimeMillis() + 900L);
     }
 
     /** Each frame, before it is drawn: as soon as Control Center is on, its opening starts over. */
@@ -3695,7 +3698,16 @@ final class NotifCenter extends View {
                     v = null;
                 }
                 if (v != null && ControlCenter.expansion > 0f) {
-                    replayControlCenter();
+                    float prog = 0f;
+                    try {
+                        java.lang.reflect.Field f = CCView.class.getDeclaredField("prog");
+                        f.setAccessible(true);
+                        prog = f.getFloat(v);
+                    } catch (Throwable t) {
+                        prog = 0f;
+                    }
+                    trace("Control Center on, prog=" + prog + (prog > 0.9f ? ": replay" : ": plays by itself"));
+                    if (prog > 0.9f) replayControlCenter();
                 } else if (SystemClock.uptimeMillis() < until) {
                     watchControlCenter(until);
                 }
