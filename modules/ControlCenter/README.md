@@ -1,6 +1,11 @@
-# Control Center 2.79
+# Control Center 2.80
 
 LSPosed-модуль `dev.flexy.controlcenter`: Пункт управления iOS вместо панели быстрых настроек System UI (One UI 8.5). Восстановлен из `ControlCenter_9.apk` (версия 2.41, versionCode 59).
+
+## Что нового в 2.80
+
+- **В приоритет добавлены банки:** Сбер, Т-Банк (Тинькофф), Альфа-Банк и французские банки (La Banque Postale, BNP Paribas, LCL, Crédit Agricole, Caisse d'Epargne, Banque Populaire, Crédit Mutuel / CIC, BRED, Société Générale, Boursobank, Hello bank, Fortuneo, ING, Qonto, Lydia, Nickel и др.). Список по именам пакетов, составлен без телефона: если какой-то банк не попал, нужно имя его пакета.
+- Версия 2.80 (versionCode 98).
 
 ## Что нового в 2.79
 
@@ -327,10 +332,10 @@ LSPosed-модуль `dev.flexy.controlcenter`: Пункт управления 
 
 ## Что в папке
 
-- `smali/`: весь код модуля в smali, с изменениями 2.42–2.79. Из него собирается APK (`build.sh`).
+- `smali/`: весь код модуля в smali, с изменениями 2.42–2.80. Из него собирается APK (`build.sh`).
 - `decompiled/`: исходники на Java, полученные jadx, и ресурсы. Они для чтения: jadx не смог декомпилировать 34 метода (список в `NOT_DECOMPILED.txt`), поэтому из этих исходников модуль без доработки не собрать.
 - `patch/`: новые классы `PageTick.java`, `Haptics.java`, `NotifCenter.java` и `NcIcons.java` и `smali.diff` (все изменения относительно 2.41).
-- `base/`: бинарный манифест (уже с версией 2.79), `resources.arsc` и `assets/xposed_init` из исходного APK.
+- `base/`: бинарный манифест (уже с версией 2.80), `resources.arsc` и `assets/xposed_init` из исходного APK.
 
 ## Сборка
 

@@ -1722,7 +1722,18 @@ final class NotifCenter extends View {
         "paypal", "wallet", "gpay", "samsungpay", "samsung.android.spay", "mir.pay", "mirpay",
         "payment", "kaspi", "monobank", "privat24", "boursorama", "creditagricole",
         "societegenerale", "bnp", "bpce", "caisse", "hsbc", "barclays", "chase",
-        "capitalone", "amex", "mastercard", "visa", "yoomoney", "qiwi", "binance"};
+        "capitalone", "amex", "mastercard", "visa", "yoomoney", "qiwi", "binance",
+        // Russia: Sber, T-Bank (Tinkoff), Alfa
+        "sberbank", "sberbankmobile", "sbolonline", "ru.sber", "tcsbank", "ru.tinkoff", "tbank",
+        "ru.tbank", "alfabank", "alfa.mobile", "ru.alfabank", "alfa-bank", "alfamobile",
+        // France: banks and neobanks
+        "labanquepostale", "banquepostale", "fr.laposte", "mabanque", "bnpparibas", "bnpp",
+        "fr.lcl", ".lcl.", "cm_cic", "creditmutuel", "fr.cic", ".cic.", "credit-agricole",
+        "ca.mobile", "fr.ca.", "caissedepargne", "banquepopulaire", "banque", "fr.bred", ".bred.",
+        "hellobank", "fortuneo", "monabanq", "orangebank", "orange.bank", "nickel", "lydia",
+        "bforbank", "boursobank", "ing.mobile", "fr.ing", "axabanque", "arkea", "creditdunord",
+        "socgen", "sg.mobile", "cmb.", "cmso", "cmmc", "cmne", "cmcic", "ccf", "qonto",
+        "shine", "ma-banque", "cetelem", "franfinance", "younited", "paylib", "wero"};
     private static final String[] BANK_TEXT = {
         "списан", "зачислен", "покупк", "оплат", "перевод", "пополнен", "баланс", "по карте",
         "карта *", "карты *", "картой", "transaction", "debit", "credit card", "purchase",
