@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 855
+    .line 884
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->val$list:Ljava/util/List;
@@ -58,7 +58,7 @@
 .method public run()V
     .registers 16
 
-    .line 858
+    .line 887
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$12;->val$app:Landroid/content/Context;
@@ -68,7 +68,7 @@
 
     move-result-object v0
 
-    .line 859
+    .line 888
     const-string v1, "nc_pack_apps"
 
     const/4 v2, 0x0
@@ -77,7 +77,7 @@
 
     move-result-object v3
 
-    .line 860
+    .line 889
     new-instance v4, Ljava/util/HashSet;
 
     if-eqz v3, :cond_17
@@ -89,7 +89,7 @@
     :cond_17
     invoke-direct {v4}, Ljava/util/HashSet;-><init>()V
 
-    .line 861
+    .line 890
     :goto_1a
     invoke-interface {v4}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
 
@@ -110,7 +110,7 @@
 
     check-cast v5, Ljava/lang/String;
 
-    .line 862
+    .line 891
     # invokes: Ldev/flexy/controlcenter/NcIcons;->safe(Ljava/lang/String;)Z
     invoke-static {v5}, Ldev/flexy/controlcenter/NcIcons;->access$1200(Ljava/lang/String;)Z
 
@@ -149,17 +149,17 @@
 
     invoke-virtual {v7}, Ljava/io/File;->delete()Z
 
-    .line 863
+    .line 892
     :cond_53
     goto :goto_1e
 
-    .line 864
+    .line 893
     :cond_54
     new-instance v3, Ljava/util/HashSet;
 
     invoke-direct {v3}, Ljava/util/HashSet;-><init>()V
 
-    .line 865
+    .line 894
     iget-object v5, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
 
     iget-object v5, v5, Ldev/flexy/controlcenter/NcIcons$12;->val$pack:Ldev/flexy/controlcenter/NcIcons$Pack;
@@ -187,7 +187,7 @@
     :cond_6f
     const/4 v5, 0x0
 
-    .line 866
+    .line 895
     :goto_70
     iget-object v7, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
 
@@ -217,13 +217,13 @@
     :cond_87
     move-object v7, v2
 
-    .line 867
+    .line 896
     :goto_88
     const/16 v8, 0xc0
 
     if-eqz v5, :cond_dd
 
-    .line 868
+    .line 897
     iget-object v9, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->val$list:Ljava/util/List;
 
     invoke-interface {v9}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -243,7 +243,7 @@
 
     check-cast v10, Ldev/flexy/controlcenter/NcIcons$App;
 
-    .line 869
+    .line 898
     new-instance v11, Ljava/io/File;
 
     iget-object v12, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -283,14 +283,14 @@
 
     goto :goto_92
 
-    .line 870
+    .line 899
     :cond_c5
     # invokes: Ldev/flexy/controlcenter/NcIcons;->renderApp(Ldev/flexy/controlcenter/NcIcons$App;I)Landroid/graphics/Bitmap;
     invoke-static {v10, v8}, Ldev/flexy/controlcenter/NcIcons;->access$1900(Ldev/flexy/controlcenter/NcIcons$App;I)Landroid/graphics/Bitmap;
 
     move-result-object v11
 
-    .line 871
+    .line 900
     if-eqz v11, :cond_dc
 
     iget-object v12, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -310,15 +310,15 @@
 
     invoke-interface {v3, v10}, Ljava/util/Set;->add(Ljava/lang/Object;)Z
 
-    .line 872
+    .line 901
     :cond_dc
     goto :goto_92
 
-    .line 874
+    .line 903
     :cond_dd
     if-eqz v7, :cond_137
 
-    .line 875
+    .line 904
     iget-object v9, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->val$list:Ljava/util/List;
 
     invoke-interface {v9}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -338,7 +338,7 @@
 
     check-cast v10, Ldev/flexy/controlcenter/NcIcons$App;
 
-    .line 876
+    .line 905
     new-instance v11, Ljava/io/File;
 
     iget-object v12, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -378,26 +378,26 @@
 
     goto :goto_e5
 
-    .line 877
+    .line 906
     :cond_118
     # invokes: Ldev/flexy/controlcenter/NcIcons;->drawableFor(Ldev/flexy/controlcenter/NcIcons$PackData;Ldev/flexy/controlcenter/NcIcons$App;)Ljava/lang/String;
     invoke-static {v7, v10}, Ldev/flexy/controlcenter/NcIcons;->access$2100(Ldev/flexy/controlcenter/NcIcons$PackData;Ldev/flexy/controlcenter/NcIcons$App;)Ljava/lang/String;
 
     move-result-object v11
 
-    .line 878
+    .line 907
     if-nez v11, :cond_11f
 
     goto :goto_e5
 
-    .line 879
+    .line 908
     :cond_11f
     # invokes: Ldev/flexy/controlcenter/NcIcons;->render(Ldev/flexy/controlcenter/NcIcons$PackData;Ljava/lang/String;I)Landroid/graphics/Bitmap;
     invoke-static {v7, v11, v8}, Ldev/flexy/controlcenter/NcIcons;->access$2200(Ldev/flexy/controlcenter/NcIcons$PackData;Ljava/lang/String;I)Landroid/graphics/Bitmap;
 
     move-result-object v11
 
-    .line 880
+    .line 909
     if-eqz v11, :cond_136
 
     iget-object v12, p0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -417,11 +417,11 @@
 
     invoke-interface {v3, v10}, Ljava/util/Set;->add(Ljava/lang/Object;)Z
 
-    .line 881
+    .line 910
     :cond_136
     goto :goto_e5
 
-    .line 883
+    .line 912
     :cond_137
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
@@ -445,27 +445,27 @@
 
     move-result-object v0
 
-    .line 884
+    .line 913
     invoke-interface {v0, v1, v3}, Landroid/content/SharedPreferences$Editor;->putStringSet(Ljava/lang/String;Ljava/util/Set;)Landroid/content/SharedPreferences$Editor;
 
     move-result-object v0
 
     invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->commit()Z
 
-    .line 885
+    .line 914
     invoke-interface {v3}, Ljava/util/Set;->size()I
 
     move-result v0
 
-    .line 886
+    .line 915
     new-instance v1, Ljava/util/HashSet;
 
     invoke-direct {v1, v4}, Ljava/util/HashSet;-><init>(Ljava/util/Collection;)V
 
-    .line 887
+    .line 916
     invoke-interface {v1, v3}, Ljava/util/Set;->addAll(Ljava/util/Collection;)Z
 
-    .line 888
+    .line 917
     # getter for: Ldev/flexy/controlcenter/NcIcons;->MAIN:Landroid/os/Handler;
     invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$1000()Landroid/os/Handler;
 
@@ -477,6 +477,6 @@
 
     invoke-virtual {v2, v3}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 906
+    .line 935
     return-void
 .end method

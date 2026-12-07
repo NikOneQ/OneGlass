@@ -52,7 +52,7 @@
         }
     .end annotation
 
-    .line 556
+    .line 585
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$8$1;->this$0:Ldev/flexy/controlcenter/NcIcons$8;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$8$1;->val$col:Ljava/text/Collator;
@@ -67,7 +67,7 @@
 .method public compare(Ldev/flexy/controlcenter/NcIcons$App;Ldev/flexy/controlcenter/NcIcons$App;)I
     .registers 6
 
-    .line 559
+    .line 588
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$8$1;->val$col:Ljava/text/Collator;
 
     iget-object v1, p1, Ldev/flexy/controlcenter/NcIcons$App;->label:Ljava/lang/String;
@@ -78,7 +78,7 @@
 
     move-result v0
 
-    .line 560
+    .line 589
     if-eqz v0, :cond_d
 
     goto :goto_15
@@ -109,7 +109,7 @@
         }
     .end annotation
 
-    .line 556
+    .line 585
     check-cast p1, Ldev/flexy/controlcenter/NcIcons$App;
 
     check-cast p2, Ldev/flexy/controlcenter/NcIcons$App;

@@ -47,7 +47,7 @@
         }
     .end annotation
 
-    .line 435
+    .line 464
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$7$1;->this$0:Ldev/flexy/controlcenter/NcIcons$7;
 
     iput-boolean p2, p0, Ldev/flexy/controlcenter/NcIcons$7$1;->val$saved:Z
@@ -64,14 +64,14 @@
 .method public run()V
     .registers 5
 
-    .line 438
+    .line 467
     iget-boolean v0, p0, Ldev/flexy/controlcenter/NcIcons$7$1;->val$saved:Z
 
     if-nez v0, :cond_5
 
     return-void
 
-    .line 439
+    .line 468
     :cond_5
     # getter for: Ldev/flexy/controlcenter/NcIcons;->pendingView:Ljava/lang/ref/WeakReference;
     invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$800()Ljava/lang/ref/WeakReference;
@@ -84,10 +84,10 @@
 
     check-cast v0, Landroid/widget/ImageView;
 
-    .line 440
+    .line 469
     if-eqz v0, :cond_23
 
-    .line 441
+    .line 470
     new-instance v1, Landroid/graphics/drawable/BitmapDrawable;
 
     iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$7$1;->this$0:Ldev/flexy/controlcenter/NcIcons$7;
@@ -104,7 +104,7 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
 
-    .line 443
+    .line 472
     :cond_23
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$7$1;->this$0:Ldev/flexy/controlcenter/NcIcons$7;
 
@@ -113,6 +113,6 @@
     # invokes: Ldev/flexy/controlcenter/NcIcons;->changed(Landroid/content/Context;)V
     invoke-static {v0}, Ldev/flexy/controlcenter/NcIcons;->access$900(Landroid/content/Context;)V
 
-    .line 444
+    .line 473
     return-void
 .end method

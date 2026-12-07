@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 566
+    .line 595
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$8$2;->this$0:Ldev/flexy/controlcenter/NcIcons$8;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$8$2;->val$out:Ljava/util/List;
@@ -58,19 +58,19 @@
 .method public run()V
     .registers 2
 
-    .line 569
+    .line 598
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$8$2;->val$out:Ljava/util/List;
 
     # setter for: Ldev/flexy/controlcenter/NcIcons;->apps:Ljava/util/List;
     invoke-static {v0}, Ldev/flexy/controlcenter/NcIcons;->access$202(Ljava/util/List;)Ljava/util/List;
 
-    .line 570
+    .line 599
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$8$2;->this$0:Ldev/flexy/controlcenter/NcIcons$8;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$8;->val$then:Ljava/lang/Runnable;
 
     invoke-interface {v0}, Ljava/lang/Runnable;->run()V
 
-    .line 571
+    .line 600
     return-void
 .end method

@@ -36,7 +36,7 @@
 .method constructor <init>(Ljava/util/List;Landroid/app/Activity;IFLandroid/util/LruCache;Landroid/os/Handler;Ldev/flexy/controlcenter/NcIcons$PackData;I)V
     .registers 9
 
-    .line 1001
+    .line 1030
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$activity:Landroid/app/Activity;
@@ -63,7 +63,7 @@
 .method public getCount()I
     .registers 2
 
-    .line 1004
+    .line 1033
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
 
     invoke-interface {v0}, Ljava/util/List;->size()I
@@ -76,7 +76,7 @@
 .method public getItem(I)Ljava/lang/Object;
     .registers 3
 
-    .line 1009
+    .line 1038
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
 
     invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -89,7 +89,7 @@
 .method public getItemId(I)J
     .registers 4
 
-    .line 1014
+    .line 1043
     int-to-long v0, p1
 
     return-wide v0
@@ -98,7 +98,7 @@
 .method public getView(ILandroid/view/View;Landroid/view/ViewGroup;)Landroid/view/View;
     .registers 6
 
-    .line 1019
+    .line 1048
     instance-of p3, p2, Landroid/widget/ImageView;
 
     if-eqz p3, :cond_8
@@ -109,7 +109,7 @@
 
     goto :goto_f
 
-    .line 1020
+    .line 1049
     :cond_8
     new-instance p3, Landroid/widget/ImageView;
 
@@ -117,11 +117,11 @@
 
     invoke-direct {p3, v0}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
 
-    .line 1021
+    .line 1050
     :goto_f
     if-nez p2, :cond_2e
 
-    .line 1022
+    .line 1051
     new-instance p2, Landroid/widget/AbsListView$LayoutParams;
 
     iget v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$cell:I
@@ -132,12 +132,12 @@
 
     invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 1023
+    .line 1052
     sget-object p2, Landroid/widget/ImageView$ScaleType;->FIT_CENTER:Landroid/widget/ImageView$ScaleType;
 
     invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
 
-    .line 1024
+    .line 1053
     const/high16 p2, 0x40800000    # 4.0f
 
     iget v0, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$dp:F
@@ -148,10 +148,10 @@
 
     move-result p2
 
-    .line 1025
+    .line 1054
     invoke-virtual {p3, p2, p2, p2, p2}, Landroid/widget/ImageView;->setPadding(IIII)V
 
-    .line 1027
+    .line 1056
     :cond_2e
     iget-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$shown:Ljava/util/List;
 
@@ -161,13 +161,13 @@
 
     check-cast p1, Ljava/lang/String;
 
-    .line 1028
+    .line 1057
     invoke-virtual {p3, p1}, Landroid/widget/ImageView;->setTag(Ljava/lang/Object;)V
 
-    .line 1029
+    .line 1058
     invoke-virtual {p3, p1}, Landroid/widget/ImageView;->setContentDescription(Ljava/lang/CharSequence;)V
 
-    .line 1030
+    .line 1059
     iget-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$cache:Landroid/util/LruCache;
 
     invoke-virtual {p2, p1}, Landroid/util/LruCache;->get(Ljava/lang/Object;)Ljava/lang/Object;
@@ -176,21 +176,21 @@
 
     check-cast p2, Landroid/graphics/Bitmap;
 
-    .line 1031
+    .line 1060
     if-eqz p2, :cond_4a
 
-    .line 1032
+    .line 1061
     invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
     goto :goto_58
 
-    .line 1034
+    .line 1063
     :cond_4a
     const/4 p2, 0x0
 
     invoke-virtual {p3, p2}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
 
-    .line 1035
+    .line 1064
     iget-object p2, p0, Ldev/flexy/controlcenter/NcIcons$16;->val$loader:Landroid/os/Handler;
 
     new-instance v0, Ldev/flexy/controlcenter/NcIcons$16$1;
@@ -199,7 +199,7 @@
 
     invoke-virtual {p2, v0}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 1051
+    .line 1080
     :goto_58
     return-object p3
 .end method

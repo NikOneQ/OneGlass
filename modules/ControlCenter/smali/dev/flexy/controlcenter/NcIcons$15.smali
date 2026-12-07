@@ -27,7 +27,7 @@
 .method constructor <init>(I)V
     .registers 2
 
-    .line 967
+    .line 996
     invoke-direct {p0, p1}, Landroid/util/LruCache;-><init>(I)V
 
     return-void
@@ -48,7 +48,7 @@
         }
     .end annotation
 
-    .line 967
+    .line 996
     check-cast p1, Ljava/lang/String;
 
     check-cast p2, Landroid/graphics/Bitmap;
@@ -63,7 +63,7 @@
 .method protected sizeOf(Ljava/lang/String;Landroid/graphics/Bitmap;)I
     .registers 3
 
-    .line 970
+    .line 999
     invoke-virtual {p2}, Landroid/graphics/Bitmap;->getByteCount()I
 
     move-result p1

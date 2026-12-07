@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 417
+    .line 446
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$7;->val$app:Landroid/content/Context;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$7;->val$uri:Landroid/net/Uri;
@@ -51,7 +51,7 @@
 .method public run()V
     .registers 8
 
-    .line 420
+    .line 449
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$7;->val$app:Landroid/content/Context;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$7;->val$uri:Landroid/net/Uri;
@@ -61,15 +61,15 @@
 
     move-result-object v0
 
-    .line 421
+    .line 450
     nop
 
-    .line 422
+    .line 451
     const/4 v1, 0x0
 
     if-eqz v0, :cond_77
 
-    .line 423
+    .line 452
     new-instance v2, Ljava/io/File;
 
     iget-object v3, p0, Ldev/flexy/controlcenter/NcIcons$7;->val$app:Landroid/content/Context;
@@ -101,7 +101,7 @@
 
     invoke-direct {v2, v3, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    .line 424
+    .line 453
     new-instance v3, Ljava/io/File;
 
     iget-object v4, p0, Ldev/flexy/controlcenter/NcIcons$7;->val$app:Landroid/content/Context;
@@ -133,7 +133,7 @@
 
     invoke-direct {v3, v4, v5}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    .line 425
+    .line 454
     :try_start_4c
     new-instance v4, Ljava/io/FileOutputStream;
 
@@ -141,7 +141,7 @@
     :try_end_51
     .catchall {:try_start_4c .. :try_end_51} :catchall_67
 
-    .line 426
+    .line 455
     :try_start_51
     sget-object v5, Landroid/graphics/Bitmap$CompressFormat;->PNG:Landroid/graphics/Bitmap$CompressFormat;
 
@@ -153,16 +153,16 @@
     :try_end_59
     .catchall {:try_start_51 .. :try_end_59} :catchall_5d
 
-    .line 427
+    .line 456
     :try_start_59
     invoke-virtual {v4}, Ljava/io/FileOutputStream;->close()V
     :try_end_5c
     .catchall {:try_start_59 .. :try_end_5c} :catchall_67
 
-    .line 429
+    .line 458
     goto :goto_69
 
-    .line 425
+    .line 454
     :catchall_5d
     move-exception v5
 
@@ -184,14 +184,14 @@
     :try_end_67
     .catchall {:try_start_63 .. :try_end_67} :catchall_67
 
-    .line 427
+    .line 456
     :catchall_67
     move-exception v4
 
-    .line 428
+    .line 457
     move v5, v1
 
-    .line 430
+    .line 459
     :goto_69
     if-eqz v5, :cond_72
 
@@ -203,17 +203,17 @@
 
     const/4 v1, 0x1
 
-    .line 431
+    .line 460
     :cond_72
     if-nez v1, :cond_77
 
     invoke-virtual {v3}, Ljava/io/File;->delete()Z
 
-    .line 433
+    .line 462
     :cond_77
     nop
 
-    .line 434
+    .line 463
     if-eqz v1, :cond_81
 
     iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$7;->val$app:Landroid/content/Context;
@@ -223,7 +223,7 @@
     # invokes: Ldev/flexy/controlcenter/NcIcons;->unpack(Landroid/content/Context;Ljava/lang/String;)V
     invoke-static {v2, v3}, Ldev/flexy/controlcenter/NcIcons;->access$700(Landroid/content/Context;Ljava/lang/String;)V
 
-    .line 435
+    .line 464
     :cond_81
     # getter for: Ldev/flexy/controlcenter/NcIcons;->MAIN:Landroid/os/Handler;
     invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$1000()Landroid/os/Handler;
@@ -236,6 +236,6 @@
 
     invoke-virtual {v2, v3}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 446
+    .line 475
     return-void
 .end method

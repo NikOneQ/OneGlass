@@ -36,7 +36,7 @@
         }
     .end annotation
 
-    .line 499
+    .line 528
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$me:Ljava/lang/String;
@@ -55,19 +55,19 @@
 .method public run()V
     .registers 16
 
-    .line 502
+    .line 531
     const-string v0, "nc_seen"
 
     new-instance v1, Ljava/util/ArrayList;
 
     invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
 
-    .line 503
+    .line 532
     new-instance v2, Ljava/util/HashSet;
 
     invoke-direct {v2}, Ljava/util/HashSet;-><init>()V
 
-    .line 505
+    .line 534
     :try_start_c
     iget-object v3, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
@@ -79,12 +79,12 @@
 
     const-string v5, "android.intent.category.LAUNCHER"
 
-    .line 506
+    .line 535
     invoke-virtual {v4, v5}, Landroid/content/Intent;->addCategory(Ljava/lang/String;)Landroid/content/Intent;
 
     move-result-object v4
 
-    .line 505
+    .line 534
     const/4 v5, 0x0
 
     invoke-virtual {v3, v4, v5}, Landroid/content/pm/PackageManager;->queryIntentActivities(Landroid/content/Intent;I)Ljava/util/List;
@@ -116,20 +116,20 @@
 
     check-cast v4, Landroid/content/pm/ResolveInfo;
 
-    .line 507
+    .line 536
     iget-object v8, v4, Landroid/content/pm/ResolveInfo;->activityInfo:Landroid/content/pm/ActivityInfo;
 
     if-nez v8, :cond_38
 
     goto :goto_24
 
-    .line 508
+    .line 537
     :cond_38
     iget-object v8, v4, Landroid/content/pm/ResolveInfo;->activityInfo:Landroid/content/pm/ActivityInfo;
 
     iget-object v8, v8, Landroid/content/pm/ActivityInfo;->packageName:Ljava/lang/String;
 
-    .line 509
+    .line 538
     iget-object v9, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$me:Ljava/lang/String;
 
     invoke-virtual {v9, v8}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -146,16 +146,16 @@
 
     goto :goto_24
 
-    .line 510
+    .line 539
     :cond_4b
     new-instance v9, Ldev/flexy/controlcenter/NcIcons$App;
 
     invoke-direct {v9, v7}, Ldev/flexy/controlcenter/NcIcons$App;-><init>(Ldev/flexy/controlcenter/NcIcons$1;)V
 
-    .line 511
+    .line 540
     iput-object v8, v9, Ldev/flexy/controlcenter/NcIcons$App;->pkg:Ljava/lang/String;
 
-    .line 512
+    .line 541
     iget-object v10, v4, Landroid/content/pm/ResolveInfo;->activityInfo:Landroid/content/pm/ActivityInfo;
 
     iget-object v10, v10, Landroid/content/pm/ActivityInfo;->name:Ljava/lang/String;
@@ -164,10 +164,10 @@
     :try_end_58
     .catchall {:try_start_2d .. :try_end_58} :catchall_193
 
-    .line 513
+    .line 542
     nop
 
-    .line 515
+    .line 544
     :try_start_59
     iget-object v10, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
@@ -175,14 +175,14 @@
 
     move-result-object v10
 
-    .line 516
+    .line 545
     iget-object v11, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
     invoke-virtual {v11, v10}, Landroid/content/pm/PackageManager;->getApplicationLabel(Landroid/content/pm/ApplicationInfo;)Ljava/lang/CharSequence;
 
     move-result-object v7
 
-    .line 517
+    .line 546
     iget-object v11, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
     invoke-virtual {v11, v10}, Landroid/content/pm/PackageManager;->getApplicationIcon(Landroid/content/pm/ApplicationInfo;)Landroid/graphics/drawable/Drawable;
@@ -193,14 +193,14 @@
     :try_end_6d
     .catchall {:try_start_59 .. :try_end_6d} :catchall_6e
 
-    .line 520
+    .line 549
     goto :goto_77
 
-    .line 518
+    .line 547
     :catchall_6e
     move-exception v10
 
-    .line 519
+    .line 548
     :try_start_6f
     iget-object v10, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
@@ -210,7 +210,7 @@
 
     iput-object v4, v9, Ldev/flexy/controlcenter/NcIcons$App;->icon:Landroid/graphics/drawable/Drawable;
 
-    .line 521
+    .line 550
     :goto_77
     if-eqz v7, :cond_7e
 
@@ -226,7 +226,7 @@
     :goto_7f
     iput-object v4, v9, Ldev/flexy/controlcenter/NcIcons$App;->label:Ljava/lang/String;
 
-    .line 522
+    .line 551
     new-instance v4, Ljava/lang/StringBuilder;
 
     invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
@@ -257,13 +257,13 @@
 
     iput-object v4, v9, Ldev/flexy/controlcenter/NcIcons$App;->search:Ljava/lang/String;
 
-    .line 523
+    .line 552
     invoke-interface {v1, v9}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
-    .line 524
+    .line 553
     goto :goto_24
 
-    .line 527
+    .line 556
     :cond_a4
     iget-object v3, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$activity:Landroid/app/Activity;
 
@@ -273,15 +273,15 @@
 
     move-result-object v3
 
-    .line 528
+    .line 557
     invoke-interface {v3, v0, v7}, Landroid/content/SharedPreferences;->getStringSet(Ljava/lang/String;Ljava/util/Set;)Ljava/util/Set;
 
     move-result-object v4
 
-    .line 529
+    .line 558
     if-eqz v4, :cond_186
 
-    .line 530
+    .line 559
     new-instance v8, Ljava/util/ArrayList;
 
     invoke-direct {v8, v4}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
@@ -304,7 +304,7 @@
 
     check-cast v8, Ljava/lang/String;
 
-    .line 531
+    .line 560
     iget-object v9, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$me:Ljava/lang/String;
 
     invoke-virtual {v9, v8}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -328,16 +328,16 @@
 
     goto :goto_bb
 
-    .line 532
+    .line 561
     :cond_dc
     new-instance v9, Ldev/flexy/controlcenter/NcIcons$App;
 
     invoke-direct {v9, v7}, Ldev/flexy/controlcenter/NcIcons$App;-><init>(Ldev/flexy/controlcenter/NcIcons$1;)V
 
-    .line 533
+    .line 562
     iput-object v8, v9, Ldev/flexy/controlcenter/NcIcons$App;->pkg:Ljava/lang/String;
 
-    .line 534
+    .line 563
     new-instance v10, Ljava/lang/StringBuilder;
 
     invoke-direct {v10}, Ljava/lang/StringBuilder;-><init>()V
@@ -362,7 +362,7 @@
     :try_end_fa
     .catchall {:try_start_6f .. :try_end_fa} :catchall_193
 
-    .line 536
+    .line 565
     :try_start_fa
     iget-object v11, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
@@ -370,7 +370,7 @@
 
     move-result-object v11
 
-    .line 537
+    .line 566
     if-nez v10, :cond_10c
 
     iget-object v12, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
@@ -383,7 +383,7 @@
 
     move-result-object v10
 
-    .line 538
+    .line 567
     :cond_10c
     iget-object v12, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$pm:Landroid/content/pm/PackageManager;
 
@@ -395,21 +395,21 @@
     :try_end_114
     .catchall {:try_start_fa .. :try_end_114} :catchall_115
 
-    .line 541
+    .line 570
     goto :goto_116
 
-    .line 539
+    .line 568
     :catchall_115
     move-exception v11
 
-    .line 542
+    .line 571
     :goto_116
     :try_start_116
     iget-object v11, v9, Ldev/flexy/controlcenter/NcIcons$App;->icon:Landroid/graphics/drawable/Drawable;
 
     if-nez v11, :cond_15c
 
-    .line 543
+    .line 572
     new-instance v11, Ljava/io/File;
 
     new-instance v12, Ljava/io/File;
@@ -442,7 +442,7 @@
 
     invoke-direct {v11, v12, v13}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    .line 545
+    .line 574
     invoke-virtual {v11}, Ljava/io/File;->isFile()Z
 
     move-result v12
@@ -462,11 +462,11 @@
     :cond_14c
     move-object v11, v7
 
-    .line 546
+    .line 575
     :goto_14d
     if-eqz v11, :cond_15c
 
-    .line 547
+    .line 576
     new-instance v12, Landroid/graphics/drawable/BitmapDrawable;
 
     iget-object v13, p0, Ldev/flexy/controlcenter/NcIcons$8;->val$activity:Landroid/app/Activity;
@@ -479,7 +479,7 @@
 
     iput-object v12, v9, Ldev/flexy/controlcenter/NcIcons$App;->icon:Landroid/graphics/drawable/Drawable;
 
-    .line 550
+    .line 579
     :cond_15c
     if-eqz v10, :cond_15f
 
@@ -491,7 +491,7 @@
     :goto_160
     iput-object v10, v9, Ldev/flexy/controlcenter/NcIcons$App;->label:Ljava/lang/String;
 
-    .line 551
+    .line 580
     new-instance v10, Ljava/lang/StringBuilder;
 
     invoke-direct {v10}, Ljava/lang/StringBuilder;-><init>()V
@@ -522,19 +522,19 @@
 
     iput-object v8, v9, Ldev/flexy/controlcenter/NcIcons$App;->search:Ljava/lang/String;
 
-    .line 552
+    .line 581
     invoke-interface {v1, v9}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
-    .line 553
+    .line 582
     goto/16 :goto_bb
 
-    .line 555
+    .line 584
     :cond_186
     invoke-static {}, Ljava/text/Collator;->getInstance()Ljava/text/Collator;
 
     move-result-object v0
 
-    .line 556
+    .line 585
     new-instance v2, Ldev/flexy/controlcenter/NcIcons$8$1;
 
     invoke-direct {v2, p0, v0}, Ldev/flexy/controlcenter/NcIcons$8$1;-><init>(Ldev/flexy/controlcenter/NcIcons$8;Ljava/text/Collator;)V
@@ -543,14 +543,14 @@
     :try_end_192
     .catchall {:try_start_116 .. :try_end_192} :catchall_193
 
-    .line 565
+    .line 594
     goto :goto_194
 
-    .line 563
+    .line 592
     :catchall_193
     move-exception v0
 
-    .line 566
+    .line 595
     :goto_194
     # getter for: Ldev/flexy/controlcenter/NcIcons;->MAIN:Landroid/os/Handler;
     invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$1000()Landroid/os/Handler;
@@ -563,6 +563,6 @@
 
     invoke-virtual {v0, v2}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 573
+    .line 602
     return-void
 .end method

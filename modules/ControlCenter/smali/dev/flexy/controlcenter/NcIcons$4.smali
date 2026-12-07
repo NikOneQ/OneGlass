@@ -36,7 +36,7 @@
         }
     .end annotation
 
-    .line 297
+    .line 326
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$search:Landroid/widget/EditText;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$made:Ljava/util/List;
@@ -55,7 +55,7 @@
 .method public run()V
     .registers 9
 
-    .line 300
+    .line 329
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$search:Landroid/widget/EditText;
 
     invoke-virtual {v0}, Landroid/widget/EditText;->getText()Landroid/text/Editable;
@@ -76,10 +76,10 @@
 
     move-result-object v0
 
-    .line 301
+    .line 330
     nop
 
-    .line 302
+    .line 331
     iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$made:Ljava/util/List;
 
     invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -107,7 +107,7 @@
 
     check-cast v4, Ldev/flexy/controlcenter/Rows$Row;
 
-    .line 303
+    .line 332
     invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
 
     move-result v7
@@ -133,7 +133,7 @@
     :cond_41
     move v6, v2
 
-    .line 304
+    .line 333
     :cond_42
     :goto_42
     if-eqz v6, :cond_45
@@ -143,16 +143,16 @@
     :cond_45
     invoke-virtual {v4, v5}, Ldev/flexy/controlcenter/Rows$Row;->setVisibility(I)V
 
-    .line 305
+    .line 334
     if-eqz v6, :cond_4c
 
     add-int/lit8 v3, v3, 0x1
 
-    .line 306
+    .line 335
     :cond_4c
     goto :goto_1d
 
-    .line 307
+    .line 336
     :cond_4d
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$made:Ljava/util/List;
 
@@ -169,7 +169,7 @@
     :cond_58
     move v6, v2
 
-    .line 308
+    .line 337
     :goto_59
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$list:Ldev/flexy/controlcenter/Rows$Section;
 
@@ -187,7 +187,7 @@
     :goto_62
     invoke-virtual {v0, v1}, Ldev/flexy/controlcenter/Rows$Card;->setVisibility(I)V
 
-    .line 309
+    .line 338
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$none:Landroid/widget/TextView;
 
     if-eqz v6, :cond_6a
@@ -200,13 +200,13 @@
     :goto_6b
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setVisibility(I)V
 
-    .line 310
+    .line 339
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$4;->val$list:Ldev/flexy/controlcenter/Rows$Section;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/Rows$Section;->card:Ldev/flexy/controlcenter/Rows$Card;
 
     invoke-virtual {v0}, Ldev/flexy/controlcenter/Rows$Card;->invalidate()V
 
-    .line 311
+    .line 340
     return-void
 .end method

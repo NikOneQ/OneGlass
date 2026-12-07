@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 820
+    .line 849
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$11;->val$activity:Landroid/app/Activity;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$11;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
@@ -49,10 +49,10 @@
 .method static synthetic lambda$run$0(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ljava/util/List;Ldev/flexy/controlcenter/Rows$Row;Landroid/content/DialogInterface;I)V
     .registers 6
 
-    .line 839
+    .line 868
     invoke-interface {p4}, Landroid/content/DialogInterface;->dismiss()V
 
-    .line 840
+    .line 869
     if-nez p5, :cond_7
 
     const/4 p2, 0x0
@@ -72,7 +72,7 @@
     # invokes: Ldev/flexy/controlcenter/NcIcons;->applyPack(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/NcIcons$Pack;Ldev/flexy/controlcenter/Rows$Row;)V
     invoke-static {p0, p1, p2, p3}, Ldev/flexy/controlcenter/NcIcons;->access$1700(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/NcIcons$Pack;Ldev/flexy/controlcenter/Rows$Row;)V
 
-    .line 841
+    .line 870
     return-void
 .end method
 
@@ -89,7 +89,7 @@
         }
     .end annotation
 
-    .line 823
+    .line 852
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$11;->val$activity:Landroid/app/Activity;
 
     # invokes: Ldev/flexy/controlcenter/NcIcons;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
@@ -105,29 +105,29 @@
 
     move-result-object v0
 
-    .line 825
+    .line 854
     new-instance v1, Ldev/flexy/controlcenter/NcIcons$Pack;
 
     invoke-direct {v1, v2}, Ldev/flexy/controlcenter/NcIcons$Pack;-><init>(Ldev/flexy/controlcenter/NcIcons$1;)V
 
-    .line 826
+    .line 855
     const-string v2, "app"
 
     iput-object v2, v1, Ldev/flexy/controlcenter/NcIcons$Pack;->pkg:Ljava/lang/String;
 
-    .line 827
+    .line 856
     iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$11;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
 
     iget-object v2, v2, Ldev/flexy/controlcenter/NcIcons$Text;->appIcons:Ljava/lang/String;
 
     iput-object v2, v1, Ldev/flexy/controlcenter/NcIcons$Pack;->label:Ljava/lang/String;
 
-    .line 828
+    .line 857
     const/4 v2, 0x0
 
     invoke-interface {p1, v2, v1}, Ljava/util/List;->add(ILjava/lang/Object;)V
 
-    .line 829
+    .line 858
     invoke-interface {p1}, Ljava/util/List;->size()I
 
     move-result v1
@@ -138,17 +138,17 @@
 
     new-array v1, v1, [Ljava/lang/String;
 
-    .line 830
+    .line 859
     nop
 
-    .line 831
+    .line 860
     iget-object v4, p0, Ldev/flexy/controlcenter/NcIcons$11;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
 
     iget-object v4, v4, Ldev/flexy/controlcenter/NcIcons$Text;->none:Ljava/lang/String;
 
     aput-object v4, v1, v2
 
-    .line 832
+    .line 861
     move v4, v2
 
     :goto_30
@@ -158,7 +158,7 @@
 
     if-ge v2, v5, :cond_53
 
-    .line 833
+    .line 862
     add-int/lit8 v5, v2, 0x1
 
     invoke-interface {p1, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -171,7 +171,7 @@
 
     aput-object v6, v1, v5
 
-    .line 834
+    .line 863
     invoke-interface {p1, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v2
@@ -188,13 +188,13 @@
 
     move v4, v5
 
-    .line 832
+    .line 861
     :cond_51
     move v2, v5
 
     goto :goto_30
 
-    .line 836
+    .line 865
     :cond_53
     new-instance v0, Landroid/app/AlertDialog$Builder;
 
@@ -210,7 +210,7 @@
 
     move-result-object v0
 
-    .line 837
+    .line 866
     invoke-interface {p1}, Ljava/util/List;->size()I
 
     move-result v2
@@ -249,7 +249,7 @@
 
     invoke-virtual {v0, v2}, Landroid/app/AlertDialog$Builder;->setMessage(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;
 
-    .line 838
+    .line 867
     :cond_8a
     iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$11;->val$activity:Landroid/app/Activity;
 
@@ -263,9 +263,9 @@
 
     invoke-virtual {v0, v1, v4, v6}, Landroid/app/AlertDialog$Builder;->setSingleChoiceItems([Ljava/lang/CharSequence;ILandroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
 
-    .line 842
+    .line 871
     invoke-virtual {v0}, Landroid/app/AlertDialog$Builder;->show()Landroid/app/AlertDialog;
 
-    .line 843
+    .line 872
     return-void
 .end method

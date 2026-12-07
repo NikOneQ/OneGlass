@@ -31,6 +31,8 @@ import android.database.MatrixCursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
@@ -70,6 +72,33 @@ import java.util.Locale;
  * and from SettingsActivity.onActivityResult (the picked picture).
  */
 final class NcIcons {
+    // ---- 2.90: a panel's content is cut to the panel's own rounded shape (it came out of the
+    // corners and over the top edge, as the sheet of the controls' gallery and the menus).
+    private static final Path CLIP = new Path();
+    private static final RectF CLIP_RECT = new RectF();
+
+    /** Clips the canvas to {@code r} with corners of {@code radius} (as the glass has them). */
+    static void clip(Canvas c, RectF r, float radius, boolean continuous) {
+        float m = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
+        if (!(m >= 1f)) {
+            c.clipRect(r);
+            return;
+        }
+        CLIP.rewind();
+        if (continuous) {
+            ContinuousCorners.path(CLIP, r, m);
+        } else {
+            CLIP.addRoundRect(r, m, m, Path.Direction.CW);
+        }
+        c.clipPath(CLIP);
+    }
+
+    /** The gallery's sheet: rounded at the top, going on below the screen. */
+    static void clipSheet(Canvas c, RectF r, float radius, float screenH) {
+        CLIP_RECT.set(r.left, r.top, r.right, Math.max(r.bottom, screenH) + radius);
+        clip(c, CLIP_RECT, radius, true);
+    }
+
     static final String PAGE = "nc_icons";
     static final String LIST = "/nc_icons";
     static final String ONE = "/nc_icon";

@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 804
+    .line 833
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$10;->val$pm:Landroid/content/pm/PackageManager;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$10;->val$activity:Landroid/app/Activity;
@@ -51,7 +51,7 @@
 .method public run()V
     .registers 4
 
-    .line 807
+    .line 836
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$10;->val$pm:Landroid/content/pm/PackageManager;
 
     # invokes: Ldev/flexy/controlcenter/NcIcons;->packs(Landroid/content/pm/PackageManager;)Ljava/util/List;
@@ -59,7 +59,7 @@
 
     move-result-object v0
 
-    .line 808
+    .line 837
     # getter for: Ldev/flexy/controlcenter/NcIcons;->MAIN:Landroid/os/Handler;
     invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$1000()Landroid/os/Handler;
 
@@ -71,6 +71,6 @@
 
     invoke-virtual {v1, v2}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 814
+    .line 843
     return-void
 .end method

@@ -938,6 +938,12 @@
 
     invoke-virtual {p1, v2}, Landroid/graphics/Canvas;->clipRect(Landroid/graphics/RectF;)Z
 
+    iget v3, p0, Ldev/flexy/controlcenter/Panel;->radius:F
+
+    iget-boolean v4, p0, Ldev/flexy/controlcenter/Panel;->continuous:Z
+
+    invoke-static {p1, v2, v3, v4}, Ldev/flexy/controlcenter/NcIcons;->clip(Landroid/graphics/Canvas;Landroid/graphics/RectF;FZ)V
+
     .line 366
     invoke-virtual {p0, p1, p2, v0}, Ldev/flexy/controlcenter/Panel;->drawContent(Landroid/graphics/Canvas;Ldev/flexy/controlcenter/CCView;F)V
 

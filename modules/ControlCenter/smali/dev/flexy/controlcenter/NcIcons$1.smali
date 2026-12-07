@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 190
+    .line 219
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$c:Landroid/content/Context;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$pkg:Ljava/lang/String;
@@ -51,7 +51,7 @@
 .method public run()V
     .registers 6
 
-    .line 194
+    .line 223
     :try_start_0
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$c:Landroid/content/Context;
 
@@ -59,12 +59,12 @@
 
     move-result-object v0
 
-    .line 195
+    .line 224
     new-instance v1, Landroid/content/ContentValues;
 
     invoke-direct {v1}, Landroid/content/ContentValues;-><init>()V
 
-    .line 196
+    .line 225
     const-string v2, "pkg"
 
     iget-object v3, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$pkg:Ljava/lang/String;
@@ -73,7 +73,7 @@
     :try_end_12
     .catchall {:try_start_0 .. :try_end_12} :catchall_85
 
-    .line 198
+    .line 227
     const/4 v2, 0x0
 
     :try_start_13
@@ -81,12 +81,12 @@
 
     iget-object v4, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$pkg:Ljava/lang/String;
 
-    .line 199
+    .line 228
     invoke-virtual {v0, v4, v2}, Landroid/content/pm/PackageManager;->getApplicationInfo(Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo;
 
     move-result-object v4
 
-    .line 198
+    .line 227
     invoke-virtual {v0, v4}, Landroid/content/pm/PackageManager;->getApplicationLabel(Landroid/content/pm/ApplicationInfo;)Ljava/lang/CharSequence;
 
     move-result-object v0
@@ -99,21 +99,21 @@
     :try_end_26
     .catchall {:try_start_13 .. :try_end_26} :catchall_27
 
-    .line 202
+    .line 231
     goto :goto_28
 
-    .line 200
+    .line 229
     :catchall_27
     move-exception v0
 
-    .line 203
+    .line 232
     :goto_28
     :try_start_28
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$icon:Landroid/graphics/drawable/Drawable;
 
     if-eqz v0, :cond_6d
 
-    .line 204
+    .line 233
     sget-object v0, Landroid/graphics/Bitmap$Config;->ARGB_8888:Landroid/graphics/Bitmap$Config;
 
     const/16 v3, 0x60
@@ -122,7 +122,7 @@
 
     move-result-object v0
 
-    .line 205
+    .line 234
     iget-object v4, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$icon:Landroid/graphics/drawable/Drawable;
 
     invoke-virtual {v4}, Landroid/graphics/drawable/Drawable;->getConstantState()Landroid/graphics/drawable/Drawable$ConstantState;
@@ -131,7 +131,7 @@
 
     if-eqz v4, :cond_4b
 
-    .line 206
+    .line 235
     iget-object v4, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$icon:Landroid/graphics/drawable/Drawable;
 
     invoke-virtual {v4}, Landroid/graphics/drawable/Drawable;->getConstantState()Landroid/graphics/drawable/Drawable$ConstantState;
@@ -151,30 +151,30 @@
     :cond_4b
     iget-object v4, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$icon:Landroid/graphics/drawable/Drawable;
 
-    .line 207
+    .line 236
     :goto_4d
     invoke-virtual {v4, v2, v2, v3, v3}, Landroid/graphics/drawable/Drawable;->setBounds(IIII)V
 
-    .line 208
+    .line 237
     new-instance v2, Landroid/graphics/Canvas;
 
     invoke-direct {v2, v0}, Landroid/graphics/Canvas;-><init>(Landroid/graphics/Bitmap;)V
 
     invoke-virtual {v4, v2}, Landroid/graphics/drawable/Drawable;->draw(Landroid/graphics/Canvas;)V
 
-    .line 209
+    .line 238
     new-instance v2, Ljava/io/ByteArrayOutputStream;
 
     invoke-direct {v2}, Ljava/io/ByteArrayOutputStream;-><init>()V
 
-    .line 210
+    .line 239
     sget-object v3, Landroid/graphics/Bitmap$CompressFormat;->PNG:Landroid/graphics/Bitmap$CompressFormat;
 
     const/16 v4, 0x64
 
     invoke-virtual {v0, v3, v4, v2}, Landroid/graphics/Bitmap;->compress(Landroid/graphics/Bitmap$CompressFormat;ILjava/io/OutputStream;)Z
 
-    .line 211
+    .line 240
     const-string v0, "png"
 
     invoke-virtual {v2}, Ljava/io/ByteArrayOutputStream;->toByteArray()[B
@@ -183,7 +183,7 @@
 
     invoke-virtual {v1, v0, v2}, Landroid/content/ContentValues;->put(Ljava/lang/String;[B)V
 
-    .line 213
+    .line 242
     :cond_6d
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$1;->val$c:Landroid/content/Context;
 
@@ -211,14 +211,14 @@
     :try_end_84
     .catchall {:try_start_28 .. :try_end_84} :catchall_85
 
-    .line 217
+    .line 246
     goto :goto_86
 
-    .line 215
+    .line 244
     :catchall_85
     move-exception v0
 
-    .line 218
+    .line 247
     :goto_86
     return-void
 .end method

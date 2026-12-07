@@ -39,7 +39,7 @@
         }
     .end annotation
 
-    .line 653
+    .line 682
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$col:Ljava/text/Collator;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -52,7 +52,7 @@
 .method public compare(Ldev/flexy/controlcenter/NcIcons$Pack;Ldev/flexy/controlcenter/NcIcons$Pack;)I
     .registers 4
 
-    .line 656
+    .line 685
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$9;->val$col:Ljava/text/Collator;
 
     iget-object p1, p1, Ldev/flexy/controlcenter/NcIcons$Pack;->label:Ljava/lang/String;
@@ -79,7 +79,7 @@
         }
     .end annotation
 
-    .line 653
+    .line 682
     check-cast p1, Ldev/flexy/controlcenter/NcIcons$Pack;
 
     check-cast p2, Ldev/flexy/controlcenter/NcIcons$Pack;

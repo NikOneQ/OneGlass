@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 286
+    .line 315
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$3;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
@@ -51,7 +51,7 @@
 .method public run()V
     .registers 5
 
-    .line 289
+    .line 318
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$3;->val$activity:Ldev/flexy/controlcenter/SettingsActivity;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/NcIcons$3;->val$t:Ldev/flexy/controlcenter/NcIcons$Text;
@@ -65,6 +65,6 @@
     # invokes: Ldev/flexy/controlcenter/NcIcons;->choosePack(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/Rows$Row;)V
     invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NcIcons;->access$000(Landroid/app/Activity;Ldev/flexy/controlcenter/NcIcons$Text;Ldev/flexy/controlcenter/Rows$Row;)V
 
-    .line 290
+    .line 319
     return-void
 .end method

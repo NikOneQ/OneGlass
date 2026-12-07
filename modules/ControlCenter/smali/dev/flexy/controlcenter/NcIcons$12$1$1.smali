@@ -47,7 +47,7 @@
         }
     .end annotation
 
-    .line 888
+    .line 917
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->this$1:Ldev/flexy/controlcenter/NcIcons$12$1;
 
     iput p2, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->val$n:I
@@ -64,7 +64,7 @@
 .method public run()V
     .registers 5
 
-    .line 891
+    .line 920
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->this$1:Ldev/flexy/controlcenter/NcIcons$12$1;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -74,7 +74,7 @@
     # invokes: Ldev/flexy/controlcenter/NcIcons;->changed(Landroid/content/Context;)V
     invoke-static {v0}, Ldev/flexy/controlcenter/NcIcons;->access$900(Landroid/content/Context;)V
 
-    .line 892
+    .line 921
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->this$1:Ldev/flexy/controlcenter/NcIcons$12$1;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -93,7 +93,7 @@
 
     if-eqz v0, :cond_36
 
-    .line 893
+    .line 922
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->this$1:Ldev/flexy/controlcenter/NcIcons$12$1;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -121,7 +121,7 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    .line 895
+    .line 924
     :cond_36
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->this$1:Ldev/flexy/controlcenter/NcIcons$12$1;
 
@@ -131,7 +131,7 @@
 
     if-eqz v0, :cond_67
 
-    .line 896
+    .line 925
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->this$1:Ldev/flexy/controlcenter/NcIcons$12$1;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$12$1;->this$0:Ldev/flexy/controlcenter/NcIcons$12;
@@ -172,7 +172,7 @@
 
     invoke-virtual {v0}, Landroid/widget/Toast;->show()V
 
-    .line 898
+    .line 927
     :cond_67
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->this$1:Ldev/flexy/controlcenter/NcIcons$12$1;
 
@@ -195,7 +195,7 @@
 
     check-cast v1, Ldev/flexy/controlcenter/NcIcons$App;
 
-    .line 899
+    .line 928
     iget-object v2, p0, Ldev/flexy/controlcenter/NcIcons$12$1$1;->val$touched:Ljava/util/Set;
 
     iget-object v3, v1, Ldev/flexy/controlcenter/NcIcons$App;->pkg:Ljava/lang/String;
@@ -208,7 +208,7 @@
 
     goto :goto_6f
 
-    .line 900
+    .line 929
     :cond_86
     # getter for: Ldev/flexy/controlcenter/NcIcons;->icons:Ljava/util/Map;
     invoke-static {}, Ldev/flexy/controlcenter/NcIcons;->access$100()Ljava/util/Map;
@@ -223,7 +223,7 @@
 
     check-cast v2, Ljava/lang/ref/WeakReference;
 
-    .line 901
+    .line 930
     if-eqz v2, :cond_9b
 
     invoke-virtual {v2}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
@@ -237,7 +237,7 @@
     :cond_9b
     const/4 v2, 0x0
 
-    .line 902
+    .line 931
     :goto_9c
     if-eqz v2, :cond_a7
 
@@ -250,11 +250,11 @@
     # invokes: Ldev/flexy/controlcenter/NcIcons;->show(Landroid/content/Context;Landroid/widget/ImageView;Ldev/flexy/controlcenter/NcIcons$App;)V
     invoke-static {v3, v2, v1}, Ldev/flexy/controlcenter/NcIcons;->access$300(Landroid/content/Context;Landroid/widget/ImageView;Ldev/flexy/controlcenter/NcIcons$App;)V
 
-    .line 903
+    .line 932
     :cond_a7
     goto :goto_6f
 
-    .line 904
+    .line 933
     :cond_a8
     return-void
 .end method

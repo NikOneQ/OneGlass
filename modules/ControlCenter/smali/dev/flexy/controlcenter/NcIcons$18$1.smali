@@ -47,7 +47,7 @@
         }
     .end annotation
 
-    .line 1091
+    .line 1120
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$18$1;->this$0:Ldev/flexy/controlcenter/NcIcons$18;
 
     iput-boolean p2, p0, Ldev/flexy/controlcenter/NcIcons$18$1;->val$ok:Z
@@ -64,14 +64,14 @@
 .method public run()V
     .registers 5
 
-    .line 1094
+    .line 1123
     iget-boolean v0, p0, Ldev/flexy/controlcenter/NcIcons$18$1;->val$ok:Z
 
     if-nez v0, :cond_5
 
     return-void
 
-    .line 1095
+    .line 1124
     :cond_5
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$18$1;->this$0:Ldev/flexy/controlcenter/NcIcons$18;
 
@@ -93,7 +93,7 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
 
-    .line 1096
+    .line 1125
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$18$1;->this$0:Ldev/flexy/controlcenter/NcIcons$18;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NcIcons$18;->val$c:Landroid/content/Context;
@@ -101,6 +101,6 @@
     # invokes: Ldev/flexy/controlcenter/NcIcons;->changed(Landroid/content/Context;)V
     invoke-static {v0}, Ldev/flexy/controlcenter/NcIcons;->access$900(Landroid/content/Context;)V
 
-    .line 1097
+    .line 1126
     return-void
 .end method

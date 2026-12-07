@@ -4884,6 +4884,24 @@
 
     invoke-virtual {p1, v0, v3, v4, v5}, Landroid/graphics/Canvas;->clipRect(FFFF)Z
 
+    iget-object v0, p0, Ldev/flexy/controlcenter/EditGallery;->rect:Landroid/graphics/RectF;
+
+    invoke-virtual {p2}, Ldev/flexy/controlcenter/CCView;->pt()F
+
+    move-result v3
+
+    const/high16 v4, 0x42180000    # 38.0f
+
+    mul-float/2addr v3, v4
+
+    invoke-virtual {p2}, Ldev/flexy/controlcenter/CCView;->getHeight()I
+
+    move-result v4
+
+    int-to-float v4, v4
+
+    invoke-static {p1, v0, v3, v4}, Ldev/flexy/controlcenter/NcIcons;->clipSheet(Landroid/graphics/Canvas;Landroid/graphics/RectF;FF)V
+
     .line 366
     invoke-direct {p0}, Ldev/flexy/controlcenter/EditGallery;->contentTop()F
 

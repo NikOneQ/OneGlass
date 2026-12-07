@@ -36,7 +36,7 @@
         }
     .end annotation
 
-    .line 1055
+    .line 1084
     iput-object p1, p0, Ldev/flexy/controlcenter/NcIcons$17;->val$shown:Ljava/util/List;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NcIcons$17;->val$base:Ljava/util/List;
@@ -55,7 +55,7 @@
 .method public afterTextChanged(Landroid/text/Editable;)V
     .registers 5
 
-    .line 1066
+    .line 1095
     invoke-virtual {p1}, Ljava/lang/Object;->toString()Ljava/lang/String;
 
     move-result-object p1
@@ -78,12 +78,12 @@
 
     move-result-object p1
 
-    .line 1067
+    .line 1096
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$17;->val$shown:Ljava/util/List;
 
     invoke-interface {v0}, Ljava/util/List;->clear()V
 
-    .line 1068
+    .line 1097
     iget-object v0, p0, Ldev/flexy/controlcenter/NcIcons$17;->val$base:Ljava/util/List;
 
     invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -103,7 +103,7 @@
 
     check-cast v1, Ljava/lang/String;
 
-    .line 1069
+    .line 1098
     invoke-virtual {p1}, Ljava/lang/String;->isEmpty()Z
 
     move-result v2
@@ -127,11 +127,11 @@
 
     invoke-interface {v2, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
-    .line 1070
+    .line 1099
     :cond_44
     goto :goto_21
 
-    .line 1071
+    .line 1100
     :cond_45
     iget-object p1, p0, Ldev/flexy/controlcenter/NcIcons$17;->val$loader:Landroid/os/Handler;
 
@@ -139,25 +139,25 @@
 
     invoke-virtual {p1, v0}, Landroid/os/Handler;->removeCallbacksAndMessages(Ljava/lang/Object;)V
 
-    .line 1072
+    .line 1101
     iget-object p1, p0, Ldev/flexy/controlcenter/NcIcons$17;->val$ad:Landroid/widget/BaseAdapter;
 
     invoke-virtual {p1}, Landroid/widget/BaseAdapter;->notifyDataSetChanged()V
 
-    .line 1073
+    .line 1102
     return-void
 .end method
 
 .method public beforeTextChanged(Ljava/lang/CharSequence;III)V
     .registers 5
 
-    .line 1058
+    .line 1087
     return-void
 .end method
 
 .method public onTextChanged(Ljava/lang/CharSequence;III)V
     .registers 5
 
-    .line 1062
+    .line 1091
     return-void
 .end method
