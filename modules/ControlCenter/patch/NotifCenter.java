@@ -3591,6 +3591,35 @@ final class NotifCenter extends View {
         setPageTx(tx);
     }
 
+    private void switchToControlCenter() {
+        try {
+            PanelSwitch.jumpTo(0);
+        } catch (Throwable t) {
+            XLog.e("notification center: panel switch jump", t);
+        }
+        watchControlCenter(SystemClock.uptimeMillis() + 900L);
+    }
+
+    /** Each frame, before it is drawn: as soon as Control Center is on, its opening starts over. */
+    private void watchControlCenter(final long until) {
+        postOnAnimation(new Runnable() {
+            @Override
+            public void run() {
+                CCView v = null;
+                try {
+                    v = ControlCenter.current();
+                } catch (Throwable t) {
+                    v = null;
+                }
+                if (v != null && ControlCenter.expansion > 0f) {
+                    replayControlCenter();
+                } else if (SystemClock.uptimeMillis() < until) {
+                    watchControlCenter(until);
+                }
+            }
+        });
+    }
+
     /** Closes Control Center's view state and opens it again: its opening animation plays. */
     private static void replayControlCenter() {
         try {
@@ -3626,10 +3655,16 @@ final class NotifCenter extends View {
         ValueAnimator an = ValueAnimator.ofFloat(tx, to);
         an.setDuration(jump ? 230 : 300);
         an.setInterpolator(EASE);
+        final boolean[] jumped = {false};
         an.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {
                 setPageTx((Float) v.getAnimatedValue());
+                // One UI takes a moment to bring Control Center: ask for it while we slide out
+                if (jump && !jumped[0] && v.getAnimatedFraction() > 0.5f) {
+                    jumped[0] = true;
+                    switchToControlCenter();
+                }
             }
         });
         an.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -3640,18 +3675,10 @@ final class NotifCenter extends View {
                 if (ended) return;
                 ended = true;
                 if (jump) {
-                    try {
-                        PanelSwitch.jumpTo(0);
-                    } catch (Throwable t) {
-                        XLog.e("notification center: panel switch jump", t);
+                    if (!jumped[0]) {
+                        jumped[0] = true;
+                        switchToControlCenter();
                     }
-                    // 2.81: Control Center plays its own opening animation on arrival
-                    postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            replayControlCenter();
-                        }
-                    }, 40L);
                     postDelayed(new Runnable() {
                         @Override
                         public void run() {
@@ -3659,7 +3686,7 @@ final class NotifCenter extends View {
                             pageBusy = false;
                             setPageTx(0f);
                         }
-                    }, 350L);
+                    }, 450L);
                 } else {
                     pageDrag = false;
                     pageBusy = false;
