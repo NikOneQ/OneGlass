@@ -391,6 +391,9 @@ final class NotifCenter extends View {
     private final Map<String, float[]> moving = new HashMap<>();
     /** Where the cards of a stack are drawn, so that they spring out of it when it opens. */
     private final Map<String, Float> stackedAt = new HashMap<>();
+    /** A stack's front and second card last time, and when its next card came forward. */
+    private final Map<String, String[]> stackPrev = new HashMap<>();
+    private final Map<String, Long> stackPromo = new HashMap<>();
     private boolean shown;
     private boolean stale = true;
     private boolean laidOut;
@@ -980,6 +983,7 @@ final class NotifCenter extends View {
 
     /** While sliding, ride next to Control Center: it moves by slide x width x sign. */
     private void follow() {
+        if (pageDrag) return;
         float tx = 0f;
         if (shown && ControlCenter.splitState == SLIDING) {
             float sign = 1f;
@@ -2872,10 +2876,35 @@ final class NotifCenter extends View {
         float bottom0 = top + first.h;
         float cx = left + cw / 2f;
         stackedAt.put(first.key, top);
+        // The front card was swiped away: the next one comes forward, the others close up.
+        float pr = 1f;
+        {
+            String[] pv = stackPrev.get(r.key);
+            String second = behind >= 1 ? r.stackItems.get(1).key : null;
+            if (pv != null && t >= END && !pv[0].equals(first.key) && first.key.equals(pv[1])) {
+                stackPromo.put(r.key, SystemClock.uptimeMillis());
+            }
+            stackPrev.put(r.key, new String[]{first.key, second});
+            Long at = stackPromo.get(r.key);
+            if (at != null) {
+                float q = (SystemClock.uptimeMillis() - at) / 340f;
+                if (q >= 1f) {
+                    stackPromo.remove(r.key);
+                } else {
+                    pr = EASE.getInterpolation(Math.max(0f, q));
+                    postInvalidateOnAnimation();
+                }
+            }
+        }
         for (int k = behind; k >= 1; k--) {
             Item it = r.stackItems.get(k);
             float s = STACK_SCALE[k - 1];
             float bk = bottom0 + STACK_DY[k - 1] * u;
+            if (pr < 1f) {
+                int ok = Math.min(3, k + 1);
+                s = STACK_SCALE[ok - 1] + (s - STACK_SCALE[ok - 1]) * pr;
+                bk = bottom0 + (STACK_DY[ok - 1] + (STACK_DY[k - 1] - STACK_DY[ok - 1]) * pr) * u;
+            }
             stackedAt.put(it.key, bk - it.h);
             stackedScale.put(it.key, s);
             int save = c.save();
@@ -2895,9 +2924,17 @@ final class NotifCenter extends View {
         }
         if (behind >= 1) seeThrough(c, r, x0, top, bottom0, a, behind);
         badgeN = r.stackItems.size();
+        int fs = c.save();
         try {
+            if (pr < 1f) {
+                float dy = STACK_DY[0] * u * (1f - pr);
+                float sc = 1f + (STACK_SCALE[0] - 1f) * (1f - pr);
+                c.translate(0f, dy);
+                c.scale(sc, sc, cx, bottom0);
+            }
             drawCard(c, first, x0, top, cw, a);
         } finally {
+            c.restoreToCount(fs);
             badgeN = 0;
         }
     }
@@ -3330,14 +3367,12 @@ final class NotifCenter extends View {
     /** 2.74: a swipe toward Control Center, handed to One UI's panel switch (it slides there). */
     private static final int M_PAGE = 5;
     private float tabFrom;
-    private boolean pageAsked;
-    private boolean pageTaken;
-    private float pageX;
-    private float pageY;
-    private float pageLastX;
-    private float pageLastY;
-    private final float[] pageAt = new float[2];
-    private final int[] pageLoc = new int[2];
+    /** 2.77: the swipe is ours: the panel follows the finger, then Control Center is switched on. */
+    private boolean pageDrag;
+    private boolean pageBusy;
+    private float pageOff;
+    private float downRawX;
+    private ValueAnimator pageAnim;
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
@@ -3348,8 +3383,10 @@ final class NotifCenter extends View {
         float y = ev.getY();
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                if (pageBusy) return true;
                 scroller.forceFinished(true);
                 downX = x;
+                downRawX = ev.getRawX();
                 downY = y;
                 lastY = y;
                 mode = M_NONE;
@@ -3380,6 +3417,11 @@ final class NotifCenter extends View {
             case MotionEvent.ACTION_MOVE: {
                 float dx = x - downX;
                 float dy = y - downY;
+                if (pageBusy) return true;
+                if (mode == M_PAGE) {
+                    movePage(ev);
+                    return true;
+                }
                 // Scanning: the finger may wander, the button holds until it lets go.
                 if (seeking) return true;
                 if (skipDown != 0 && (Math.abs(dx) > slop || Math.abs(dy) > slop)) {
@@ -3403,12 +3445,12 @@ final class NotifCenter extends View {
                     return true;
                 }
                 if (mode == M_NONE) {
-                    boolean pageable = PanelSwitch.canSlide() || PanelSwitch.canJump();
+                    boolean pageable = PanelSwitch.canJump() && downY < sy(SEG_TOP);
                     boolean toward = dx * PanelSwitch.sign() < 0f;
                     if (pageable && toward && Math.abs(dx) > slop
                             && Math.abs(dx) > Math.abs(dy) * 1.2f) {
-                        // Toward Control Center: One UI's panel switch carries it, on a card
-                        // or off one (cards still swipe away to the other side).
+                        // Toward Control Center, from the top by the clock: the panel follows
+                        // the finger and Control Center is switched on at the end, no animation.
                         mode = M_PAGE;
                         requestDisallow(true);
                         beginPage(ev);
@@ -3434,10 +3476,6 @@ final class NotifCenter extends View {
                         endTouch();
                         return true;
                     }
-                }
-                if (mode == M_PAGE) {
-                    movePage(ev);
-                    return true;
                 }
                 if (mode == M_SCROLL) {
                     scrollY = Math.max(0f, Math.min(maxScroll, scrollY - (y - lastY)));
@@ -3487,69 +3525,78 @@ final class NotifCenter extends View {
         }
     }
 
-    /** Starts handing a swipe toward Control Center to One UI's panel switch. */
+    /** The swipe toward Control Center starts: the finger and the panel are one from here. */
     private void beginPage(MotionEvent ev) {
-        pageAsked = false;
-        pageTaken = false;
-        try {
-            if (!PanelSwitch.canSlide()) return;
-            getLocationInWindow(pageLoc);
-            View root = getRootView();
-            PanelSwitch.safePoint(downY + pageLoc[1], root.getWidth(), root.getHeight(), pageAt);
-            pageX = pageAt[0] - downX;
-            pageY = pageAt[1] - downY;
-            pageAsked = PanelSwitch.begin(ev.getDownTime(), ev.getEventTime(), pageAt[0], pageAt[1]);
-            movePage(ev);
-        } catch (Throwable t) {
-            XLog.e("notification center: panel switch", t);
-        }
+        pageDrag = true;
+        pageOff = ev.getRawX() - downRawX;
+        if (pageAnim != null) pageAnim.cancel();
+        movePage(ev);
     }
 
     private void movePage(MotionEvent ev) {
-        try {
-            pageLastX = ev.getX() + pageX;
-            pageLastY = ev.getY() + pageY;
-            if (pageTaken) {
-                PanelSwitch.touch(ev, pageX, pageY);
-            } else if (pageAsked && PanelSwitch.intercept(ev, pageX, pageY)) {
-                pageAsked = false;
-                pageTaken = true;
-                PanelSwitch.touch(ev, pageX, pageY);
-            }
-        } catch (Throwable t) {
-            XLog.e("notification center: panel switch move", t);
-        }
+        float sign = PanelSwitch.sign();
+        float tx = ev.getRawX() - downRawX - pageOff;
+        tx = sign > 0f ? Math.min(0f, tx) : Math.max(0f, tx);
+        float w = getWidth();
+        tx = Math.max(-w, Math.min(w, tx));
+        setTranslationX(tx);
     }
 
-    /** The finger let go (or the gesture was cancelled): One UI settles it, or we jump. */
+    /** The finger let go: on past a third (or a fling) the panel goes and Control Center is on. */
     private void endPage(MotionEvent ev, float vx, boolean cancelled) {
+        float sign = PanelSwitch.sign();
+        float tx = getTranslationX();
+        float d = -tx * sign;
+        float v = -vx * sign;
+        boolean go = false;
         try {
-            if (pageTaken) {
-                pageLastX = ev.getX() + pageX;
-                pageLastY = ev.getY() + pageY;
-                if (cancelled) {
-                    PanelSwitch.cancel(true, pageLastX, pageLastY);
+            go = !cancelled && PanelSwitch.canJump()
+                    && (d > getWidth() / 3f || (v > 650f * u && d > slop * 2f)) && v > -200f * u;
+        } catch (Throwable t) {
+            go = false;
+        }
+        final boolean jump = go;
+        pageBusy = true;
+        final float to = jump ? -sign * getWidth() : 0f;
+        ValueAnimator an = ValueAnimator.ofFloat(tx, to);
+        an.setDuration(jump ? 230 : 300);
+        an.setInterpolator(EASE);
+        an.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator v) {
+                setTranslationX((Float) v.getAnimatedValue());
+            }
+        });
+        an.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean ended;
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                if (ended) return;
+                ended = true;
+                if (jump) {
+                    try {
+                        PanelSwitch.jumpTo(0);
+                    } catch (Throwable t) {
+                        XLog.e("notification center: panel switch jump", t);
+                    }
+                    postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            pageDrag = false;
+                            pageBusy = false;
+                            setTranslationX(0f);
+                        }
+                    }, 350L);
                 } else {
-                    PanelSwitch.touch(ev, pageX, pageY);
-                }
-            } else {
-                if (pageAsked) {
-                    PanelSwitch.cancel(false, ev.getX() + pageX, ev.getY() + pageY);
-                }
-                float sign = PanelSwitch.sign();
-                float d = -(ev.getX() - downX) * sign;
-                float v = -vx * sign;
-                if (!cancelled && d > slop * 3f && (d > getWidth() / 3f || v > 650f * u)
-                        && v > -200f * u && PanelSwitch.canJump()) {
-                    PanelSwitch.jumpTo(0);
+                    pageDrag = false;
+                    pageBusy = false;
+                    setTranslationX(0f);
                 }
             }
-        } catch (Throwable t) {
-            XLog.e("notification center: panel switch end", t);
-        } finally {
-            pageAsked = false;
-            pageTaken = false;
-        }
+        });
+        pageAnim = an;
+        an.start();
     }
 
     private void endTouch() {

@@ -1,14 +1,11 @@
 .class Ldev/flexy/controlcenter/NotifCenter$14;
-.super Ljava/lang/Object;
+.super Landroid/animation/AnimatorListenerAdapter;
 .source "NotifCenter.java"
-
-# interfaces
-.implements Landroid/animation/ValueAnimator$AnimatorUpdateListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->slideTab(I)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->endPage(Landroid/view/MotionEvent;FZ)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -18,85 +15,115 @@
 
 
 # instance fields
+.field private ended:Z
+
 .field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-.field final synthetic val$from:F
-
-.field final synthetic val$to:F
+.field final synthetic val$jump:Z
 
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;FF)V
-    .registers 4
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;Z)V
+    .registers 3
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
             0x8010,
-            0x1010,
             0x1010
         }
         names = {
-            null,
             null,
             null
         }
     .end annotation
 
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()V"
-        }
-    .end annotation
-
-    .line 3811
+    .line 3570
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$14;->val$from:F
+    iput-boolean p2, p0, Ldev/flexy/controlcenter/NotifCenter$14;->val$jump:Z
 
-    iput p3, p0, Ldev/flexy/controlcenter/NotifCenter$14;->val$to:F
-
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    invoke-direct {p0}, Landroid/animation/AnimatorListenerAdapter;-><init>()V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
-    .registers 6
+.method public onAnimationEnd(Landroid/animation/Animator;)V
+    .registers 5
 
-    .line 3814
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    .line 3575
+    iget-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->ended:Z
 
-    iget v1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->val$from:F
+    if-eqz p1, :cond_5
 
-    iget v2, p0, Ldev/flexy/controlcenter/NotifCenter$14;->val$to:F
+    return-void
 
-    iget v3, p0, Ldev/flexy/controlcenter/NotifCenter$14;->val$from:F
+    .line 3576
+    :cond_5
+    const/4 p1, 0x1
 
-    sub-float/2addr v2, v3
+    iput-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->ended:Z
 
-    invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
+    .line 3577
+    iget-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->val$jump:Z
 
-    move-result-object p1
+    const/4 v0, 0x0
 
-    check-cast p1, Ljava/lang/Float;
+    if-eqz p1, :cond_24
 
-    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F
+    .line 3579
+    :try_start_d
+    invoke-static {v0}, Ldev/flexy/controlcenter/PanelSwitch;->jumpTo(I)Z
+    :try_end_10
+    .catchall {:try_start_d .. :try_end_10} :catchall_11
 
-    move-result p1
+    .line 3582
+    goto :goto_17
 
-    mul-float/2addr v2, p1
+    .line 3580
+    :catchall_11
+    move-exception p1
 
-    add-float/2addr v1, v2
+    .line 3581
+    const-string v0, "notification center: panel switch jump"
 
-    # setter for: Ldev/flexy/controlcenter/NotifCenter;->tabPos:F
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$3702(Ldev/flexy/controlcenter/NotifCenter;F)F
+    invoke-static {v0, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 3815
+    .line 3583
+    :goto_17
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    invoke-virtual {p1}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
+    new-instance v0, Ldev/flexy/controlcenter/NotifCenter$14$1;
 
-    .line 3816
+    invoke-direct {v0, p0}, Ldev/flexy/controlcenter/NotifCenter$14$1;-><init>(Ldev/flexy/controlcenter/NotifCenter$14;)V
+
+    const-wide/16 v1, 0x15e
+
+    invoke-virtual {p1, v0, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->postDelayed(Ljava/lang/Runnable;J)Z
+
+    goto :goto_34
+
+    .line 3592
+    :cond_24
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
+    # setter for: Ldev/flexy/controlcenter/NotifCenter;->pageDrag:Z
+    invoke-static {p1, v0}, Ldev/flexy/controlcenter/NotifCenter;->access$3302(Ldev/flexy/controlcenter/NotifCenter;Z)Z
+
+    .line 3593
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
+    # setter for: Ldev/flexy/controlcenter/NotifCenter;->pageBusy:Z
+    invoke-static {p1, v0}, Ldev/flexy/controlcenter/NotifCenter;->access$3402(Ldev/flexy/controlcenter/NotifCenter;Z)Z
+
+    .line 3594
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
+    const/4 v0, 0x0
+
+    invoke-virtual {p1, v0}, Ldev/flexy/controlcenter/NotifCenter;->setTranslationX(F)V
+
+    .line 3596
+    :goto_34
     return-void
 .end method
