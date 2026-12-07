@@ -2229,7 +2229,6 @@ final class NotifCenter extends View {
     private void paint(Canvas c, float t, long now) {
         lensUsed = 0;
         drawBackdrop(c, t, now);
-        drawStatus(c, clamp(t / 50f));
         headerText(now);
         int save = c.save();
         if (scrollY > 0f) c.clipRect(0, statusBar - screenY, getWidth(), getHeight());
@@ -2697,7 +2696,34 @@ final class NotifCenter extends View {
         }
     }
 
-    /** Over an opened app stack: the app's name on the left, "Show less" on the right. */
+    private boolean foldClearable(Row r) {
+        if (r.stackItems == null) return false;
+        for (Item o : r.stackItems) if (o.clearable && !gone.contains(o.key)) return true;
+        return false;
+    }
+
+    /** Left edge of the "Show less" pill, as drawFold lays it out. */
+    private float foldLessLeft(String less) {
+        small.getTextBounds(less, 0, less.length(), bounds);
+        return right - (bounds.width() + 28f * u);
+    }
+
+    /** The "Clear" of one opened stack: its cards that can be cleared, one by one. */
+    private void clearStack(Row r) {
+        if (r.stackItems == null) return;
+        for (Item o : new ArrayList<>(r.stackItems)) {
+            if (o.clearable && !gone.contains(o.key)) {
+                gone.add(o.key);
+                cancel(o.key);
+            }
+        }
+        t = Math.max(t, END);
+        laidOut = false;
+        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        invalidate();
+    }
+
+    /** Over an opened app stack: the app's name on the left, "Show less" and "Clear" on the right. */
     private void drawFold(Canvas c, Row r, float top, float a) {
         String pkg = r.item.pkg;
         String name = r.foldTitle != null ? r.foldTitle : labels.get(pkg);
@@ -2718,6 +2744,19 @@ final class NotifCenter extends View {
         c.drawPath(squircle(pl, cy - ph / 2f, pr, cy + ph / 2f, ph / 2f), fill);
         small.setColor(white(a));
         c.drawText(less, pl + 14f * u - bounds.left, cy - bounds.exactCenterY(), small);
+        float cl = pl;
+        if (foldClearable(r)) {
+            String clr = Lang.t("Очистить", "Clear");
+            small.getTextBounds(clr, 0, clr.length(), bounds);
+            float cw2 = bounds.width() + 28f * u;
+            float cr = pl - 8f * u;
+            cl = cr - cw2;
+            fill.setColor(white(0.18f * a));
+            c.drawPath(squircle(cl, cy - ph / 2f, cr, cy + ph / 2f, ph / 2f), fill);
+            small.setColor(white(a));
+            c.drawText(clr, cl + 14f * u - bounds.left, cy - bounds.exactCenterY(), small);
+            pl = cl;
+        }
         String t = ell(name, title, pl - left - 16f * u);
         title.setColor(white(a));
         title.getTextBounds(t, 0, t.length(), bounds);
@@ -3427,13 +3466,6 @@ final class NotifCenter extends View {
                             Math.round(maxScroll));
                     postInvalidateOnAnimation();
                 } else if (mode == M_SWIPE && dragKey != null) {
-                    if (downRow.type == R_STACK && downRow.stackItems != null) {
-                        List<String> more = new ArrayList<>();
-                        for (Item o : downRow.stackItems) {
-                            if (o != downRow.item && o.clearable) more.add(o.key);
-                        }
-                        alsoGone.put(downRow.item.key, more);
-                    }
                     release(downRow.item, x - downX, vx);
                 } else if (mode == M_TAB) {
                     int to = Math.abs(vx) > 300f * u ? (vx > 0 ? 1 : 0) : Math.round(tabPos);
@@ -3720,6 +3752,17 @@ final class NotifCenter extends View {
                 invalidate();
                 return;
             case R_FOLD:
+                if (foldClearable(r)) {
+                    String less = Lang.t("Свернуть", "Show less");
+                    small.getTextBounds(Lang.t("Очистить", "Clear"), 0,
+                            Lang.t("Очистить", "Clear").length(), bounds);
+                    float pl = foldLessLeft(less);
+                    float cl = pl - 8f * u - (bounds.width() + 28f * u);
+                    if (x >= cl - 4f * u && x < pl - 2f * u) {
+                        clearStack(r);
+                        return;
+                    }
+                }
                 {
                     t = Math.max(t, END);
                     float[] fm = moving.get(r.key);
