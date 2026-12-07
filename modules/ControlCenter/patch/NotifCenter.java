@@ -3288,7 +3288,17 @@ final class NotifCenter extends View {
     private static final int M_IGNORE = 3;
     /** Dragging the Priority | Recent capsule. */
     private static final int M_TAB = 4;
+    /** 2.74: a swipe toward Control Center, handed to One UI's panel switch (it slides there). */
+    private static final int M_PAGE = 5;
     private float tabFrom;
+    private boolean pageAsked;
+    private boolean pageTaken;
+    private float pageX;
+    private float pageY;
+    private float pageLastX;
+    private float pageLastY;
+    private final float[] pageAt = new float[2];
+    private final int[] pageLoc = new int[2];
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
@@ -3354,7 +3364,16 @@ final class NotifCenter extends View {
                     return true;
                 }
                 if (mode == M_NONE) {
-                    if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f
+                    boolean pageable = PanelSwitch.canSlide() || PanelSwitch.canJump();
+                    boolean toward = dx * PanelSwitch.sign() < 0f;
+                    if (pageable && toward && Math.abs(dx) > slop
+                            && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                        // Toward Control Center: One UI's panel switch carries it, on a card
+                        // or off one (cards still swipe away to the other side).
+                        mode = M_PAGE;
+                        requestDisallow(true);
+                        beginPage(ev);
+                    } else if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f
                             && downRow != null && (downRow.type == R_CARD
                             || downRow.type == R_STACK)) {
                         mode = M_SWIPE;
@@ -3377,6 +3396,10 @@ final class NotifCenter extends View {
                         return true;
                     }
                 }
+                if (mode == M_PAGE) {
+                    movePage(ev);
+                    return true;
+                }
                 if (mode == M_SCROLL) {
                     scrollY = Math.max(0f, Math.min(maxScroll, scrollY - (y - lastY)));
                     lastY = y;
@@ -3397,7 +3420,9 @@ final class NotifCenter extends View {
                 velocity.computeCurrentVelocity(1000);
                 float vx = velocity.getXVelocity();
                 float vy = velocity.getYVelocity();
-                if (mode == M_SCROLL && Math.abs(vy) > flingMin) {
+                if (mode == M_PAGE) {
+                    endPage(ev, vx, false);
+                } else if (mode == M_SCROLL && Math.abs(vy) > flingMin) {
                     scroller.fling(0, Math.round(scrollY), 0, Math.round(-vy), 0, 0, 0,
                             Math.round(maxScroll));
                     postInvalidateOnAnimation();
@@ -3420,12 +3445,78 @@ final class NotifCenter extends View {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL:
+                if (mode == M_PAGE) endPage(ev, 0f, true);
                 if (mode == M_SWIPE && dragKey != null) settle(dragKey, 0f, false);
                 if (mode == M_TAB) slideTab(tab);
                 endTouch();
                 return true;
             default:
                 return true;
+        }
+    }
+
+    /** Starts handing a swipe toward Control Center to One UI's panel switch. */
+    private void beginPage(MotionEvent ev) {
+        pageAsked = false;
+        pageTaken = false;
+        try {
+            if (!PanelSwitch.canSlide()) return;
+            getLocationInWindow(pageLoc);
+            View root = getRootView();
+            PanelSwitch.safePoint(downY + pageLoc[1], root.getWidth(), root.getHeight(), pageAt);
+            pageX = pageAt[0] - downX;
+            pageY = pageAt[1] - downY;
+            pageAsked = PanelSwitch.begin(ev.getDownTime(), ev.getEventTime(), pageAt[0], pageAt[1]);
+            movePage(ev);
+        } catch (Throwable t) {
+            XLog.e("notification center: panel switch", t);
+        }
+    }
+
+    private void movePage(MotionEvent ev) {
+        try {
+            pageLastX = ev.getX() + pageX;
+            pageLastY = ev.getY() + pageY;
+            if (pageTaken) {
+                PanelSwitch.touch(ev, pageX, pageY);
+            } else if (pageAsked && PanelSwitch.intercept(ev, pageX, pageY)) {
+                pageAsked = false;
+                pageTaken = true;
+                PanelSwitch.touch(ev, pageX, pageY);
+            }
+        } catch (Throwable t) {
+            XLog.e("notification center: panel switch move", t);
+        }
+    }
+
+    /** The finger let go (or the gesture was cancelled): One UI settles it, or we jump. */
+    private void endPage(MotionEvent ev, float vx, boolean cancelled) {
+        try {
+            if (pageTaken) {
+                pageLastX = ev.getX() + pageX;
+                pageLastY = ev.getY() + pageY;
+                if (cancelled) {
+                    PanelSwitch.cancel(true, pageLastX, pageLastY);
+                } else {
+                    PanelSwitch.touch(ev, pageX, pageY);
+                }
+            } else {
+                if (pageAsked) {
+                    PanelSwitch.cancel(false, ev.getX() + pageX, ev.getY() + pageY);
+                }
+                float sign = PanelSwitch.sign();
+                float d = -(ev.getX() - downX) * sign;
+                float v = -vx * sign;
+                if (!cancelled && d > slop * 3f && (d > getWidth() / 3f || v > 650f * u)
+                        && v > -200f * u && PanelSwitch.canJump()) {
+                    PanelSwitch.jumpTo(0);
+                }
+            }
+        } catch (Throwable t) {
+            XLog.e("notification center: panel switch end", t);
+        } finally {
+            pageAsked = false;
+            pageTaken = false;
         }
     }
 
@@ -4008,6 +4099,22 @@ final class NotifCenter extends View {
                 Math.round(4 * dp));
         final android.widget.EditText field = new android.widget.EditText(c);
         field.setBackground(null);
+        // 2.74: the text centred in the bar (it sat high next to the send button), and the
+        // keyboard asked for the module's language (it opened in English).
+        field.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+        field.setIncludeFontPadding(false);
+        field.setPadding(0, Math.round(8 * dp), 0, Math.round(8 * dp));
+        field.setMinHeight(Math.round(36 * dp));
+        try {
+            String[] codes = {"", "ru", "en", "es", "pt", "id", "ar"};
+            int lg = Lang.lang();
+            java.util.Locale loc = lg > 0 && lg < codes.length
+                    ? java.util.Locale.forLanguageTag(codes[lg]) : java.util.Locale.getDefault();
+            field.setImeHintLocales(new android.os.LocaleList(loc));
+            field.setTextLocale(loc);
+        } catch (Throwable t) {
+            // The keyboard picks its own language.
+        }
         field.setTextColor(0xFFFFFFFF);
         field.setHintTextColor(0x8CFFFFFF);
         field.setTextSize(17);
