@@ -3676,14 +3676,26 @@ final class NotifCenter extends View {
 
     private void switchToControlCenter() {
         trace("jumpTo(0) now, pageTx=" + Math.round(pageTx));
+        // Control Center opens by itself when it was closed. Left open (a second swipe right
+        // after the first) it would show at once, whole, and only then start over (a flash, 2.86):
+        // it is closed here, while it is still hidden, and opens by itself like the first time.
+        try {
+            CCView v = ControlCenter.current();
+            if (v != null) {
+                java.lang.reflect.Field f = CCView.class.getDeclaredField("prog");
+                f.setAccessible(true);
+                float prog = f.getFloat(v);
+                trace("Control Center before the switch: prog=" + prog + " shown=" + v.isShown());
+                if (prog > 0.9f) replayControlCenter();
+            }
+        } catch (Throwable t) {
+            XLog.e("notification center: prepare Control Center", t);
+        }
         try {
             PanelSwitch.jumpTo(0);
         } catch (Throwable t) {
             XLog.e("notification center: panel switch jump", t);
         }
-        // Control Center opens by itself when it was closed; when it was left open (a second
-        // swipe right after the first) it is already at 1 and its opening has to be started over.
-        watchControlCenter(SystemClock.uptimeMillis() + 900L);
     }
 
     /** Each frame, before it is drawn: as soon as Control Center is on, its opening starts over. */
