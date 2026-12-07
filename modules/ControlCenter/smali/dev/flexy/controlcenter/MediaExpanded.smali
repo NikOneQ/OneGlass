@@ -671,7 +671,7 @@
 
     add-float/2addr v2, v5
 
-    invoke-virtual {v0, v1, v4, v3, v2}, Landroid/graphics/RectF;->set(FFFF)V
+    invoke-virtual {v0}, Landroid/graphics/RectF;->setEmpty()V
 
     .line 108
     iget-object v0, p0, Ldev/flexy/controlcenter/MediaExpanded;->player:Ldev/flexy/controlcenter/MediaPlayer;

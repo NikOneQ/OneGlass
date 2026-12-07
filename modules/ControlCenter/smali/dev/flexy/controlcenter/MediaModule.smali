@@ -873,7 +873,7 @@
 
     add-float/2addr v0, v2
 
-    invoke-virtual {v3, v4, v2, v1, v0}, Landroid/graphics/RectF;->set(FFFF)V
+    invoke-virtual {v3}, Landroid/graphics/RectF;->setEmpty()V
 
     .line 122
     :goto_101
