@@ -292,12 +292,6 @@ final class Settings {
                             clampGlass(DOCK_HAIRLINE, Math.round(hair * 0.5f)))
                     .putBoolean("migrated_889", true).apply();
         }
-        // 8.98: the lock screen's notification cards in the Home screen widgets' glass, once
-        // for everyone (asked for; the other two card styles stay a tap away).
-        if (!p.getBoolean("migrated_898", false)) {
-            p.edit().putInt(GLASS_KEYS[LOCK_NOTIF_STYLE], LOCK_NOTIF_STYLE_WIDGETS)
-                    .putBoolean("migrated_898", true).apply();
-        }
         // 8.88: the status bar at the iPhone's place in apps too is off by default (8.87 had it
         // on): off once for everyone.
         if (!p.getBoolean("migrated_888", false)) {

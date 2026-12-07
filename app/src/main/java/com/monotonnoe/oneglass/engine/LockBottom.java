@@ -29,6 +29,8 @@ final class LockBottom {
     private static final float GAP_DP = 132f;
     /** Index in {@link LockGlass#settings}: the setting, on by default. */
     static final int BOTTOM = 28;
+    /** How far under the pile's last card the shelf (the counter) starts. */
+    private static final float SHELF_GAP_DP = 8f;
 
     private static Class<?> expandable;
     private static Method actualHeight;
@@ -1471,7 +1473,9 @@ final class LockBottom {
         // The overflow icons, if any, under the pile rather than where the list would end.
         if (shelf != null && !State.flag(shelf, "hidden")) {
             float shelfY = State.num(shelf, "yTranslation");
-            if (shelfY > end) State.put(shelf, "yTranslation", shelfY + (end - shelfY) * amount);
+            // 9.19: a little lower than the pile's end, the counter no longer touches the cards.
+            float shelfTo = end + SHELF_GAP_DP * d;
+            if (shelfY > end) State.put(shelf, "yTranslation", shelfY + (shelfTo - shelfY) * amount);
         }
         if (hidden) pileFront = new java.lang.ref.WeakReference<>(first);
         if (!loggedPile) {

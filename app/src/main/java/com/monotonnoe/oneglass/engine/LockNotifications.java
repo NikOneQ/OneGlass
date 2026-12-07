@@ -55,10 +55,6 @@ final class LockNotifications {
     static final int BORDER_COLOR = 27;
     private static final int[] RIM_RGB = {0xFFFFFF, 0xB4D2FF, 0xFFE0B8, 0xB69BFF, 0xFFB4D8, 0xB8F5DC};
     private static final Map<View, LockCard> CARDS = new WeakHashMap<>();
-    /** The card style: 2 draws the cards in the Home screen widgets' glass (8.98). */
-    static final int STYLE = 21;
-    /** The cards in the widgets' glass. */
-    private static final Map<View, LockWidgetGlass> WIDGET_CARDS = new WeakHashMap<>();
     /** The squircle's corners past the compositor's round rect (see draw). */
     private static final Map<View, LockCard> CORNERS = new WeakHashMap<>();
 
@@ -1630,29 +1626,6 @@ final class LockNotifications {
         float density = v.getResources().getDisplayMetrics().density;
         float r = squircleRadius(cardRadiusDp() * density, width, bottom - top);
         int[] st = LockGlass.settings;
-        if (st.length > STYLE && st[STYLE] == Settings.LOCK_NOTIF_STYLE_WIDGETS
-                && android.os.Build.VERSION.SDK_INT >= 33) {
-            // The Home screen widgets' glass: their shader and look, from the picture.
-            LockWidgetGlass glass = WIDGET_CARDS.get(v);
-            if (glass == null) {
-                glass = new LockWidgetGlass();
-                WIDGET_CARDS.put(v, glass);
-            }
-            if (LockGlass.picture() == null) LockGlass.requestPicture();
-            if (glass.draw(canvas, v, left, top, width, bottom - top, r)) {
-                release(v);
-                LockCard card = CARDS.remove(v);
-                if (card != null) card.release();
-                watch(v);
-                drawCount(canvas, v);
-                p.setResult(null);
-                return;
-            }
-            // Its copy of the picture is still being made: the other glass meanwhile.
-        } else {
-            LockWidgetGlass glass = WIDGET_CARDS.remove(v);
-            if (glass != null) glass.release();
-        }
         // The edge bends what lies behind it through the blur, as iOS's cards do: the module
         // draws the whole card from the picture then (the compositor can only blur).
         int refraction = st.length > REFRACTION ? st[REFRACTION] : 60;
@@ -1768,8 +1741,115 @@ final class LockNotifications {
         int alpha = Math.round(255 * alphaOf(v));
         canvas.save();
         canvas.translate(0, top);
-        drawGlassRim(canvas, s, left, w, h, r, density, rim, glow, alpha);
+        // 9.19: the glass's edge is the Notification Center's (its glints), not the diagonal
+        // rim: only a coloured border, if one is set, is still drawn by drawGlassRim.
+        drawGlassRim(canvas, s, left, w, h, r, density, 0, glow, alpha);
+        if (rim > 0) drawGlints(canvas, left, w, h, r, density, alpha);
         canvas.restore();
+    }
+
+    private static final float EDGE_DARK = 0.85f;
+    private static final float EDGE_LIT = 0.75f;
+    private static final float EDGE_IN = 0.6f;
+    private static final float GLOW_BASE = 0.025f;
+    private static final float GLOW_TOP = 0.11f;
+    private static final float GLOW_BOT = 0.26f;
+    private static final float GLOW_TOP_TAU = 2.2f;
+    private static final float GLOW_BOT_TAU = 3.4f;
+    private static final android.graphics.Paint GLINT_FILL =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Paint GLINT_DARK =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Paint GLINT_LIT =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final Map<Long, android.graphics.LinearGradient> GLOWS = new java.util.HashMap<>();
+    private static final Map<Long, android.graphics.LinearGradient> LITS = new java.util.HashMap<>();
+
+    static {
+        GLINT_DARK.setStyle(android.graphics.Paint.Style.STROKE);
+        GLINT_LIT.setStyle(android.graphics.Paint.Style.STROKE);
+    }
+
+    /**
+     * The Notification Center's glints (2.57 of Control Center, measured on iOS's cards): the
+     * frost lit from its edges (lighter just under the top line and more so above the bottom
+     * one), a dark hairline right at the outline, and inside it a light line bright where the
+     * edge faces up, about three quarters where it faces down and none on the sides. The
+     * canvas is at the card's top; {@code u} is the density (a point).
+     */
+    private static void drawGlints(Canvas canvas, int left, int w, int h, float r, float u,
+                                   int alpha) {
+        if (h <= 0 || w <= 0) return;
+        float a = alpha / 255f;
+        if (a <= 0.003f) return;
+        if (w > h * 1.2f) {
+            long key = Math.round(h * 4f) | ((long) Math.round(u * 64f) << 32);
+            android.graphics.LinearGradient g = GLOWS.get(key);
+            if (g == null) {
+                int n = 6;
+                float tt = GLOW_TOP_TAU * u / h;
+                float tb = GLOW_BOT_TAU * u / h;
+                float[] at = new float[2 * n + 2];
+                int[] col = new int[2 * n + 2];
+                for (int i = 0; i <= n; i++) {
+                    float f = Math.min(0.49f, tt * i * 0.75f);
+                    at[i] = f;
+                    col[i] = white(GLOW_BASE + GLOW_TOP * (float) Math.exp(-f / tt));
+                }
+                for (int i = 0; i <= n; i++) {
+                    float f = Math.min(0.49f, tb * (n - i) * 0.75f);
+                    at[n + 1 + i] = Math.max(at[n] + 1e-4f * (i + 1), 1f - f);
+                    col[n + 1 + i] = white(GLOW_BASE + GLOW_BOT * (float) Math.exp(-f / tb));
+                }
+                g = new android.graphics.LinearGradient(0f, 0f, 0f, h, col, at,
+                        android.graphics.Shader.TileMode.CLAMP);
+                GLOWS.put(key, g);
+            }
+            squircle(PATH, left, 0f, left + w, h, r);
+            GLINT_FILL.setShader(g);
+            GLINT_FILL.setColor(0xFFFFFFFF);
+            GLINT_FILL.setAlpha(Math.round(255 * Math.min(1f, a)));
+            canvas.drawPath(PATH, GLINT_FILL);
+            GLINT_FILL.setShader(null);
+        }
+        GLINT_DARK.setStrokeWidth(1f);
+        GLINT_DARK.setColor(((Math.round(255f * Math.min(1f, EDGE_DARK * a))) << 24));
+        squircle(PATH, left + 0.5f, 0.5f, left + w - 0.5f, h - 0.5f, Math.max(0f, r - 0.5f));
+        canvas.drawPath(PATH, GLINT_DARK);
+        float in = EDGE_IN * u;
+        float rr = Math.max(0f, r - in);
+        float lh = h - 2f * in;
+        if (lh <= 0f) return;
+        long key = ((long) Math.round(lh * 4f) << 24) | Math.round(rr * 4f);
+        android.graphics.LinearGradient g = LITS.get(key);
+        if (g == null) {
+            float[] topAt = {0f, 0.076f, 0.293f, 0.617f, 0.70f};
+            float[] topV = {1f, 0.88f, 0.46f, 0.02f, 0f};
+            float[] botV = {0.77f, 0.36f, 0.15f, 0f, 0f};
+            int n = topAt.length;
+            int[] colors = new int[n * 2];
+            float[] pos = new float[n * 2];
+            for (int i = 0; i < n; i++) {
+                pos[i] = Math.min(0.5f, topAt[i] * rr / lh);
+                colors[i] = white(EDGE_LIT * topV[i]);
+                int j = n * 2 - 1 - i;
+                pos[j] = Math.max(0.5f, 1f - topAt[i] * rr / lh);
+                colors[j] = white(EDGE_LIT * botV[i]);
+            }
+            for (int i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1]);
+            g = new android.graphics.LinearGradient(0f, 0f, 0f, lh, colors, pos,
+                    android.graphics.Shader.TileMode.CLAMP);
+            LITS.put(key, g);
+        }
+        GLINT_LIT.setShader(g);
+        GLINT_LIT.setStrokeWidth(Math.max(1f, 0.42f * u));
+        GLINT_LIT.setAlpha(Math.round(255 * Math.min(1f, a)));
+        canvas.save();
+        canvas.translate(0f, in);
+        squircle(PATH, left + in, 0f, left + w - in, lh, rr);
+        canvas.drawPath(PATH, GLINT_LIT);
+        canvas.restore();
+        GLINT_LIT.setShader(null);
     }
 
 
@@ -2207,20 +2287,6 @@ final class LockNotifications {
                 if (!on() || !locked(v.getContext())) {
                     e.getValue().release();
                     CORNERS.remove(v);
-                    continue;
-                }
-                e.getValue().follow(v);
-            }
-        }
-        if (!WIDGET_CARDS.isEmpty()) {
-            for (java.util.Map.Entry<View, LockWidgetGlass> e
-                    : new ArrayList<>(WIDGET_CARDS.entrySet())) {
-                View v = e.getKey();
-                if (v == null || !v.isAttachedToWindow()) continue;
-                if (!on() || !locked(v.getContext())) {
-                    e.getValue().release();
-                    WIDGET_CARDS.remove(v);
-                    v.invalidate();
                     continue;
                 }
                 e.getValue().follow(v);

@@ -3028,8 +3028,8 @@ final class NotifCenter extends View {
         lookAt = now;
         pressBack = approach(pressBack, skipDown == -1 ? 1f : 0f, dtl, skipDown == -1 ? 45f : 140f);
         pressFwd = approach(pressFwd, skipDown == 1 ? 1f : 0f, dtl, skipDown == 1 ? 45f : 140f);
-        scanLook = approach(scanLook, seeking ? 1f : 0f, dtl, seeking ? 90f : 220f);
-        if (seeking || (pressBack > 0f && pressBack < 1f) || (pressFwd > 0f && pressFwd < 1f)
+        scanLook = approach(scanLook, (seeking || scrubbing) ? 1f : 0f, dtl, (seeking || scrubbing) ? 90f : 220f);
+        if (seeking || scrubbing || (pressBack > 0f && pressBack < 1f) || (pressFwd > 0f && pressFwd < 1f)
                 || (scanLook > 0f && scanLook < 1f)) {
             postInvalidateOnAnimation();
         }
@@ -3410,6 +3410,11 @@ final class NotifCenter extends View {
     private static final int M_TAB = 4;
     /** 2.74: a swipe toward Control Center, handed to One UI's panel switch (it slides there). */
     private static final int M_PAGE = 5;
+    /** 2.89: dragging the player's progress bar (the seek of Control Center's player). */
+    private static final int M_BAR = 6;
+    private boolean barDown;
+    private boolean scrubbing;
+    private float barFrac;
     private float tabFrom;
     /** 2.77: the swipe is ours: the panel follows the finger, then Control Center is switched on. */
     private boolean pageDrag;
@@ -3461,6 +3466,7 @@ final class NotifCenter extends View {
                     postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout());
                 }
                 pressSkip(x, y);
+                barDown = barAt(x, y);
                 if (maxScroll > 0f) requestDisallow(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
@@ -3473,6 +3479,18 @@ final class NotifCenter extends View {
                 }
                 // Scanning: the finger may wander, the button holds until it lets go.
                 if (seeking) return true;
+                if (mode == M_BAR) {
+                    moveBar(x);
+                    return true;
+                }
+                if (barDown && mode == M_NONE && Math.abs(dx) > slop
+                        && Math.abs(dx) > Math.abs(dy)) {
+                    if (beginBar()) {
+                        moveBar(x);
+                        return true;
+                    }
+                    barDown = false;
+                }
                 if (skipDown != 0 && (Math.abs(dx) > slop || Math.abs(dy) > slop)) {
                     releaseSkip();
                 }
@@ -3538,6 +3556,11 @@ final class NotifCenter extends View {
                 return true;
             }
             case MotionEvent.ACTION_UP: {
+                if (mode == M_BAR) {
+                    endBar(true);
+                    endTouch();
+                    return true;
+                }
                 if (seeking) {
                     stopSeek();
                     endTouch();
@@ -3564,6 +3587,7 @@ final class NotifCenter extends View {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL:
+                endBar(false);
                 if (mode == M_PAGE) endPage(ev, 0f, true);
                 if (mode == M_SWIPE && dragKey != null) settle(dragKey, 0f, false);
                 if (mode == M_TAB) slideTab(tab);
@@ -3812,6 +3836,8 @@ final class NotifCenter extends View {
     private void endTouch() {
         if (longPress != null) removeCallbacks(longPress);
         stopSeek();
+        endBar(false);
+        barDown = false;
         releaseSkip();
         mode = M_NONE;
         if (velocity != null) {
@@ -4159,6 +4185,56 @@ final class NotifCenter extends View {
         }
     }
 
+    /** Is the finger on the progress bar of the player (a bit of room around it)? */
+    private boolean barAt(float x, float y) {
+        if (downRow == null || downRow.type != R_MEDIA || !Media.has()) return false;
+        float[] m = moving.get(downRow.key);
+        float ry = y + scrollY - (m != null ? m[0] : downRow.y);
+        float rx = x - left;
+        return rx >= BAR_L * u - 8f * u && rx <= cw - BAR_R * u + 8f * u
+                && ry >= BAR_Y * u - 16f * u && ry <= BAR_Y * u + 14f * u;
+    }
+
+    /** The bar is held and moved: the track can be scrubbed to the place (as in Control Center). */
+    private boolean beginBar() {
+        long dur = Media.duration();
+        PlaybackState ps = Media.playbackState();
+        long acts = ps != null ? ps.getActions() : 0L;
+        if (dur <= 0L || (acts != 0L && (acts & PlaybackState.ACTION_SEEK_TO) == 0L)) return false;
+        barFrac = Math.max(0f, Math.min(1f, shownPos(dur) / (float) dur));
+        mode = M_BAR;
+        longFired = true;
+        scrubbing = true;
+        seekPos = Math.round(barFrac * dur);
+        releaseSkip();
+        if (longPress != null) removeCallbacks(longPress);
+        requestDisallow(true);
+        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        invalidate();
+        return true;
+    }
+
+    private void moveBar(float x) {
+        long dur = Media.duration();
+        if (!scrubbing || dur <= 0L) return;
+        float span = Math.max(1f, cw - (BAR_L + BAR_R) * u);
+        float f = Math.max(0f, Math.min(1f, barFrac + (x - downX) / span));
+        seekPos = Math.round(f * dur);
+        invalidate();
+    }
+
+    private void endBar(boolean commit) {
+        if (!scrubbing) return;
+        scrubbing = false;
+        if (commit && seekPos >= 0L) {
+            Media.seekTo(seekPos);
+            seekLetGo = SystemClock.uptimeMillis();
+        } else {
+            seekPos = -1L;
+        }
+        invalidate();
+    }
+
     /** The skip button at (x from the column's left, y in the player): -1, 1, or 0. */
     private int skipAt(float x, float y) {
         if (y < 100f * u) return 0;
@@ -4271,7 +4347,7 @@ final class NotifCenter extends View {
     /** The position the bar shows: the scan's while scanning and until the player gets there. */
     private long shownPos(long dur) {
         long p = Media.position();
-        if (seeking) {
+        if (seeking || scrubbing) {
             p = seekPos;
         } else if (seekPos >= 0L) {
             long now = SystemClock.uptimeMillis();

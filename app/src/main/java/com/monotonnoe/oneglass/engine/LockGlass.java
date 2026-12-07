@@ -555,9 +555,7 @@ final class LockGlass {
         int[] home = intent.getIntArrayExtra(EXTRA_HOME_GLASS);
         int[] look = intent.getIntArrayExtra(EXTRA_HOME_LOOK);
         if (home != null && look != null && look.length >= 3) {
-            // This process's Config as the launcher's: the cards in the widgets' glass.
             Settings.preview(home, look[0], look[1], look[2]);
-            LockWidgetGlass.onSettings();
         }
         int[] s = intent.getIntArrayExtra(EXTRA_SETTINGS);
         int[] own = intent.getIntArrayExtra(EXTRA_CLOCK_GLASS);
