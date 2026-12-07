@@ -2235,6 +2235,8 @@ final class NotifCenter extends View {
         drawBackdrop(c, t, now);
         headerText(now);
         int save = c.save();
+        // 2.78: swiping to Control Center, the cards go and the backdrop stays on the whole screen
+        if (pageTx != 0f) c.translate(pageTx, 0f);
         if (scrollY > 0f) c.clipRect(0, statusBar - screenY, getWidth(), getHeight());
         c.translate(0f, -scrollY);
         stackedAt.clear();
@@ -3369,6 +3371,11 @@ final class NotifCenter extends View {
     private float tabFrom;
     /** 2.77: the swipe is ours: the panel follows the finger, then Control Center is switched on. */
     private boolean pageDrag;
+    private float pageTx;
+    private void setPageTx(float v) {
+        pageTx = v;
+        invalidate();
+    }
     private boolean pageBusy;
     private float pageOff;
     private float downRawX;
@@ -3539,13 +3546,13 @@ final class NotifCenter extends View {
         tx = sign > 0f ? Math.min(0f, tx) : Math.max(0f, tx);
         float w = getWidth();
         tx = Math.max(-w, Math.min(w, tx));
-        setTranslationX(tx);
+        setPageTx(tx);
     }
 
     /** The finger let go: on past a third (or a fling) the panel goes and Control Center is on. */
     private void endPage(MotionEvent ev, float vx, boolean cancelled) {
         float sign = PanelSwitch.sign();
-        float tx = getTranslationX();
+        float tx = pageTx;
         float d = -tx * sign;
         float v = -vx * sign;
         boolean go = false;
@@ -3564,7 +3571,7 @@ final class NotifCenter extends View {
         an.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {
-                setTranslationX((Float) v.getAnimatedValue());
+                setPageTx((Float) v.getAnimatedValue());
             }
         });
         an.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -3585,13 +3592,13 @@ final class NotifCenter extends View {
                         public void run() {
                             pageDrag = false;
                             pageBusy = false;
-                            setTranslationX(0f);
+                            setPageTx(0f);
                         }
                     }, 350L);
                 } else {
                     pageDrag = false;
                     pageBusy = false;
-                    setTranslationX(0f);
+                    setPageTx(0f);
                 }
             }
         });
