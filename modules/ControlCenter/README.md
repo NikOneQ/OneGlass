@@ -1,6 +1,11 @@
-# Control Center 2.83
+# Control Center 2.84
 
 LSPosed-модуль `dev.flexy.controlcenter`: Пункт управления iOS вместо панели быстрых настроек System UI (One UI 8.5). Восстановлен из `ControlCenter_9.apk` (версия 2.41, versionCode 59).
+
+## Что нового в 2.84
+
+- **Диагностика: покадровая трасса смахивания к Пункту управления.** От начала жеста 3,2 секунды каждый кадр пишется в журнал модуля LSPosed строкой с тегом `CCTRACE`: интервал между кадрами (`dt`, лишние помечены `JANK`), состояние панели уведомлений (`nc`, `tx`), общие `split`/`gexp`/`gslide`/`gtrk` и внутренности `CCView` (`prog`, `progV`, `expansion`, `tracking`, `catchUp`, `pullNew`, `presentedF`, `alpha`, `ty`). Отдельными строками: момент `jumpTo(0)` и запуск повтора открытия. Как забрать: LSPosed, «Журналы», «Журнал модулей», поиск по `CCTRACE`, сохранить и прислать.
+- Версия 2.84 (versionCode 102).
 
 ## Что нового в 2.83
 
@@ -347,10 +352,10 @@ LSPosed-модуль `dev.flexy.controlcenter`: Пункт управления 
 
 ## Что в папке
 
-- `smali/`: весь код модуля в smali, с изменениями 2.42–2.83. Из него собирается APK (`build.sh`).
+- `smali/`: весь код модуля в smali, с изменениями 2.42–2.84. Из него собирается APK (`build.sh`).
 - `decompiled/`: исходники на Java, полученные jadx, и ресурсы. Они для чтения: jadx не смог декомпилировать 34 метода (список в `NOT_DECOMPILED.txt`), поэтому из этих исходников модуль без доработки не собрать.
 - `patch/`: новые классы `PageTick.java`, `Haptics.java`, `NotifCenter.java` и `NcIcons.java` и `smali.diff` (все изменения относительно 2.41).
-- `base/`: бинарный манифест (уже с версией 2.83), `resources.arsc` и `assets/xposed_init` из исходного APK.
+- `base/`: бинарный манифест (уже с версией 2.84), `resources.arsc` и `assets/xposed_init` из исходного APK.
 
 ## Сборка
 

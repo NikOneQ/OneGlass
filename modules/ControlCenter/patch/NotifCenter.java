@@ -3576,6 +3576,7 @@ final class NotifCenter extends View {
 
     /** The swipe toward Control Center starts: the finger and the panel are one from here. */
     private void beginPage(MotionEvent ev) {
+        startTrace("page swipe");
         pageDrag = true;
         pageOff = ev.getRawX() - downRawX;
         if (pageAnim != null) pageAnim.cancel();
@@ -3591,7 +3592,90 @@ final class NotifCenter extends View {
         setPageTx(tx);
     }
 
+    // ---- 2.84: a frame trace of the swipe to Control Center, for the LSPosed log (tag CCTRACE)
+
+    private static final String[] TRACE_FIELDS = {"prog", "progV", "expansion", "slide", "tracking",
+        "catchUp", "pullNew", "presentedF", "rowsCatch", "page"};
+    private static final java.util.Map<String, java.lang.reflect.Field> TRACE_REFL = new HashMap<>();
+    private static long traceUntil;
+    private static long traceLast;
+    private static int traceN;
+
+    private static String traceField(CCView v, String name) {
+        try {
+            java.lang.reflect.Field f = TRACE_REFL.get(name);
+            if (f == null) {
+                f = CCView.class.getDeclaredField(name);
+                f.setAccessible(true);
+                TRACE_REFL.put(name, f);
+            }
+            Object o = f.get(v);
+            if (o instanceof Float) return String.format(Locale.US, "%.3f", (Float) o);
+            return String.valueOf(o);
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    static void trace(String what) {
+        XLog.i("CCTRACE " + SystemClock.uptimeMillis() + " " + what);
+    }
+
+    private void startTrace(String why) {
+        trace("start " + why + " sign=" + PanelSwitch.sign() + " canJump=" + PanelSwitch.canJump());
+        traceUntil = SystemClock.uptimeMillis() + 3200L;
+        traceLast = 0L;
+        traceN = 0;
+        android.view.Choreographer.getInstance().postFrameCallback(new android.view.Choreographer.FrameCallback() {
+            @Override
+            public void doFrame(long frameTimeNanos) {
+                try {
+                    traceFrame(frameTimeNanos);
+                } catch (Throwable t) {
+                    XLog.e("CCTRACE frame", t);
+                }
+                if (SystemClock.uptimeMillis() < traceUntil) {
+                    android.view.Choreographer.getInstance().postFrameCallback(this);
+                } else {
+                    trace("end");
+                }
+            }
+        });
+    }
+
+    private void traceFrame(long frameTimeNanos) {
+        float dt = traceLast == 0L ? 0f : (frameTimeNanos - traceLast) / 1e6f;
+        traceLast = frameTimeNanos;
+        CCView v = null;
+        try {
+            v = ControlCenter.current();
+        } catch (Throwable t) {
+            v = null;
+        }
+        StringBuilder b = new StringBuilder();
+        b.append("f").append(traceN++).append(" dt=").append(String.format(Locale.US, "%.1f", dt));
+        if (dt > 20f) b.append(" JANK");
+        b.append(" nc=").append(shown ? "Y" : "n").append(" tx=").append(Math.round(pageTx))
+                .append(" drag=").append(pageDrag ? 1 : 0)
+                .append(" split=").append(ControlCenter.splitState)
+                .append(" gexp=").append(String.format(Locale.US, "%.2f", ControlCenter.expansion))
+                .append(" gslide=").append(String.format(Locale.US, "%.2f", ControlCenter.slide))
+                .append(" gtrk=").append(ControlCenter.tracking ? 1 : 0);
+        if (v == null) {
+            b.append(" cc=none");
+        } else {
+            b.append(" cc[");
+            for (String n : TRACE_FIELDS) b.append(n).append('=').append(traceField(v, n)).append(' ');
+            b.append("shown=").append(v.isShown() ? 1 : 0)
+                    .append(" alpha=").append(String.format(Locale.US, "%.2f", v.getAlpha()))
+                    .append(" ty=").append(Math.round(v.getTranslationY()))
+                    .append(" tx=").append(Math.round(v.getTranslationX())).append(']');
+        }
+        XLog.i("CCTRACE " + b);
+    }
+
     private void switchToControlCenter() {
+        trace("jumpTo(0) now, pageTx=" + Math.round(pageTx));
         try {
             PanelSwitch.jumpTo(0);
         } catch (Throwable t) {
@@ -3628,6 +3712,8 @@ final class NotifCenter extends View {
             float e = ControlCenter.expansion;
             float sl = ControlCenter.slide;
             if (e <= 0f) return;
+            trace("replay: setExpansion(0) then (" + e + "), slide=" + sl + " tracking was "
+                    + ControlCenter.tracking);
             // Not a finger pull: the opening plays on its own. The global flag says the same, or
             // One UI's next update would flip it and the opening would catch up in a jerk.
             ControlCenter.tracking = false;
