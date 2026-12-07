@@ -33,7 +33,7 @@
         }
     .end annotation
 
-    .line 3571
+    .line 3602
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$13;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -46,7 +46,7 @@
 .method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
     .registers 3
 
-    .line 3574
+    .line 3605
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$13;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
@@ -62,6 +62,6 @@
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->setPageTx(F)V
     invoke-static {v0, p1}, Ldev/flexy/controlcenter/NotifCenter;->access$3300(Ldev/flexy/controlcenter/NotifCenter;F)V
 
-    .line 3575
+    .line 3606
     return-void
 .end method

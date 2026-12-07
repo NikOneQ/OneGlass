@@ -1715,6 +1715,36 @@ final class NotifCenter extends View {
         return s.isEmpty() ? null : s;
     }
 
+    /** Bank and payment apps, and card operations (with Time sensitive, as iOS's Wallet alerts). */
+    private static final String[] BANK_PKG = {
+        "bank", "sber", "tinkoff", "tbank", "alfa", "vtb", "raiffeisen", "gazprom", "sovcom",
+        "pochta", "psb", "rosbank", "otkritie", "mkb", "revolut", "monzo", "n26",
+        "paypal", "wallet", "gpay", "samsungpay", "samsung.android.spay", "mir.pay", "mirpay",
+        "payment", "kaspi", "monobank", "privat24", "boursorama", "creditagricole",
+        "societegenerale", "bnp", "bpce", "caisse", "hsbc", "barclays", "chase",
+        "capitalone", "amex", "mastercard", "visa", "yoomoney", "qiwi", "binance"};
+    private static final String[] BANK_TEXT = {
+        "списан", "зачислен", "покупк", "оплат", "перевод", "пополнен", "баланс", "по карте",
+        "карта *", "карты *", "картой", "transaction", "debit", "credit card", "purchase",
+        "payment", "paiement", "achat", "virement", "carte ", "débit", "crédit", "withdrawal",
+        "снятие"};
+
+    private static boolean bank(StatusBarNotification s, Notification n, String cat, String pkg) {
+        for (String k : BANK_PKG) {
+            if (pkg.contains(k)) return true;
+        }
+        if (Notification.CATEGORY_MESSAGE.equals(cat) || Notification.CATEGORY_EMAIL.equals(cat)
+                || n.extras.containsKey(Notification.EXTRA_MESSAGES)) {
+            return false;
+        }
+        String t = (str(n.extras, Notification.EXTRA_TITLE) + " " + str(n.extras, Notification.EXTRA_TEXT))
+                .toLowerCase(Locale.ROOT);
+        for (String k : BANK_TEXT) {
+            if (t.contains(k)) return true;
+        }
+        return false;
+    }
+
     private static int group(StatusBarNotification s, Notification n,
                              NotificationListenerService.Ranking r) {
         String cat = n.category;
@@ -1737,6 +1767,7 @@ final class NotifCenter extends View {
                 || pkg.contains("deskclock")) {
             return G_TIME;
         }
+        if (bank(s, n, cat, pkg)) return G_TIME;
         if (Notification.CATEGORY_MESSAGE.equals(cat) || Notification.CATEGORY_EMAIL.equals(cat)
                 || (r != null && r.isConversation())
                 || n.extras.containsKey(Notification.EXTRA_MESSAGES)
