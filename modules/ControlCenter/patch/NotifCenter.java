@@ -3681,7 +3681,6 @@ final class NotifCenter extends View {
         } catch (Throwable t) {
             XLog.e("notification center: panel switch jump", t);
         }
-        watchControlCenter(SystemClock.uptimeMillis() + 900L);
     }
 
     /** Each frame, before it is drawn: as soon as Control Center is on, its opening starts over. */
@@ -3748,8 +3747,8 @@ final class NotifCenter extends View {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {
                 setPageTx((Float) v.getAnimatedValue());
-                // One UI takes a moment to bring Control Center: ask for it while we slide out
-                if (jump && !jumped[0] && v.getAnimatedFraction() > 0.5f) {
+                // the panel is almost out: One UI brings Control Center, which opens by itself (CCTRACE: 2.84)
+                if (jump && !jumped[0] && Math.abs(pageTx) >= getWidth() * 0.9f) {
                     jumped[0] = true;
                     switchToControlCenter();
                 }

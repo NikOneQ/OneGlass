@@ -47,7 +47,7 @@
         }
     .end annotation
 
-    .line 3747
+    .line 3746
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iput-boolean p2, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jump:Z
@@ -62,61 +62,78 @@
 
 # virtual methods
 .method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
-    .registers 4
+    .registers 5
 
-    .line 3750
+    .line 3749
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
 
-    move-result-object v1
+    move-result-object p1
 
-    check-cast v1, Ljava/lang/Float;
+    check-cast p1, Ljava/lang/Float;
 
-    invoke-virtual {v1}, Ljava/lang/Float;->floatValue()F
-
-    move-result v1
-
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->setPageTx(F)V
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$3700(Ldev/flexy/controlcenter/NotifCenter;F)V
-
-    .line 3752
-    iget-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jump:Z
-
-    if-eqz v0, :cond_2e
-
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jumped:[Z
-
-    const/4 v1, 0x0
-
-    aget-boolean v0, v0, v1
-
-    if-nez v0, :cond_2e
-
-    invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedFraction()F
+    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F
 
     move-result p1
 
-    const/high16 v0, 0x3f000000    # 0.5f
+    # invokes: Ldev/flexy/controlcenter/NotifCenter;->setPageTx(F)V
+    invoke-static {v0, p1}, Ldev/flexy/controlcenter/NotifCenter;->access$3700(Ldev/flexy/controlcenter/NotifCenter;F)V
 
-    cmpl-float p1, p1, v0
+    .line 3751
+    iget-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jump:Z
 
-    if-lez p1, :cond_2e
+    if-eqz p1, :cond_3d
 
-    .line 3753
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jumped:[Z
 
-    const/4 v0, 0x1
+    const/4 v0, 0x0
 
-    aput-boolean v0, p1, v1
+    aget-boolean p1, p1, v0
 
-    .line 3754
+    if-nez p1, :cond_3d
+
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->pageTx:F
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$3800(Ldev/flexy/controlcenter/NotifCenter;)F
+
+    move-result p1
+
+    invoke-static {p1}, Ljava/lang/Math;->abs(F)F
+
+    move-result p1
+
+    iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
+    invoke-virtual {v1}, Ldev/flexy/controlcenter/NotifCenter;->getWidth()I
+
+    move-result v1
+
+    int-to-float v1, v1
+
+    const v2, 0x3f666666    # 0.9f
+
+    mul-float/2addr v1, v2
+
+    cmpl-float p1, p1, v1
+
+    if-ltz p1, :cond_3d
+
+    .line 3752
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$jumped:[Z
+
+    const/4 v1, 0x1
+
+    aput-boolean v1, p1, v0
+
+    .line 3753
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->switchToControlCenter()V
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$3800(Ldev/flexy/controlcenter/NotifCenter;)V
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$3900(Ldev/flexy/controlcenter/NotifCenter;)V
 
-    .line 3756
-    :cond_2e
+    .line 3755
+    :cond_3d
     return-void
 .end method
