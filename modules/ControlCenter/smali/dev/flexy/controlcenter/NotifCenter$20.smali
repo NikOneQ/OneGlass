@@ -59,7 +59,7 @@
         }
     .end annotation
 
-    .line 4208
+    .line 4231
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$20;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$20;->val$it:Ldev/flexy/controlcenter/NotifCenter$Item;
@@ -82,7 +82,7 @@
 .method public onClick(Landroid/view/View;)V
     .registers 8
 
-    .line 4211
+    .line 4234
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$20;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$20;->val$it:Ldev/flexy/controlcenter/NotifCenter$Item;
@@ -96,13 +96,13 @@
     const/4 v5, 0x1
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->sendReply(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Ljava/lang/CharSequence;Z)V
-    invoke-static/range {v0 .. v5}, Ldev/flexy/controlcenter/NotifCenter;->access$4300(Ldev/flexy/controlcenter/NotifCenter;Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Ljava/lang/CharSequence;Z)V
+    invoke-static/range {v0 .. v5}, Ldev/flexy/controlcenter/NotifCenter;->access$4400(Ldev/flexy/controlcenter/NotifCenter;Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Ljava/lang/CharSequence;Z)V
 
-    .line 4212
+    .line 4235
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$20;->val$d:Landroid/app/Dialog;
 
     invoke-virtual {p1}, Landroid/app/Dialog;->dismiss()V
 
-    .line 4213
+    .line 4236
     return-void
 .end method

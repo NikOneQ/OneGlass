@@ -3591,6 +3591,22 @@ final class NotifCenter extends View {
         setPageTx(tx);
     }
 
+    /** Closes Control Center's view state and opens it again: its opening animation plays. */
+    private static void replayControlCenter() {
+        try {
+            CCView v = ControlCenter.current();
+            if (v == null) return;
+            float e = ControlCenter.expansion;
+            float sl = ControlCenter.slide;
+            boolean tr = ControlCenter.tracking;
+            if (e <= 0f) return;
+            v.setExpansion(0f, sl, false);
+            v.setExpansion(e, sl, false);
+        } catch (Throwable t) {
+            XLog.e("notification center: replay Control Center", t);
+        }
+    }
+
     /** The finger let go: on past a third (or a fling) the panel goes and Control Center is on. */
     private void endPage(MotionEvent ev, float vx, boolean cancelled) {
         float sign = PanelSwitch.sign();
@@ -3629,6 +3645,13 @@ final class NotifCenter extends View {
                     } catch (Throwable t) {
                         XLog.e("notification center: panel switch jump", t);
                     }
+                    // 2.81: Control Center plays its own opening animation on arrival
+                    postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            replayControlCenter();
+                        }
+                    }, 40L);
                     postDelayed(new Runnable() {
                         @Override
                         public void run() {
