@@ -388,15 +388,90 @@ final class NotifCenter extends View {
     private final Map<String, Float> swipe = new HashMap<>();
     /** 3.06: closes the shade (as One UI's swipe up would); false when it can't. */
     private boolean closeShade() {
+        if (longPress != null) removeCallbacks(longPress);
+        try {
+            Launch.collapse();
+            return true;
+        } catch (Throwable th) {
+            XLog.e("nc close", th);
+        }
         try {
             Object sbm = getContext().getSystemService("statusbar");
             sbm.getClass().getMethod("collapsePanels").invoke(sbm);
-            if (longPress != null) removeCallbacks(longPress);
             return true;
         } catch (Throwable th) {
             XLog.e("nc close", th);
             return false;
         }
+    }
+
+    // ---- 3.07: the bar at the bottom (iOS's home indicator): pulled up, it closes the shade
+
+    /** iOS: 134 × 5 pt, 8 pt above the bottom edge; its touch area is the bottom 34 pt. */
+    private static final float HOME_W = 134f;
+    private static final float HOME_H = 5f;
+    private static final float HOME_GAP = 8f;
+    private static final float HOME_ZONE = 34f;
+    /** How far up the bar is pulled before the shade goes. */
+    private static final float HOME_COMMIT = 44f;
+    private final Paint homePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean homeDown;
+    private float homeLift;
+    private ValueAnimator homeAnim;
+
+    /** The screen's bottom edge in this view. */
+    private float homeBottom() {
+        float b = screenH > 0 ? screenH - screenY : getHeight();
+        return Math.min(getHeight(), b);
+    }
+
+    private boolean homeAt(float y) {
+        return y >= homeBottom() - HOME_ZONE * u;
+    }
+
+    private void drawHomeBar(Canvas c) {
+        float open = Math.max(0f, Math.min(1f, progress));
+        float a = open * (t >= END ? 1f : Math.max(0f, t / END));
+        if (a <= 0.01f) return;
+        float w = HOME_W * u;
+        float h = HOME_H * u;
+        float cx = getWidth() / 2f + pageTx;
+        float bottom = homeBottom() - HOME_GAP * u + homeLift;
+        homePaint.setColor(android.graphics.Color.argb(Math.round(165f * a), 255, 255, 255));
+        c.drawRoundRect(cx - w / 2f, bottom - h, cx + w / 2f, bottom, h / 2f, h / 2f, homePaint);
+    }
+
+    private void setHomeLift(float v) {
+        homeLift = v;
+        invalidate();
+    }
+
+    /** The bar goes back down under the finger's speed (sheet spring). */
+    private void homeBack(float vy) {
+        if (homeAnim != null) homeAnim.cancel();
+        final float from = homeLift;
+        if (Math.abs(from) < 0.5f) {
+            setHomeLift(0f);
+            return;
+        }
+        homeAnim = ValueAnimator.ofFloat(0f, 1f);
+        float vn = Math.max(-40f, Math.min(40f, -vy / from));
+        Motion.spring(homeAnim, Motion.SHEET_RESPONSE, 1f, vn);
+        homeAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator v) {
+                setHomeLift(from * (1f - (Float) v.getAnimatedValue()));
+            }
+        });
+        homeAnim.start();
+    }
+
+    /** The bar was pulled far or fast enough: the shade closes. */
+    private void homeCommit() {
+        mode = M_DONE;
+        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        closeShade();
+        homeBack(0f);
     }
 
     /** 3.04: a card springing back from a swipe, so a finger can catch it mid-way. */
@@ -2499,6 +2574,7 @@ final class NotifCenter extends View {
             c.restoreToCount(s2);
         }
         c.restoreToCount(save);
+        drawHomeBar(c);
     }
 
     /**
@@ -3663,6 +3739,8 @@ final class NotifCenter extends View {
     private static final int M_BAR = 6;
     /** 3.06: the gesture did its job (closed the shade): the rest of it is ignored, no tap. */
     private static final int M_DONE = 7;
+    /** 3.07: pulling the bar at the bottom up (it closes the shade past HOME_COMMIT). */
+    private static final int M_HOME = 8;
     private boolean barDown;
     private boolean scrubbing;
     private float barFrac;
@@ -3731,6 +3809,8 @@ final class NotifCenter extends View {
                 startPress(x, y);
                 pressSkip(x, y);
                 barDown = barAt(x, y);
+                homeDown = homeAt(y);
+                if (homeAnim != null) homeAnim.cancel();
                 if (maxScroll > 0f) requestDisallow(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
@@ -3748,6 +3828,19 @@ final class NotifCenter extends View {
                 if (seeking) return true;
                 if (mode == M_BAR) {
                     moveBar(x);
+                    return true;
+                }
+                if (homeDown && mode == M_NONE && dy < -slop && -dy >= Math.abs(dx)) {
+                    // 3.07: up from the bar at the bottom (wins over the cards under it)
+                    mode = M_HOME;
+                    if (longPress != null) removeCallbacks(longPress);
+                    releaseSkip();
+                    requestDisallow(true);
+                }
+                if (mode == M_HOME) {
+                    float up = Math.min(0f, dy);
+                    setHomeLift(rubberBand(up, 120f * u));
+                    if (-up >= HOME_COMMIT * u) homeCommit();
                     return true;
                 }
                 if (barDown && mode == M_NONE && Math.abs(dx) > slop
@@ -3798,19 +3891,14 @@ final class NotifCenter extends View {
                         dragKey = downRow.item.key;
                         requestDisallow(true);
                     } else if (Math.abs(dy) > slop && Math.abs(dy) >= Math.abs(dx)) {
-                        // Scrolling the list when it is longer than the screen; otherwise a
-                        // pull up or down is One UI's (closing the shade).
-                        // (within 2 px of an end counts as the end: a fling stops on a whole pixel)
-                        boolean canScroll = maxScroll > 0f && (dy < 0f ? scrollY < maxScroll - 2f
-                                : scrollY > 0f);
+                        // 3.07: up is always the list's: at its end (or with nothing to scroll)
+                        // it gives like rubber and springs back; the shade is closed by the bar
+                        // at the bottom or a tap on empty space. (Passed on to One UI, the touch
+                        // began anew on One UI's hidden notification under the finger, and
+                        // letting go opened it.) Down at the top is still One UI's.
+                        boolean canScroll = dy < 0f || scrollY > 0f;
                         mode = canScroll ? M_SCROLL : M_IGNORE;
-                        if (!canScroll && dy < 0f && closeShade()) {
-                            // 3.06: up with the list at its end closes the shade here. Passed on
-                            // to One UI it began as a new touch on One UI's hidden notification
-                            // under the finger, and letting go opened that notification.
-                            mode = M_DONE;
-                            return true;
-                        }
+                        if (canScroll) requestDisallow(true);
                         lastY = y;
                         dragScroll = unbanded(scrollY);
                     } else if (Math.abs(dx) > slop) {
@@ -3841,6 +3929,15 @@ final class NotifCenter extends View {
                 return true;
             }
             case MotionEvent.ACTION_UP: {
+                if (mode == M_HOME) {
+                    velocity.computeCurrentVelocity(1000);
+                    float hv = velocity.getYVelocity();
+                    // a flick up closes it too, as iOS's
+                    if (hv < -Math.max(flingMin, 500f * u)) homeCommit();
+                    else homeBack(hv);
+                    endTouch();
+                    return true;
+                }
                 if (mode == M_BAR) {
                     endBar(true);
                     endTouch();
@@ -3887,6 +3984,7 @@ final class NotifCenter extends View {
                 }
                 if (mode == M_TAB) slideTab(tab);
                 if (mode == M_SCROLL) bandBack(0f);
+                if (mode == M_HOME) homeBack(0f);
                 endTouch();
                 return true;
             default:

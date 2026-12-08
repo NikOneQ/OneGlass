@@ -1,14 +1,11 @@
 .class Ldev/flexy/controlcenter/NotifCenter$8;
-.super Ljava/lang/Object;
+.super Landroid/database/ContentObserver;
 .source "NotifCenter.java"
-
-# interfaces
-.implements Ljava/lang/Runnable;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->readSetting(Landroid/content/Context;)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->observe(Landroid/content/Context;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -17,25 +14,42 @@
 .end annotation
 
 
-# direct methods
-.method constructor <init>()V
-    .registers 1
+# instance fields
+.field final synthetic val$c:Landroid/content/Context;
 
-    .line 967
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+# direct methods
+.method constructor <init>(Landroid/os/Handler;Landroid/content/Context;)V
+    .registers 3
+
+    .line 1019
+    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$8;->val$c:Landroid/content/Context;
+
+    invoke-direct {p0, p1}, Landroid/database/ContentObserver;-><init>(Landroid/os/Handler;)V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public run()V
-    .registers 1
+.method public onChange(Z)V
+    .registers 2
 
-    .line 970
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->retone()V
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1300()V
+    .line 1022
+    const/4 p1, 0x1
 
-    .line 971
+    # setter for: Ldev/flexy/controlcenter/NotifCenter;->customStale:Z
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$1202(Z)Z
+
+    .line 1023
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$8;->val$c:Landroid/content/Context;
+
+    # invokes: Ldev/flexy/controlcenter/NotifCenter;->readSetting(Landroid/content/Context;)V
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$1300(Landroid/content/Context;)V
+
+    .line 1024
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->update()V
+
+    .line 1025
     return-void
 .end method
