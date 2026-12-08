@@ -386,6 +386,19 @@ final class NotifCenter extends View {
     private final List<Row> rows = new ArrayList<>();
     private final Map<String, Bitmap> icons = new HashMap<>();
     private final Map<String, Float> swipe = new HashMap<>();
+    /** 3.06: closes the shade (as One UI's swipe up would); false when it can't. */
+    private boolean closeShade() {
+        try {
+            Object sbm = getContext().getSystemService("statusbar");
+            sbm.getClass().getMethod("collapsePanels").invoke(sbm);
+            if (longPress != null) removeCallbacks(longPress);
+            return true;
+        } catch (Throwable th) {
+            XLog.e("nc close", th);
+            return false;
+        }
+    }
+
     /** 3.04: a card springing back from a swipe, so a finger can catch it mid-way. */
     private final Map<String, ValueAnimator> settling = new HashMap<>();
     /** 3.04: where the card was when the finger caught it (the grab offset). */
@@ -3648,6 +3661,8 @@ final class NotifCenter extends View {
     private static final int M_PAGE = 5;
     /** 2.89: dragging the player's progress bar (the seek of Control Center's player). */
     private static final int M_BAR = 6;
+    /** 3.06: the gesture did its job (closed the shade): the rest of it is ignored, no tap. */
+    private static final int M_DONE = 7;
     private boolean barDown;
     private boolean scrubbing;
     private float barFrac;
@@ -3724,6 +3739,7 @@ final class NotifCenter extends View {
                 pressFx = x;
                 pressFy = y;
                 if (pageBusy) return true;
+                if (mode == M_DONE) return true;
                 if (mode == M_PAGE) {
                     movePage(ev);
                     return true;
@@ -3784,9 +3800,17 @@ final class NotifCenter extends View {
                     } else if (Math.abs(dy) > slop && Math.abs(dy) >= Math.abs(dx)) {
                         // Scrolling the list when it is longer than the screen; otherwise a
                         // pull up or down is One UI's (closing the shade).
-                        boolean canScroll = maxScroll > 0f && (dy < 0f ? scrollY < maxScroll
+                        // (within 2 px of an end counts as the end: a fling stops on a whole pixel)
+                        boolean canScroll = maxScroll > 0f && (dy < 0f ? scrollY < maxScroll - 2f
                                 : scrollY > 0f);
                         mode = canScroll ? M_SCROLL : M_IGNORE;
+                        if (!canScroll && dy < 0f && closeShade()) {
+                            // 3.06: up with the list at its end closes the shade here. Passed on
+                            // to One UI it began as a new touch on One UI's hidden notification
+                            // under the finger, and letting go opened that notification.
+                            mode = M_DONE;
+                            return true;
+                        }
                         lastY = y;
                         dragScroll = unbanded(scrollY);
                     } else if (Math.abs(dx) > slop) {
