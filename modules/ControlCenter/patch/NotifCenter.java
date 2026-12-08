@@ -2296,11 +2296,15 @@ final class NotifCenter extends View {
         c.translate(0f, -scrollY);
         stackedAt.clear();
         stackedScale.clear();
+        // 2.95: the bottom of the card drawn just before; a card still springing out of its stack
+        // is clipped to what is below it, so its text no longer shows over the front card.
+        float prevBottom = Float.NaN;
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             float[] m = moving.get(r.key);
             float y = m != null ? m[0] : r.y;
             float fade = m != null ? m[2] : 1f;
+            if (r.type != R_CARD) prevBottom = Float.NaN;
             if (r.type == R_HEADER) {
                 drawHeader(c, t);
                 continue;
@@ -2328,11 +2332,16 @@ final class NotifCenter extends View {
                     float[] g = grow.get(r.key);
                     float sc = g != null ? g[2] : 1f;
                     int s3 = c.save();
+                    if (!Float.isNaN(prevBottom) && y < prevBottom - 0.5f
+                            && Math.abs(y - r.y) > 0.5f) {
+                        c.clipRect(left - 200f * u, prevBottom, right + 200f * u, prevBottom + 20000f);
+                    }
                     if (Math.abs(sc - 1f) > 0.001f) {
                         c.scale(sc, sc, left + cw / 2f, y + hNow(r.item));
                     }
                     drawCard(c, r.item, left + offset(r.item), y, cw, a);
                     c.restoreToCount(s3);
+                    prevBottom = y + hNow(r.item);
                     break;
                 }
                 case R_STACK:

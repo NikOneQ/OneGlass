@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 4553
+    .line 4562
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$25;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$25;->val$go:Ljava/lang/Runnable;
@@ -58,22 +58,22 @@
 .method public onEditorAction(Landroid/widget/TextView;ILandroid/view/KeyEvent;)Z
     .registers 4
 
-    .line 4557
+    .line 4566
     const/4 p1, 0x4
 
     if-ne p2, p1, :cond_a
 
-    .line 4558
+    .line 4567
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$25;->val$go:Ljava/lang/Runnable;
 
     invoke-interface {p1}, Ljava/lang/Runnable;->run()V
 
-    .line 4559
+    .line 4568
     const/4 p1, 0x1
 
     return p1
 
-    .line 4561
+    .line 4570
     :cond_a
     const/4 p1, 0x0
 
