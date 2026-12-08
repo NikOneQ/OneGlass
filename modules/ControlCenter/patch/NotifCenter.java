@@ -1622,6 +1622,13 @@ final class NotifCenter extends View {
                 Bundle x = n.extras;
                 if (x != null && x.containsKey(Notification.EXTRA_MEDIA_SESSION)) continue;
                 if (mediaOngoing(s, n)) continue;
+                // 2.91: One UI's own "N more notifications" card for silent ones (System UI's
+                // INSIGNIFICANT): they are listed here themselves, so it showed them twice.
+                if ("com.android.systemui".equals(s.getPackageName())
+                        && ("INSIGNIFICANT".equals(s.getTag())
+                        || "INSIGNIFICANT".equals(n.getChannelId()))) {
+                    continue;
+                }
                 if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0
                         && withChildren.contains(s.getGroupKey())) {
                     continue;

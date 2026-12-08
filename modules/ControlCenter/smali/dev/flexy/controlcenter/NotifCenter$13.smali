@@ -33,7 +33,7 @@
         }
     .end annotation
 
-    .line 3653
+    .line 3660
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$13;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -46,7 +46,7 @@
 .method public doFrame(J)V
     .registers 5
 
-    .line 3657
+    .line 3664
     :try_start_0
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$13;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
@@ -55,19 +55,19 @@
     :try_end_5
     .catchall {:try_start_0 .. :try_end_5} :catchall_6
 
-    .line 3660
+    .line 3667
     goto :goto_c
 
-    .line 3658
+    .line 3665
     :catchall_6
     move-exception p1
 
-    .line 3659
+    .line 3666
     const-string p2, "CCTRACE frame"
 
     invoke-static {p2, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 3661
+    .line 3668
     :goto_c
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
@@ -82,7 +82,7 @@
 
     if-gez p1, :cond_20
 
-    .line 3662
+    .line 3669
     invoke-static {}, Landroid/view/Choreographer;->getInstance()Landroid/view/Choreographer;
 
     move-result-object p1
@@ -91,13 +91,13 @@
 
     goto :goto_25
 
-    .line 3664
+    .line 3671
     :cond_20
     const-string p1, "end"
 
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->trace(Ljava/lang/String;)V
 
-    .line 3666
+    .line 3673
     :goto_25
     return-void
 .end method
