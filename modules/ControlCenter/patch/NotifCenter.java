@@ -390,6 +390,7 @@ final class NotifCenter extends View {
     /** Each row's place on screen as it springs to where the layout puts it: y, speed, alpha. */
     private final Map<String, float[]> moving = new HashMap<>();
     /** Where the cards of a stack are drawn, so that they spring out of it when it opens. */
+    private final Path prevCards = new Path();
     private final Map<String, Float> stackedAt = new HashMap<>();
     /** A stack's front and second card last time, and when its next card came forward. */
     private final Map<String, String[]> stackPrev = new HashMap<>();
@@ -2298,13 +2299,17 @@ final class NotifCenter extends View {
         stackedScale.clear();
         // 2.95: the bottom of the card drawn just before; a card still springing out of its stack
         // is clipped to what is below it, so its text no longer shows over the front card.
+        prevCards.reset();
         float prevBottom = Float.NaN;
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             float[] m = moving.get(r.key);
             float y = m != null ? m[0] : r.y;
             float fade = m != null ? m[2] : 1f;
-            if (r.type != R_CARD) prevBottom = Float.NaN;
+            if (r.type != R_CARD) {
+                prevBottom = Float.NaN;
+                prevCards.reset();
+            }
             if (r.type == R_HEADER) {
                 drawHeader(c, t);
                 continue;
@@ -2334,7 +2339,8 @@ final class NotifCenter extends View {
                     int s3 = c.save();
                     if (!Float.isNaN(prevBottom) && y < prevBottom - 0.5f
                             && Math.abs(y - r.y) > 0.5f) {
-                        c.clipRect(left - 200f * u, prevBottom, right + 200f * u, prevBottom + 20000f);
+                        // by the shape of the cards in front, not by a rectangle
+                        c.clipOutPath(prevCards);
                     }
                     if (Math.abs(sc - 1f) > 0.001f) {
                         c.scale(sc, sc, left + cw / 2f, y + hNow(r.item));
@@ -2342,6 +2348,14 @@ final class NotifCenter extends View {
                     drawCard(c, r.item, left + offset(r.item), y, cw, a);
                     c.restoreToCount(s3);
                     prevBottom = y + hNow(r.item);
+                    {
+                        float hh = hNow(r.item);
+                        float cx0 = left + cw / 2f;
+                        float x0 = left + offset(r.item);
+                        float pl = cx0 + (x0 - cx0) * sc;
+                        float pr = cx0 + (x0 + cw - cx0) * sc;
+                        addSquircle(prevCards, pl, prevBottom - hh * sc, pr, prevBottom, CARD_R * u * sc);
+                    }
                     break;
                 }
                 case R_STACK:
