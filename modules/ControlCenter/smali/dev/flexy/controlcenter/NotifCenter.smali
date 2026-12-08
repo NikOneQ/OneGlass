@@ -2626,27 +2626,27 @@
 .method private act(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;)V
     .registers 12
 
-    .line 4977
+    .line 4981
     invoke-static {p2}, Ldev/flexy/controlcenter/NotifCenter;->freeText(Landroid/app/Notification$Action;)Z
 
     move-result v0
 
     if-eqz v0, :cond_a
 
-    .line 4978
+    .line 4982
     invoke-direct {p0, p1, p2}, Ldev/flexy/controlcenter/NotifCenter;->reply(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;)V
 
-    .line 4979
+    .line 4983
     return-void
 
-    .line 4981
+    .line 4985
     :cond_a
     iget-object v1, p2, Landroid/app/Notification$Action;->actionIntent:Landroid/app/PendingIntent;
 
-    .line 4982
+    .line 4986
     nop
 
-    .line 4984
+    .line 4988
     :try_start_d
     invoke-virtual {v1}, Landroid/app/PendingIntent;->isActivity()Z
 
@@ -2654,38 +2654,38 @@
     :try_end_11
     .catchall {:try_start_d .. :try_end_11} :catchall_12
 
-    .line 4987
+    .line 4991
     goto :goto_14
 
-    .line 4985
+    .line 4989
     :catchall_12
     move-exception p2
 
-    .line 4986
+    .line 4990
     const/4 p2, 0x0
 
-    .line 4988
+    .line 4992
     :goto_14
     const/4 v0, 0x1
 
     if-eqz p2, :cond_1b
 
-    .line 4989
+    .line 4993
     invoke-direct {p0, v1}, Ldev/flexy/controlcenter/NotifCenter;->send(Landroid/app/PendingIntent;)V
 
     goto :goto_39
 
-    .line 4992
+    .line 4996
     :cond_1b
     :try_start_1b
     invoke-static {}, Landroid/app/ActivityOptions;->makeBasic()Landroid/app/ActivityOptions;
 
     move-result-object p2
 
-    .line 4993
+    .line 4997
     invoke-virtual {p2, v0}, Landroid/app/ActivityOptions;->setPendingIntentBackgroundActivityStartMode(I)Landroid/app/ActivityOptions;
 
-    .line 4995
+    .line 4999
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->getContext()Landroid/content/Context;
 
     move-result-object v2
@@ -2708,19 +2708,19 @@
     :try_end_32
     .catchall {:try_start_1b .. :try_end_32} :catchall_33
 
-    .line 4998
+    .line 5002
     goto :goto_39
 
-    .line 4996
+    .line 5000
     :catchall_33
     move-exception p2
 
-    .line 4997
+    .line 5001
     const-string v1, "notification center: action"
 
     invoke-static {v1, p2}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 5000
+    .line 5004
     :goto_39
     iget-boolean p2, p1, Ldev/flexy/controlcenter/NotifCenter$Item;->autoCancel:Z
 
@@ -2734,14 +2734,14 @@
 
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->cancel(Ljava/lang/String;)V
 
-    .line 5001
+    .line 5005
     :cond_46
     iput-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->stale:Z
 
-    .line 5002
+    .line 5006
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 5003
+    .line 5007
     return-void
 .end method
 
@@ -3521,7 +3521,7 @@
 .method private static approach(FFFF)F
     .registers 5
 
-    .line 4744
+    .line 4748
     const/4 v0, 0x0
 
     cmpg-float v0, p2, v0
@@ -3530,7 +3530,7 @@
 
     return p0
 
-    .line 4745
+    .line 4749
     :cond_6
     neg-float p2, p2
 
@@ -3548,14 +3548,14 @@
 
     sub-float/2addr p3, p2
 
-    .line 4746
+    .line 4750
     sub-float p2, p1, p0
 
     mul-float/2addr p2, p3
 
     add-float/2addr p0, p2
 
-    .line 4747
+    .line 4751
     sub-float p2, p0, p1
 
     invoke-static {p2}, Ljava/lang/Math;->abs(F)F
@@ -4574,7 +4574,7 @@
 .method private barAt(FF)Z
     .registers 8
 
-    .line 4569
+    .line 4573
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->downRow:Ldev/flexy/controlcenter/NotifCenter$Row;
 
     const/4 v1, 0x0
@@ -4597,7 +4597,7 @@
 
     goto :goto_6f
 
-    .line 4570
+    .line 4574
     :cond_13
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->moving:Ljava/util/Map;
 
@@ -4611,7 +4611,7 @@
 
     check-cast v0, [F
 
-    .line 4571
+    .line 4575
     iget v2, p0, Ldev/flexy/controlcenter/NotifCenter;->scrollY:F
 
     add-float/2addr p2, v2
@@ -4630,12 +4630,12 @@
     :goto_2b
     sub-float/2addr p2, v0
 
-    .line 4572
+    .line 4576
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->left:F
 
     sub-float/2addr p1, v0
 
-    .line 4573
+    .line 4577
     const v0, 0x425847ae    # 54.07f
 
     iget v2, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -4713,7 +4713,7 @@
     :cond_6e
     return v1
 
-    .line 4569
+    .line 4573
     :cond_6f
     :goto_6f
     return v1
@@ -4722,17 +4722,17 @@
 .method private beginBar()Z
     .registers 10
 
-    .line 4579
+    .line 4583
     invoke-static {}, Ldev/flexy/controlcenter/Media;->duration()J
 
     move-result-wide v0
 
-    .line 4580
+    .line 4584
     invoke-static {}, Ldev/flexy/controlcenter/Media;->playbackState()Landroid/media/session/PlaybackState;
 
     move-result-object v2
 
-    .line 4581
+    .line 4585
     const-wide/16 v3, 0x0
 
     if-eqz v2, :cond_11
@@ -4746,7 +4746,7 @@
     :cond_11
     move-wide v5, v3
 
-    .line 4582
+    .line 4586
     :goto_12
     cmp-long v2, v0, v3
 
@@ -4766,7 +4766,7 @@
 
     goto :goto_5f
 
-    .line 4583
+    .line 4587
     :cond_22
     invoke-direct {p0, v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->shownPos(J)J
 
@@ -4792,20 +4792,20 @@
 
     iput v1, p0, Ldev/flexy/controlcenter/NotifCenter;->barFrac:F
 
-    .line 4584
+    .line 4588
     const/4 v1, 0x6
 
     iput v1, p0, Ldev/flexy/controlcenter/NotifCenter;->mode:I
 
-    .line 4585
+    .line 4589
     const/4 v1, 0x1
 
     iput-boolean v1, p0, Ldev/flexy/controlcenter/NotifCenter;->longFired:Z
 
-    .line 4586
+    .line 4590
     iput-boolean v1, p0, Ldev/flexy/controlcenter/NotifCenter;->scrubbing:Z
 
-    .line 4587
+    .line 4591
     iget v2, p0, Ldev/flexy/controlcenter/NotifCenter;->barFrac:F
 
     mul-float/2addr v2, v0
@@ -4818,10 +4818,10 @@
 
     iput-wide v2, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4588
+    .line 4592
     invoke-direct {p0}, Ldev/flexy/controlcenter/NotifCenter;->releaseSkip()V
 
-    .line 4589
+    .line 4593
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->longPress:Ljava/lang/Runnable;
 
     if-eqz v0, :cond_54
@@ -4830,22 +4830,22 @@
 
     invoke-virtual {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->removeCallbacks(Ljava/lang/Runnable;)Z
 
-    .line 4590
+    .line 4594
     :cond_54
     invoke-direct {p0, v1}, Ldev/flexy/controlcenter/NotifCenter;->requestDisallow(Z)V
 
-    .line 4591
+    .line 4595
     const/4 v0, 0x4
 
     invoke-virtual {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->performHapticFeedback(I)Z
 
-    .line 4592
+    .line 4596
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4593
+    .line 4597
     return v1
 
-    .line 4582
+    .line 4586
     :cond_5f
     :goto_5f
     const/4 v0, 0x0
@@ -5692,15 +5692,15 @@
 .method private clearAll()V
     .registers 9
 
-    .line 4507
+    .line 4511
     sget-object v0, Ldev/flexy/controlcenter/NotifCenter;->listener:Landroid/service/notification/NotificationListenerService;
 
-    .line 4508
+    .line 4512
     new-instance v1, Ljava/util/ArrayList;
 
     invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
 
-    .line 4509
+    .line 4513
     iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter;->items:Ljava/util/List;
 
     invoke-interface {v2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -5720,7 +5720,7 @@
 
     check-cast v3, Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    .line 4510
+    .line 4514
     iget-boolean v4, v3, Ldev/flexy/controlcenter/NotifCenter$Item;->clearable:Z
 
     if-eqz v4, :cond_37
@@ -5739,35 +5739,35 @@
 
     if-nez v4, :cond_37
 
-    .line 4511
+    .line 4515
     iget-object v4, v3, Ldev/flexy/controlcenter/NotifCenter$Item;->key:Ljava/lang/String;
 
     invoke-interface {v1, v4}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
-    .line 4512
+    .line 4516
     iget-object v4, p0, Ldev/flexy/controlcenter/NotifCenter;->gone:Ljava/util/Set;
 
     iget-object v3, v3, Ldev/flexy/controlcenter/NotifCenter$Item;->key:Ljava/lang/String;
 
     invoke-interface {v4, v3}, Ljava/util/Set;->add(Ljava/lang/Object;)Z
 
-    .line 4514
+    .line 4518
     :cond_37
     goto :goto_d
 
-    .line 4515
+    .line 4519
     :cond_38
     const/4 v2, 0x0
 
     iput-boolean v2, p0, Ldev/flexy/controlcenter/NotifCenter;->laidOut:Z
 
-    .line 4516
+    .line 4520
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4518
+    .line 4522
     nop
 
-    .line 4520
+    .line 4524
     :try_start_3f
     const-string v3, "android.os.ServiceManager"
 
@@ -5775,7 +5775,7 @@
 
     move-result-object v3
 
-    .line 4521
+    .line 4525
     const-string v4, "getService"
 
     const-class v5, Ljava/lang/String;
@@ -5800,14 +5800,14 @@
 
     move-result-object v3
 
-    .line 4522
+    .line 4526
     const-string v4, "com.android.internal.statusbar.IStatusBarService$Stub"
 
     invoke-static {v4}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
 
     move-result-object v4
 
-    .line 4523
+    .line 4527
     const-string v6, "asInterface"
 
     const-class v7, Landroid/os/IBinder;
@@ -5828,7 +5828,7 @@
 
     move-result-object v3
 
-    .line 4524
+    .line 4528
     const-class v4, Landroid/os/UserHandle;
 
     const-string v6, "myUserId"
@@ -5851,7 +5851,7 @@
 
     move-result v4
 
-    .line 4525
+    .line 4529
     invoke-virtual {v3}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v5
@@ -5880,26 +5880,26 @@
     :try_end_a7
     .catchall {:try_start_3f .. :try_end_a7} :catchall_aa
 
-    .line 4526
+    .line 4530
     nop
 
-    .line 4529
+    .line 4533
     const/4 v3, 0x1
 
     goto :goto_b1
 
-    .line 4527
+    .line 4531
     :catchall_aa
     move-exception v3
 
-    .line 4528
+    .line 4532
     const-string v4, "notification center: clear all (status bar)"
 
     invoke-static {v4, v3}, Ldev/flexy/controlcenter/NotifCenter;->say(Ljava/lang/String;Ljava/lang/Throwable;)V
 
     move v3, v2
 
-    .line 4530
+    .line 4534
     :goto_b1
     if-eqz v0, :cond_cf
 
@@ -5911,7 +5911,7 @@
 
     goto :goto_cf
 
-    .line 4532
+    .line 4536
     :cond_ba
     :try_start_ba
     new-array v2, v2, [Ljava/lang/String;
@@ -5926,26 +5926,26 @@
     :try_end_c5
     .catchall {:try_start_ba .. :try_end_c5} :catchall_c6
 
-    .line 4535
+    .line 4539
     goto :goto_ce
 
-    .line 4533
+    .line 4537
     :catchall_c6
     move-exception v0
 
-    .line 4534
+    .line 4538
     if-nez v3, :cond_ce
 
     const-string v1, "notification center: clear all"
 
     invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 4536
+    .line 4540
     :cond_ce
     :goto_ce
     return-void
 
-    .line 4530
+    .line 4534
     :cond_cf
     :goto_cf
     return-void
@@ -13280,20 +13280,20 @@
 .method private endBar(Z)V
     .registers 6
 
-    .line 4606
+    .line 4610
     iget-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->scrubbing:Z
 
     if-nez v0, :cond_5
 
     return-void
 
-    .line 4607
+    .line 4611
     :cond_5
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->scrubbing:Z
 
-    .line 4608
+    .line 4612
     if-eqz p1, :cond_1e
 
     iget-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
@@ -13304,12 +13304,12 @@
 
     if-ltz p1, :cond_1e
 
-    .line 4609
+    .line 4613
     iget-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/Media;->seekTo(J)V
 
-    .line 4610
+    .line 4614
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
@@ -13318,17 +13318,17 @@
 
     goto :goto_22
 
-    .line 4612
+    .line 4616
     :cond_1e
     const-wide/16 v0, -0x1
 
     iput-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4614
+    .line 4618
     :goto_22
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4615
+    .line 4619
     return-void
 .end method
 
@@ -14492,19 +14492,19 @@
 .method private static freeText(Landroid/app/Notification$Action;)Z
     .registers 5
 
-    .line 4774
+    .line 4778
     invoke-virtual {p0}, Landroid/app/Notification$Action;->getRemoteInputs()[Landroid/app/RemoteInput;
 
     move-result-object p0
 
-    .line 4775
+    .line 4779
     const/4 v0, 0x0
 
     if-nez p0, :cond_8
 
     return v0
 
-    .line 4776
+    .line 4780
     :cond_8
     array-length v1, p0
 
@@ -14530,7 +14530,7 @@
 
     goto :goto_a
 
-    .line 4777
+    .line 4781
     :cond_19
     return v0
 .end method
@@ -20125,15 +20125,15 @@
 .method private mediaTap(FF)V
     .registers 8
 
-    .line 4539
+    .line 4543
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->cw:F
 
-    .line 4540
+    .line 4544
     const/high16 v1, 0x40000000    # 2.0f
 
     div-float v1, v0, v1
 
-    .line 4541
+    .line 4545
     const/high16 v2, 0x42c80000    # 100.0f
 
     iget v3, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -20144,7 +20144,7 @@
 
     if-ltz p2, :cond_85
 
-    .line 4542
+    .line 4546
     const p2, 0x41e95c29    # 29.17f
 
     iget v2, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -20167,12 +20167,12 @@
 
     if-gez p2, :cond_28
 
-    .line 4543
+    .line 4547
     invoke-direct {p0}, Ldev/flexy/controlcenter/NotifCenter;->like()V
 
     goto :goto_81
 
-    .line 4544
+    .line 4548
     :cond_28
     iget p2, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -20198,12 +20198,12 @@
 
     if-gez p2, :cond_43
 
-    .line 4545
+    .line 4549
     invoke-static {}, Ldev/flexy/controlcenter/Media;->previous()V
 
     goto :goto_81
 
-    .line 4546
+    .line 4550
     :cond_43
     sub-float p2, p1, v1
 
@@ -20219,12 +20219,12 @@
 
     if-gez p2, :cond_54
 
-    .line 4547
+    .line 4551
     invoke-static {}, Ldev/flexy/controlcenter/Media;->playPause()V
 
     goto :goto_81
 
-    .line 4548
+    .line 4552
     :cond_54
     iget p2, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -20246,12 +20246,12 @@
 
     if-gez p2, :cond_69
 
-    .line 4549
+    .line 4553
     invoke-static {}, Ldev/flexy/controlcenter/Media;->next()V
 
     goto :goto_81
 
-    .line 4550
+    .line 4554
     :cond_69
     const/high16 p2, 0x42500000    # 52.0f
 
@@ -20265,7 +20265,7 @@
 
     if-lez p1, :cond_81
 
-    .line 4552
+    .line 4556
     :try_start_73
     invoke-static {}, Ldev/flexy/controlcenter/Media;->packageName()Ljava/lang/String;
 
@@ -20275,33 +20275,33 @@
     :try_end_7a
     .catchall {:try_start_73 .. :try_end_7a} :catchall_7b
 
-    .line 4555
+    .line 4559
     goto :goto_81
 
-    .line 4553
+    .line 4557
     :catchall_7b
     move-exception p1
 
-    .line 4554
+    .line 4558
     const-string p2, "notification center: output"
 
     invoke-static {p2, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 4557
+    .line 4561
     :cond_81
     :goto_81
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4558
+    .line 4562
     return-void
 
-    .line 4560
+    .line 4564
     :cond_85
     invoke-static {}, Ldev/flexy/controlcenter/Media;->controller()Landroid/media/session/MediaController;
 
     move-result-object p1
 
-    .line 4561
+    .line 4565
     if-eqz p1, :cond_90
 
     invoke-virtual {p1}, Landroid/media/session/MediaController;->getSessionActivity()Landroid/app/PendingIntent;
@@ -20313,14 +20313,14 @@
     :cond_90
     const/4 p1, 0x0
 
-    .line 4562
+    .line 4566
     :goto_91
     if-eqz p1, :cond_96
 
-    .line 4563
+    .line 4567
     invoke-direct {p0, p1}, Ldev/flexy/controlcenter/NotifCenter;->send(Landroid/app/PendingIntent;)V
 
-    .line 4565
+    .line 4569
     :cond_96
     return-void
 .end method
@@ -20494,12 +20494,12 @@
 .method private moveBar(F)V
     .registers 8
 
-    .line 4597
+    .line 4601
     invoke-static {}, Ldev/flexy/controlcenter/Media;->duration()J
 
     move-result-wide v0
 
-    .line 4598
+    .line 4602
     iget-boolean v2, p0, Ldev/flexy/controlcenter/NotifCenter;->scrubbing:Z
 
     if-eqz v2, :cond_3b
@@ -20512,7 +20512,7 @@
 
     goto :goto_3b
 
-    .line 4599
+    .line 4603
     :cond_f
     iget v2, p0, Ldev/flexy/controlcenter/NotifCenter;->cw:F
 
@@ -20530,7 +20530,7 @@
 
     move-result v2
 
-    .line 4600
+    .line 4604
     iget v4, p0, Ldev/flexy/controlcenter/NotifCenter;->barFrac:F
 
     iget v5, p0, Ldev/flexy/controlcenter/NotifCenter;->downX:F
@@ -20551,7 +20551,7 @@
 
     move-result p1
 
-    .line 4601
+    .line 4605
     long-to-float v0, v0
 
     mul-float/2addr p1, v0
@@ -20564,13 +20564,13 @@
 
     iput-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4602
+    .line 4606
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4603
+    .line 4607
     return-void
 
-    .line 4598
+    .line 4602
     :cond_3b
     :goto_3b
     return-void
@@ -20894,7 +20894,7 @@
 .method private open(Ldev/flexy/controlcenter/NotifCenter$Item;)V
     .registers 3
 
-    .line 5006
+    .line 5010
     iget-object v0, p1, Ldev/flexy/controlcenter/NotifCenter$Item;->intent:Landroid/app/PendingIntent;
 
     if-eqz v0, :cond_a
@@ -20905,11 +20905,11 @@
 
     goto :goto_d
 
-    .line 5007
+    .line 5011
     :cond_a
     invoke-static {}, Ldev/flexy/controlcenter/Launch;->collapse()V
 
-    .line 5008
+    .line 5012
     :goto_d
     iget-boolean v0, p1, Ldev/flexy/controlcenter/NotifCenter$Item;->autoCancel:Z
 
@@ -20923,7 +20923,7 @@
 
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->cancel(Ljava/lang/String;)V
 
-    .line 5009
+    .line 5013
     :cond_1a
     return-void
 .end method
@@ -22294,12 +22294,12 @@
 .method private pressSkip(FF)V
     .registers 6
 
-    .line 4628
+    .line 4632
     const/4 v0, 0x0
 
     iput v0, p0, Ldev/flexy/controlcenter/NotifCenter;->skipDown:I
 
-    .line 4629
+    .line 4633
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter;->downRow:Ldev/flexy/controlcenter/NotifCenter$Row;
 
     if-eqz v1, :cond_57
@@ -22320,7 +22320,7 @@
 
     goto :goto_57
 
-    .line 4630
+    .line 4634
     :cond_15
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter;->moving:Ljava/util/Map;
 
@@ -22334,7 +22334,7 @@
 
     check-cast v1, [F
 
-    .line 4631
+    .line 4635
     iget v2, p0, Ldev/flexy/controlcenter/NotifCenter;->left:F
 
     sub-float/2addr p1, v2
@@ -22363,46 +22363,46 @@
 
     iput p1, p0, Ldev/flexy/controlcenter/NotifCenter;->skipDown:I
 
-    .line 4632
+    .line 4636
     iget p1, p0, Ldev/flexy/controlcenter/NotifCenter;->skipDown:I
 
     if-nez p1, :cond_3c
 
     return-void
 
-    .line 4633
+    .line 4637
     :cond_3c
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->seekHold:Ljava/lang/Runnable;
 
     if-nez p1, :cond_47
 
-    .line 4634
+    .line 4638
     new-instance p1, Ldev/flexy/controlcenter/NotifCenter$20;
 
     invoke-direct {p1, p0}, Ldev/flexy/controlcenter/NotifCenter$20;-><init>(Ldev/flexy/controlcenter/NotifCenter;)V
 
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->seekHold:Ljava/lang/Runnable;
 
-    .line 4641
+    .line 4645
     :cond_47
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->seekHold:Ljava/lang/Runnable;
 
     invoke-virtual {p0, p1}, Ldev/flexy/controlcenter/NotifCenter;->removeCallbacks(Ljava/lang/Runnable;)Z
 
-    .line 4642
+    .line 4646
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->seekHold:Ljava/lang/Runnable;
 
     const-wide/16 v0, 0x1a4
 
     invoke-virtual {p0, p1, v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 4643
+    .line 4647
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4644
+    .line 4648
     return-void
 
-    .line 4629
+    .line 4633
     :cond_57
     :goto_57
     return-void
@@ -22851,7 +22851,7 @@
 .method private releaseSkip()V
     .registers 2
 
-    .line 4647
+    .line 4651
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekHold:Ljava/lang/Runnable;
 
     if-eqz v0, :cond_9
@@ -22860,21 +22860,21 @@
 
     invoke-virtual {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->removeCallbacks(Ljava/lang/Runnable;)Z
 
-    .line 4648
+    .line 4652
     :cond_9
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->skipDown:I
 
     if-eqz v0, :cond_13
 
-    .line 4649
+    .line 4653
     const/4 v0, 0x0
 
     iput v0, p0, Ldev/flexy/controlcenter/NotifCenter;->skipDown:I
 
-    .line 4650
+    .line 4654
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4652
+    .line 4656
     :cond_13
     return-void
 .end method
@@ -23821,7 +23821,7 @@
 .method private reply(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;)V
     .registers 32
 
-    .line 4786
+    .line 4790
     move-object/from16 v8, p0
 
     move-object/from16 v9, p1
@@ -23830,7 +23830,7 @@
 
     move-result-object v10
 
-    .line 4787
+    .line 4791
     invoke-virtual {v10}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
 
     move-result-object v0
@@ -23841,24 +23841,24 @@
 
     iget v0, v0, Landroid/util/DisplayMetrics;->density:F
 
-    .line 4788
+    .line 4792
     new-instance v11, Landroid/app/Dialog;
 
     const v1, 0x1030130
 
     invoke-direct {v11, v10, v1}, Landroid/app/Dialog;-><init>(Landroid/content/Context;I)V
 
-    .line 4790
+    .line 4794
     new-instance v12, Landroid/widget/LinearLayout;
 
     invoke-direct {v12, v10}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
 
-    .line 4791
+    .line 4795
     const/4 v13, 0x1
 
     invoke-virtual {v12, v13}, Landroid/widget/LinearLayout;->setOrientation(I)V
 
-    .line 4792
+    .line 4796
     const/high16 v1, 0x41400000    # 12.0f
 
     mul-float/2addr v1, v0
@@ -23867,13 +23867,13 @@
 
     move-result v1
 
-    .line 4793
+    .line 4797
     invoke-virtual {v12, v1, v1, v1, v1}, Landroid/widget/LinearLayout;->setPadding(IIII)V
 
-    .line 4794
+    .line 4798
     nop
 
-    .line 4795
+    .line 4799
     invoke-virtual/range {p2 .. p2}, Landroid/app/Notification$Action;->getRemoteInputs()[Landroid/app/RemoteInput;
 
     move-result-object v1
@@ -23889,22 +23889,22 @@
 
     aget-object v4, v1, v3
 
-    .line 4796
+    .line 4800
     invoke-virtual {v4}, Landroid/app/RemoteInput;->getAllowFreeFormInput()Z
 
     move-result v5
 
     if-eqz v5, :cond_43
 
-    .line 4797
+    .line 4801
     nop
 
-    .line 4798
+    .line 4802
     move-object/from16 v16, v4
 
     goto :goto_48
 
-    .line 4795
+    .line 4799
     :cond_43
     add-int/lit8 v3, v3, 0x1
 
@@ -23913,11 +23913,11 @@
     :cond_46
     const/16 v16, 0x0
 
-    .line 4801
+    .line 4805
     :goto_48
     nop
 
-    .line 4802
+    .line 4806
     if-eqz v16, :cond_51
 
     invoke-virtual/range {v16 .. v16}, Landroid/app/RemoteInput;->getChoices()[Ljava/lang/CharSequence;
@@ -23931,7 +23931,7 @@
     :cond_51
     const/4 v7, 0x0
 
-    .line 4803
+    .line 4807
     :goto_52
     const/16 v6, 0x190
 
@@ -23947,26 +23947,26 @@
 
     if-lez v1, :cond_117
 
-    .line 4804
+    .line 4808
     new-instance v2, Landroid/widget/LinearLayout;
 
     invoke-direct {v2, v10}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
 
-    .line 4805
+    .line 4809
     invoke-virtual {v2, v14}, Landroid/widget/LinearLayout;->setOrientation(I)V
 
-    .line 4806
+    .line 4810
     new-instance v1, Landroid/widget/HorizontalScrollView;
 
     invoke-direct {v1, v10}, Landroid/widget/HorizontalScrollView;-><init>(Landroid/content/Context;)V
 
-    .line 4807
+    .line 4811
     invoke-virtual {v1, v14}, Landroid/widget/HorizontalScrollView;->setHorizontalScrollBarEnabled(Z)V
 
-    .line 4808
+    .line 4812
     invoke-virtual {v1, v2}, Landroid/widget/HorizontalScrollView;->addView(Landroid/view/View;)V
 
-    .line 4809
+    .line 4813
     move v15, v14
 
     :goto_71
@@ -23978,36 +23978,36 @@
 
     if-ge v15, v4, :cond_100
 
-    .line 4810
+    .line 4814
     aget-object v4, v7, v15
 
-    .line 4811
+    .line 4815
     new-instance v14, Landroid/widget/TextView;
 
     invoke-direct {v14, v10}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
 
-    .line 4812
+    .line 4816
     invoke-virtual {v14, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    .line 4813
+    .line 4817
     invoke-virtual {v14, v3}, Landroid/widget/TextView;->setTextColor(I)V
 
-    .line 4814
+    .line 4818
     const/high16 v3, 0x41700000    # 15.0f
 
     invoke-virtual {v14, v3}, Landroid/widget/TextView;->setTextSize(F)V
 
-    .line 4815
+    .line 4819
     invoke-static {v6, v3}, Ldev/flexy/controlcenter/NotifCenter;->face(IF)Landroid/graphics/Typeface;
 
     move-result-object v3
 
     invoke-virtual {v14, v3}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
 
-    .line 4816
+    .line 4820
     invoke-virtual {v14, v13}, Landroid/widget/TextView;->setSingleLine(Z)V
 
-    .line 4817
+    .line 4821
     const/high16 v3, 0x41600000    # 14.0f
 
     mul-float/2addr v3, v0
@@ -24026,35 +24026,35 @@
 
     move-result v3
 
-    .line 4818
+    .line 4822
     invoke-static/range {v19 .. v19}, Ljava/lang/Math;->round(F)I
 
     move-result v13
 
-    .line 4817
+    .line 4821
     invoke-virtual {v14, v5, v6, v3, v13}, Landroid/widget/TextView;->setPadding(IIII)V
 
-    .line 4819
+    .line 4823
     new-instance v3, Landroid/graphics/drawable/GradientDrawable;
 
     invoke-direct {v3}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
 
-    .line 4821
+    .line 4825
     const v5, -0x19c5c5c4
 
     invoke-virtual {v3, v5}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
 
-    .line 4822
+    .line 4826
     const/high16 v5, 0x41900000    # 18.0f
 
     mul-float/2addr v5, v0
 
     invoke-virtual {v3, v5}, Landroid/graphics/drawable/GradientDrawable;->setCornerRadius(F)V
 
-    .line 4823
+    .line 4827
     invoke-virtual {v14, v3}, Landroid/widget/TextView;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
-    .line 4824
+    .line 4828
     new-instance v13, Ldev/flexy/controlcenter/NotifCenter$22;
 
     move-object v6, v1
@@ -24091,24 +24091,24 @@
 
     invoke-virtual {v14, v13}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
-    .line 4831
+    .line 4835
     new-instance v1, Landroid/widget/LinearLayout$LayoutParams;
 
     invoke-direct {v1, v8, v8}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
 
-    .line 4835
+    .line 4839
     invoke-static/range {v19 .. v19}, Ljava/lang/Math;->round(F)I
 
     move-result v2
 
     iput v2, v1, Landroid/widget/LinearLayout$LayoutParams;->rightMargin:I
 
-    .line 4836
+    .line 4840
     move-object/from16 v2, v20
 
     invoke-virtual {v2, v14, v1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 4809
+    .line 4813
     add-int/lit8 v15, v15, 0x1
 
     move-object/from16 v8, p0
@@ -24129,7 +24129,7 @@
 
     goto/16 :goto_71
 
-    .line 4838
+    .line 4842
     :cond_100
     move-object/from16 v21, v1
 
@@ -24141,7 +24141,7 @@
 
     invoke-direct {v1, v2, v8}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
 
-    .line 4842
+    .line 4846
     mul-float v2, v0, v17
 
     invoke-static {v2}, Ljava/lang/Math;->round(F)I
@@ -24150,54 +24150,54 @@
 
     iput v2, v1, Landroid/widget/LinearLayout$LayoutParams;->bottomMargin:I
 
-    .line 4843
+    .line 4847
     move-object/from16 v2, v21
 
     invoke-virtual {v12, v2, v1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
     goto :goto_118
 
-    .line 4803
+    .line 4807
     :cond_117
     const/4 v8, -0x2
 
-    .line 4845
+    .line 4849
     :goto_118
     new-instance v1, Landroid/widget/LinearLayout;
 
     invoke-direct {v1, v10}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
 
-    .line 4846
+    .line 4850
     const/4 v2, 0x0
 
     invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->setOrientation(I)V
 
-    .line 4847
+    .line 4851
     const/16 v2, 0x10
 
     invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->setGravity(I)V
 
-    .line 4848
+    .line 4852
     new-instance v2, Landroid/graphics/drawable/GradientDrawable;
 
     invoke-direct {v2}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
 
-    .line 4850
+    .line 4854
     const v3, -0xfd3d3d2
 
     invoke-virtual {v2, v3}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
 
-    .line 4851
+    .line 4855
     const/high16 v3, 0x41c00000    # 24.0f
 
     mul-float/2addr v3, v0
 
     invoke-virtual {v2, v3}, Landroid/graphics/drawable/GradientDrawable;->setCornerRadius(F)V
 
-    .line 4852
+    .line 4856
     invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
-    .line 4853
+    .line 4857
     const/high16 v2, 0x41800000    # 16.0f
 
     mul-float/2addr v2, v0
@@ -24222,35 +24222,35 @@
 
     move-result v5
 
-    .line 4854
+    .line 4858
     invoke-static {v3}, Ljava/lang/Math;->round(F)I
 
     move-result v3
 
-    .line 4853
+    .line 4857
     invoke-virtual {v1, v2, v4, v5, v3}, Landroid/widget/LinearLayout;->setPadding(IIII)V
 
-    .line 4855
+    .line 4859
     new-instance v13, Landroid/widget/EditText;
 
     invoke-direct {v13, v10}, Landroid/widget/EditText;-><init>(Landroid/content/Context;)V
 
-    .line 4856
+    .line 4860
     const/4 v2, 0x0
 
     invoke-virtual {v13, v2}, Landroid/widget/EditText;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
-    .line 4859
+    .line 4863
     const v3, 0x800013
 
     invoke-virtual {v13, v3}, Landroid/widget/EditText;->setGravity(I)V
 
-    .line 4860
+    .line 4864
     const/4 v3, 0x0
 
     invoke-virtual {v13, v3}, Landroid/widget/EditText;->setIncludeFontPadding(Z)V
 
-    .line 4861
+    .line 4865
     mul-float v17, v17, v0
 
     invoke-static/range {v17 .. v17}, Ljava/lang/Math;->round(F)I
@@ -24263,7 +24263,7 @@
 
     invoke-virtual {v13, v3, v4, v3, v5}, Landroid/widget/EditText;->setPadding(IIII)V
 
-    .line 4862
+    .line 4866
     const/high16 v3, 0x42100000    # 36.0f
 
     mul-float/2addr v3, v0
@@ -24274,7 +24274,7 @@
 
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setMinHeight(I)V
 
-    .line 4864
+    .line 4868
     :try_start_180
     const-string v22, ""
 
@@ -24294,19 +24294,19 @@
 
     move-result-object v0
 
-    .line 4865
+    .line 4869
     invoke-static {}, Ldev/flexy/controlcenter/Lang;->lang()I
 
     move-result v4
 
-    .line 4866
+    .line 4870
     if-lez v4, :cond_1a2
 
     const/4 v5, 0x7
 
     if-ge v4, v5, :cond_1a2
 
-    .line 4867
+    .line 4871
     aget-object v0, v0, v4
 
     invoke-static {v0}, Ljava/util/Locale;->forLanguageTag(Ljava/lang/String;)Ljava/util/Locale;
@@ -24320,7 +24320,7 @@
 
     move-result-object v0
 
-    .line 4868
+    .line 4872
     :goto_1a6
     new-instance v4, Landroid/os/LocaleList;
 
@@ -24332,35 +24332,35 @@
 
     invoke-virtual {v13, v4}, Landroid/widget/EditText;->setImeHintLocales(Landroid/os/LocaleList;)V
 
-    .line 4869
+    .line 4873
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setTextLocale(Ljava/util/Locale;)V
     :try_end_1b5
     .catchall {:try_start_180 .. :try_end_1b5} :catchall_1b6
 
-    .line 4872
+    .line 4876
     goto :goto_1b7
 
-    .line 4870
+    .line 4874
     :catchall_1b6
     move-exception v0
 
-    .line 4873
+    .line 4877
     :goto_1b7
     const/4 v4, -0x1
 
     invoke-virtual {v13, v4}, Landroid/widget/EditText;->setTextColor(I)V
 
-    .line 4874
+    .line 4878
     const v0, -0x73000001
 
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setHintTextColor(I)V
 
-    .line 4875
+    .line 4879
     const/high16 v0, 0x41880000    # 17.0f
 
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setTextSize(F)V
 
-    .line 4876
+    .line 4880
     const/16 v4, 0x190
 
     invoke-static {v4, v0}, Ldev/flexy/controlcenter/NotifCenter;->face(IF)Landroid/graphics/Typeface;
@@ -24369,7 +24369,7 @@
 
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setTypeface(Landroid/graphics/Typeface;)V
 
-    .line 4877
+    .line 4881
     if-eqz v16, :cond_1d6
 
     invoke-virtual/range {v16 .. v16}, Landroid/app/RemoteInput;->getLabel()Ljava/lang/CharSequence;
@@ -24381,7 +24381,7 @@
     :cond_1d6
     move-object v15, v2
 
-    .line 4878
+    .line 4882
     :goto_1d7
     if-eqz v15, :cond_1e0
 
@@ -24393,7 +24393,7 @@
 
     goto :goto_215
 
-    .line 4879
+    .line 4883
     :cond_1e0
     new-instance v0, Ljava/lang/StringBuilder;
 
@@ -24449,26 +24449,26 @@
 
     move-result-object v15
 
-    .line 4878
+    .line 4882
     :goto_215
     invoke-virtual {v13, v15}, Landroid/widget/EditText;->setHint(Ljava/lang/CharSequence;)V
 
-    .line 4880
+    .line 4884
     const v0, 0x2c001
 
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setInputType(I)V
 
-    .line 4884
+    .line 4888
     const/4 v2, 0x5
 
     invoke-virtual {v13, v2}, Landroid/widget/EditText;->setMaxLines(I)V
 
-    .line 4885
+    .line 4889
     const/4 v0, 0x4
 
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setImeOptions(I)V
 
-    .line 4886
+    .line 4890
     new-instance v0, Landroid/widget/LinearLayout$LayoutParams;
 
     const/high16 v2, 0x3f800000    # 1.0f
@@ -24479,27 +24479,27 @@
 
     invoke-virtual {v1, v13, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 4888
+    .line 4892
     new-instance v0, Landroid/widget/TextView;
 
     invoke-direct {v0, v10}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
 
-    .line 4889
+    .line 4893
     const-string v2, "\u2191"
 
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    .line 4890
+    .line 4894
     const/4 v2, -0x1
 
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setTextColor(I)V
 
-    .line 4891
+    .line 4895
     const/high16 v2, 0x41a00000    # 20.0f
 
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setTextSize(F)V
 
-    .line 4892
+    .line 4896
     const/16 v4, 0x2bc
 
     invoke-static {v4, v2}, Ldev/flexy/controlcenter/NotifCenter;->face(IF)Landroid/graphics/Typeface;
@@ -24508,30 +24508,30 @@
 
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
 
-    .line 4893
+    .line 4897
     const/16 v2, 0x11
 
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setGravity(I)V
 
-    .line 4894
+    .line 4898
     new-instance v2, Landroid/graphics/drawable/GradientDrawable;
 
     invoke-direct {v2}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
 
-    .line 4896
+    .line 4900
     const/4 v4, 0x1
 
     invoke-virtual {v2, v4}, Landroid/graphics/drawable/GradientDrawable;->setShape(I)V
 
-    .line 4897
+    .line 4901
     const v4, -0xf57b01
 
     invoke-virtual {v2, v4}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
 
-    .line 4898
+    .line 4902
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
-    .line 4899
+    .line 4903
     const-string v2, "\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c"
 
     const-string v4, "Send"
@@ -24542,19 +24542,19 @@
 
     invoke-virtual {v0, v2}, Landroid/widget/TextView;->setContentDescription(Ljava/lang/CharSequence;)V
 
-    .line 4900
+    .line 4904
     invoke-static {v3}, Ljava/lang/Math;->round(F)I
 
     move-result v2
 
-    .line 4901
+    .line 4905
     new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
 
     invoke-direct {v3, v2, v2}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
 
     invoke-virtual {v1, v0, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 4902
+    .line 4906
     new-instance v2, Landroid/widget/LinearLayout$LayoutParams;
 
     const/4 v10, -0x1
@@ -24563,7 +24563,7 @@
 
     invoke-virtual {v12, v1, v2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 4904
+    .line 4908
     new-instance v14, Ldev/flexy/controlcenter/NotifCenter$23;
 
     move-object v1, v14
@@ -24582,7 +24582,7 @@
 
     invoke-direct/range {v1 .. v7}, Ldev/flexy/controlcenter/NotifCenter$23;-><init>(Ldev/flexy/controlcenter/NotifCenter;Landroid/widget/EditText;Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Landroid/app/Dialog;)V
 
-    .line 4913
+    .line 4917
     new-instance v1, Ldev/flexy/controlcenter/NotifCenter$24;
 
     move v3, v10
@@ -24591,30 +24591,30 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
-    .line 4919
+    .line 4923
     new-instance v0, Ldev/flexy/controlcenter/NotifCenter$25;
 
     invoke-direct {v0, v2, v14}, Ldev/flexy/controlcenter/NotifCenter$25;-><init>(Ldev/flexy/controlcenter/NotifCenter;Ljava/lang/Runnable;)V
 
     invoke-virtual {v13, v0}, Landroid/widget/EditText;->setOnEditorActionListener(Landroid/widget/TextView$OnEditorActionListener;)V
 
-    .line 4930
+    .line 4934
     invoke-virtual {v11, v12}, Landroid/app/Dialog;->setContentView(Landroid/view/View;)V
 
-    .line 4931
+    .line 4935
     invoke-virtual {v11}, Landroid/app/Dialog;->getWindow()Landroid/view/Window;
 
     move-result-object v0
 
-    .line 4932
+    .line 4936
     if-eqz v0, :cond_2d5
 
-    .line 4933
+    .line 4937
     const/16 v1, 0x7de
 
     invoke-virtual {v0, v1}, Landroid/view/Window;->setType(I)V
 
-    .line 4934
+    .line 4938
     new-instance v1, Landroid/graphics/drawable/ColorDrawable;
 
     const/4 v2, 0x0
@@ -24623,57 +24623,57 @@
 
     invoke-virtual {v0, v1}, Landroid/view/Window;->setBackgroundDrawable(Landroid/graphics/drawable/Drawable;)V
 
-    .line 4935
+    .line 4939
     const/16 v1, 0x50
 
     invoke-virtual {v0, v1}, Landroid/view/Window;->setGravity(I)V
 
-    .line 4936
+    .line 4940
     invoke-virtual {v0, v3, v8}, Landroid/view/Window;->setLayout(II)V
 
-    .line 4937
+    .line 4941
     const v1, 0x3eb33333    # 0.35f
 
     invoke-virtual {v0, v1}, Landroid/view/Window;->setDimAmount(F)V
 
-    .line 4938
+    .line 4942
     const v1, 0x80002
 
     invoke-virtual {v0, v1}, Landroid/view/Window;->addFlags(I)V
 
-    .line 4940
+    .line 4944
     const/16 v1, 0x15
 
     invoke-virtual {v0, v1}, Landroid/view/Window;->setSoftInputMode(I)V
 
-    .line 4943
+    .line 4947
     :cond_2d5
     const/4 v1, 0x1
 
     invoke-virtual {v11, v1}, Landroid/app/Dialog;->setCanceledOnTouchOutside(Z)V
 
-    .line 4945
+    .line 4949
     :try_start_2d9
     invoke-virtual {v11}, Landroid/app/Dialog;->show()V
 
-    .line 4946
+    .line 4950
     invoke-virtual {v13}, Landroid/widget/EditText;->requestFocus()Z
     :try_end_2df
     .catchall {:try_start_2d9 .. :try_end_2df} :catchall_2e0
 
-    .line 4949
+    .line 4953
     goto :goto_2e6
 
-    .line 4947
+    .line 4951
     :catchall_2e0
     move-exception v0
 
-    .line 4948
+    .line 4952
     const-string v1, "notification center: reply"
 
     invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 4950
+    .line 4954
     :goto_2e6
     return-void
 .end method
@@ -25782,7 +25782,7 @@
 .method private segSpan()F
     .registers 6
 
-    .line 4449
+    .line 4453
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->left:F
 
     const v1, 0x3e2e147b    # 0.17f
@@ -25793,7 +25793,7 @@
 
     add-float/2addr v0, v2
 
-    .line 4450
+    .line 4454
     iget v1, p0, Ldev/flexy/controlcenter/NotifCenter;->right:F
 
     const v2, 0x423eae14    # 47.67f
@@ -25804,7 +25804,7 @@
 
     sub-float/2addr v1, v3
 
-    .line 4451
+    .line 4455
     sub-float/2addr v1, v0
 
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -25827,7 +25827,7 @@
 
     sub-float/2addr v0, v4
 
-    .line 4452
+    .line 4456
     iget v3, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
     mul-float/2addr v3, v2
@@ -25848,18 +25848,18 @@
 .method private send(Landroid/app/PendingIntent;)V
     .registers 12
 
-    .line 5012
+    .line 5016
     nop
 
-    .line 5013
+    .line 5017
     sget-object v0, Ldev/flexy/controlcenter/Launch;->starter:Ljava/lang/Object;
 
-    .line 5014
+    .line 5018
     const/4 v1, 0x1
 
     if-eqz v0, :cond_26
 
-    .line 5016
+    .line 5020
     :try_start_6
     invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
@@ -25877,7 +25877,7 @@
 
     move-result-object v2
 
-    .line 5018
+    .line 5022
     filled-new-array {p1}, [Ljava/lang/Object;
 
     move-result-object v3
@@ -25886,40 +25886,40 @@
     :try_end_1d
     .catchall {:try_start_6 .. :try_end_1d} :catchall_20
 
-    .line 5019
+    .line 5023
     nop
 
-    .line 5022
+    .line 5026
     move v0, v1
 
     goto :goto_27
 
-    .line 5020
+    .line 5024
     :catchall_20
     move-exception v0
 
-    .line 5021
+    .line 5025
     const-string v2, "notification center: starter"
 
     invoke-static {v2, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 5024
+    .line 5028
     :cond_26
     const/4 v0, 0x0
 
     :goto_27
     if-nez v0, :cond_48
 
-    .line 5026
+    .line 5030
     :try_start_29
     invoke-static {}, Landroid/app/ActivityOptions;->makeBasic()Landroid/app/ActivityOptions;
 
     move-result-object v0
 
-    .line 5027
+    .line 5031
     invoke-virtual {v0, v1}, Landroid/app/ActivityOptions;->setPendingIntentBackgroundActivityStartMode(I)Landroid/app/ActivityOptions;
 
-    .line 5029
+    .line 5033
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->getContext()Landroid/content/Context;
 
     move-result-object v3
@@ -25944,31 +25944,31 @@
     :try_end_41
     .catchall {:try_start_29 .. :try_end_41} :catchall_42
 
-    .line 5032
+    .line 5036
     goto :goto_48
 
-    .line 5030
+    .line 5034
     :catchall_42
     move-exception p1
 
-    .line 5031
+    .line 5035
     const-string v0, "notification center: open"
 
     invoke-static {v0, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 5034
+    .line 5038
     :cond_48
     :goto_48
     invoke-static {}, Ldev/flexy/controlcenter/Launch;->collapse()V
 
-    .line 5035
+    .line 5039
     return-void
 .end method
 
 .method private sendReply(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Ljava/lang/CharSequence;Z)V
     .registers 16
 
-    .line 4955
+    .line 4959
     const/4 p1, 0x1
 
     :try_start_1
@@ -25976,12 +25976,12 @@
 
     move-result-object v0
 
-    .line 4956
+    .line 4960
     new-instance v1, Landroid/os/Bundle;
 
     invoke-direct {v1}, Landroid/os/Bundle;-><init>()V
 
-    .line 4957
+    .line 4961
     if-eqz p3, :cond_13
 
     invoke-virtual {p3}, Landroid/app/RemoteInput;->getResultKey()Ljava/lang/String;
@@ -25990,7 +25990,7 @@
 
     invoke-virtual {v1, p3, p4}, Landroid/os/Bundle;->putCharSequence(Ljava/lang/String;Ljava/lang/CharSequence;)V
 
-    .line 4958
+    .line 4962
     :cond_13
     new-instance p3, Landroid/content/Intent;
 
@@ -26002,34 +26002,34 @@
 
     move-result-object v5
 
-    .line 4959
+    .line 4963
     invoke-static {v0, v5, v1}, Landroid/app/RemoteInput;->addResultsToIntent([Landroid/app/RemoteInput;Landroid/content/Intent;Landroid/os/Bundle;)V
 
-    .line 4960
+    .line 4964
     if-eqz p5, :cond_25
 
-    .line 4961
+    .line 4965
     move p3, p1
 
     goto :goto_26
 
-    .line 4962
+    .line 4966
     :cond_25
     const/4 p3, 0x0
 
-    .line 4960
+    .line 4964
     :goto_26
     invoke-static {v5, p3}, Landroid/app/RemoteInput;->setResultsSource(Landroid/content/Intent;I)V
 
-    .line 4963
+    .line 4967
     invoke-static {}, Landroid/app/ActivityOptions;->makeBasic()Landroid/app/ActivityOptions;
 
     move-result-object p3
 
-    .line 4964
+    .line 4968
     invoke-virtual {p3, p1}, Landroid/app/ActivityOptions;->setPendingIntentBackgroundActivityStartMode(I)Landroid/app/ActivityOptions;
 
-    .line 4966
+    .line 4970
     iget-object v2, p2, Landroid/app/Notification$Action;->actionIntent:Landroid/app/PendingIntent;
 
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->getContext()Landroid/content/Context;
@@ -26050,33 +26050,33 @@
 
     invoke-virtual/range {v2 .. v9}, Landroid/app/PendingIntent;->send(Landroid/content/Context;ILandroid/content/Intent;Landroid/app/PendingIntent$OnFinished;Landroid/os/Handler;Ljava/lang/String;Landroid/os/Bundle;)V
 
-    .line 4967
+    .line 4971
     const/16 p2, 0x10
 
     invoke-virtual {p0, p2}, Ldev/flexy/controlcenter/NotifCenter;->performHapticFeedback(I)Z
     :try_end_46
     .catchall {:try_start_1 .. :try_end_46} :catchall_47
 
-    .line 4970
+    .line 4974
     goto :goto_4d
 
-    .line 4968
+    .line 4972
     :catchall_47
     move-exception p2
 
-    .line 4969
+    .line 4973
     const-string p3, "notification center: send reply"
 
     invoke-static {p3, p2}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 4971
+    .line 4975
     :goto_4d
     iput-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter;->stale:Z
 
-    .line 4972
+    .line 4976
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4973
+    .line 4977
     return-void
 .end method
 
@@ -26096,33 +26096,33 @@
 .method private setTab(I)V
     .registers 8
 
-    .line 4483
+    .line 4487
     sget v0, Ldev/flexy/controlcenter/NotifCenter;->tab:I
 
     if-ne p1, v0, :cond_5
 
     return-void
 
-    .line 4484
+    .line 4488
     :cond_5
     sput p1, Ldev/flexy/controlcenter/NotifCenter;->tab:I
 
-    .line 4485
+    .line 4489
     const/4 v0, 0x1
 
     iput-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->tabFresh:Z
 
-    .line 4486
+    .line 4490
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->laidOut:Z
 
-    .line 4487
+    .line 4491
     const/4 v0, 0x0
 
     iput v0, p0, Ldev/flexy/controlcenter/NotifCenter;->scrollY:F
 
-    .line 4488
+    .line 4492
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     if-eqz v1, :cond_19
@@ -26131,14 +26131,14 @@
 
     invoke-virtual {v1}, Landroid/animation/ValueAnimator;->cancel()V
 
-    .line 4489
+    .line 4493
     :cond_19
     iget v1, p0, Ldev/flexy/controlcenter/NotifCenter;->tabPos:F
 
-    .line 4490
+    .line 4494
     int-to-float p1, p1
 
-    .line 4491
+    .line 4495
     const/4 v2, 0x2
 
     new-array v2, v2, [F
@@ -26151,14 +26151,14 @@
 
     iput-object v2, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
-    .line 4492
+    .line 4496
     iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     const-wide/16 v3, 0x17c
 
     invoke-virtual {v2, v3, v4}, Landroid/animation/ValueAnimator;->setDuration(J)Landroid/animation/ValueAnimator;
 
-    .line 4493
+    .line 4497
     iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     new-instance v3, Landroid/view/animation/PathInterpolator;
@@ -26171,12 +26171,12 @@
 
     invoke-virtual {v2, v3}, Landroid/animation/ValueAnimator;->setInterpolator(Landroid/animation/TimeInterpolator;)V
 
-    .line 4494
+    .line 4498
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     invoke-static {v0}, Ldev/flexy/controlcenter/Motion;->segment(Landroid/animation/ValueAnimator;)V
 
-    .line 4495
+    .line 4499
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     new-instance v2, Ldev/flexy/controlcenter/NotifCenter$19;
@@ -26185,15 +26185,15 @@
 
     invoke-virtual {v0, v2}, Landroid/animation/ValueAnimator;->addUpdateListener(Landroid/animation/ValueAnimator$AnimatorUpdateListener;)V
 
-    .line 4502
+    .line 4506
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     invoke-virtual {p1}, Landroid/animation/ValueAnimator;->start()V
 
-    .line 4503
+    .line 4507
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4504
+    .line 4508
     return-void
 
     :array_56
@@ -27372,12 +27372,12 @@
 .method private shownPos(J)J
     .registers 14
 
-    .line 4728
+    .line 4732
     invoke-static {}, Ldev/flexy/controlcenter/Media;->position()J
 
     move-result-wide v0
 
-    .line 4729
+    .line 4733
     iget-boolean v2, p0, Ldev/flexy/controlcenter/NotifCenter;->seeking:Z
 
     const-wide/16 v3, 0x0
@@ -27390,7 +27390,7 @@
 
     goto :goto_45
 
-    .line 4731
+    .line 4735
     :cond_f
     iget-wide v5, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
@@ -27398,12 +27398,12 @@
 
     if-ltz v2, :cond_47
 
-    .line 4732
+    .line 4736
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v5
 
-    .line 4733
+    .line 4737
     iget-wide v7, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
     invoke-static {}, Ldev/flexy/controlcenter/Media;->playing()Z
@@ -27424,7 +27424,7 @@
     :goto_27
     add-long/2addr v7, v9
 
-    .line 4734
+    .line 4738
     iget-wide v9, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLetGo:J
 
     sub-long/2addr v5, v9
@@ -27449,13 +27449,13 @@
 
     goto :goto_40
 
-    .line 4737
+    .line 4741
     :cond_3e
     move-wide v0, v7
 
     goto :goto_47
 
-    .line 4735
+    .line 4739
     :cond_40
     :goto_40
     const-wide/16 v5, -0x1
@@ -27464,12 +27464,12 @@
 
     goto :goto_47
 
-    .line 4730
+    .line 4734
     :cond_45
     :goto_45
     iget-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4740
+    .line 4744
     :cond_47
     :goto_47
     cmp-long v2, p1, v3
@@ -27491,7 +27491,7 @@
 .method private skipAt(FF)I
     .registers 8
 
-    .line 4619
+    .line 4623
     const/high16 v0, 0x42c80000    # 100.0f
 
     iget v1, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -27506,7 +27506,7 @@
 
     return v0
 
-    .line 4620
+    .line 4624
     :cond_b
     iget p2, p0, Ldev/flexy/controlcenter/NotifCenter;->cw:F
 
@@ -27514,7 +27514,7 @@
 
     div-float/2addr p2, v1
 
-    .line 4621
+    .line 4625
     iget v1, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
     const v2, 0x42933333    # 73.6f
@@ -27543,7 +27543,7 @@
 
     return p1
 
-    .line 4622
+    .line 4626
     :cond_29
     iget v1, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
 
@@ -27569,7 +27569,7 @@
 
     return p1
 
-    .line 4623
+    .line 4627
     :cond_3b
     return v0
 .end method
@@ -27577,7 +27577,7 @@
 .method private skipButton(Landroid/graphics/Canvas;Ljava/lang/String;FFFIFJ)V
     .registers 20
 
-    .line 4756
+    .line 4760
     move-object v0, p0
 
     move-object v7, p1
@@ -27592,14 +27592,14 @@
 
     if-lez v1, :cond_2e
 
-    .line 4757
+    .line 4761
     iget-object v1, v0, Ldev/flexy/controlcenter/NotifCenter;->fill:Landroid/graphics/Paint;
 
     const/4 v4, 0x0
 
     invoke-virtual {v1, v4}, Landroid/graphics/Paint;->setShader(Landroid/graphics/Shader;)Landroid/graphics/Shader;
 
-    .line 4758
+    .line 4762
     iget-object v1, v0, Ldev/flexy/controlcenter/NotifCenter;->fill:Landroid/graphics/Paint;
 
     const v4, 0x3e19999a    # 0.15f
@@ -27614,7 +27614,7 @@
 
     invoke-virtual {v1, v4}, Landroid/graphics/Paint;->setColor(I)V
 
-    .line 4759
+    .line 4763
     const/high16 v1, 0x40c00000    # 6.0f
 
     mul-float/2addr v1, p5
@@ -27631,11 +27631,11 @@
 
     invoke-virtual {p1, p3, p4, v1, v4}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
 
-    .line 4761
+    .line 4765
     :cond_2e
     nop
 
-    .line 4762
+    .line 4766
     iget-boolean v1, v0, Ldev/flexy/controlcenter/NotifCenter;->seeking:Z
 
     if-eqz v1, :cond_67
@@ -27646,7 +27646,7 @@
 
     if-ne v1, v4, :cond_67
 
-    .line 4763
+    .line 4767
     iget-wide v4, v0, Ldev/flexy/controlcenter/NotifCenter;->seekFrom:J
 
     sub-long v4, p8, v4
@@ -27681,7 +27681,7 @@
 
     add-float/2addr v1, v4
 
-    .line 4764
+    .line 4768
     const v4, 0x3ea3d70a    # 0.32f
 
     mul-float/2addr v1, v4
@@ -27694,7 +27694,7 @@
 
     goto :goto_69
 
-    .line 4766
+    .line 4770
     :cond_67
     move/from16 v1, p7
 
@@ -27703,7 +27703,7 @@
 
     move-result v8
 
-    .line 4767
+    .line 4771
     const v4, 0x3df5c28f    # 0.12f
 
     mul-float/2addr v4, p5
@@ -27712,7 +27712,7 @@
 
     sub-float/2addr v5, v4
 
-    .line 4768
+    .line 4772
     const v4, 0x3f7fbe77    # 0.999f
 
     cmpg-float v4, v5, v4
@@ -27721,7 +27721,7 @@
 
     invoke-virtual {p1, v5, v5, p3, p4}, Landroid/graphics/Canvas;->scale(FFFF)V
 
-    .line 4769
+    .line 4773
     :cond_7e
     const/high16 v4, 0x420a0000    # 34.5f
 
@@ -27749,45 +27749,45 @@
 
     invoke-static/range {v0 .. v6}, Ldev/flexy/controlcenter/Glyphs;->drawInkFit(Landroid/graphics/Canvas;Ljava/lang/String;FFFFI)V
 
-    .line 4770
+    .line 4774
     invoke-virtual {p1, v8}, Landroid/graphics/Canvas;->restoreToCount(I)V
 
-    .line 4771
+    .line 4775
     return-void
 .end method
 
 .method private slideTab(I)V
     .registers 8
 
-    .line 4457
+    .line 4461
     sget v0, Ldev/flexy/controlcenter/NotifCenter;->tab:I
 
     const/4 v1, 0x0
 
     if-eq p1, v0, :cond_13
 
-    .line 4458
+    .line 4462
     sput p1, Ldev/flexy/controlcenter/NotifCenter;->tab:I
 
-    .line 4459
+    .line 4463
     const/4 v0, 0x1
 
     iput-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->tabFresh:Z
 
-    .line 4460
+    .line 4464
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->laidOut:Z
 
-    .line 4461
+    .line 4465
     iput v1, p0, Ldev/flexy/controlcenter/NotifCenter;->scrollY:F
 
-    .line 4462
+    .line 4466
     const/4 v0, 0x4
 
     invoke-virtual {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->performHapticFeedback(I)Z
 
-    .line 4464
+    .line 4468
     :cond_13
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
@@ -27797,14 +27797,14 @@
 
     invoke-virtual {v0}, Landroid/animation/ValueAnimator;->cancel()V
 
-    .line 4465
+    .line 4469
     :cond_1c
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->tabPos:F
 
-    .line 4466
+    .line 4470
     int-to-float p1, p1
 
-    .line 4467
+    .line 4471
     const/4 v2, 0x2
 
     new-array v2, v2, [F
@@ -27817,7 +27817,7 @@
 
     iput-object v2, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
-    .line 4468
+    .line 4472
     iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     sub-float v3, p1, v0
@@ -27844,7 +27844,7 @@
 
     invoke-virtual {v2, v3, v4}, Landroid/animation/ValueAnimator;->setDuration(J)Landroid/animation/ValueAnimator;
 
-    .line 4469
+    .line 4473
     iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     new-instance v3, Landroid/view/animation/PathInterpolator;
@@ -27857,12 +27857,12 @@
 
     invoke-virtual {v2, v3}, Landroid/animation/ValueAnimator;->setInterpolator(Landroid/animation/TimeInterpolator;)V
 
-    .line 4470
+    .line 4474
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     invoke-static {v1}, Ldev/flexy/controlcenter/Motion;->segment(Landroid/animation/ValueAnimator;)V
 
-    .line 4471
+    .line 4475
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     new-instance v2, Ldev/flexy/controlcenter/NotifCenter$18;
@@ -27871,15 +27871,15 @@
 
     invoke-virtual {v1, v2}, Landroid/animation/ValueAnimator;->addUpdateListener(Landroid/animation/ValueAnimator$AnimatorUpdateListener;)V
 
-    .line 4478
+    .line 4482
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->tabAnim:Landroid/animation/ValueAnimator;
 
     invoke-virtual {p1}, Landroid/animation/ValueAnimator;->start()V
 
-    .line 4479
+    .line 4483
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4480
+    .line 4484
     return-void
 
     nop
@@ -28512,7 +28512,7 @@
 .method private startSeek()V
     .registers 10
 
-    .line 4655
+    .line 4659
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->skipDown:I
 
     if-eqz v0, :cond_73
@@ -28531,18 +28531,18 @@
 
     goto :goto_73
 
-    .line 4656
+    .line 4660
     :cond_11
     invoke-static {}, Ldev/flexy/controlcenter/Media;->duration()J
 
     move-result-wide v0
 
-    .line 4657
+    .line 4661
     invoke-static {}, Ldev/flexy/controlcenter/Media;->playbackState()Landroid/media/session/PlaybackState;
 
     move-result-object v2
 
-    .line 4658
+    .line 4662
     const-wide/16 v3, 0x0
 
     if-eqz v2, :cond_22
@@ -28556,7 +28556,7 @@
     :cond_22
     move-wide v5, v3
 
-    .line 4660
+    .line 4664
     :goto_23
     cmp-long v2, v0, v3
 
@@ -28576,35 +28576,35 @@
 
     goto :goto_72
 
-    .line 4661
+    .line 4665
     :cond_33
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v5
 
-    .line 4662
+    .line 4666
     const/4 v2, 0x1
 
     iput-boolean v2, p0, Ldev/flexy/controlcenter/NotifCenter;->seeking:Z
 
-    .line 4663
+    .line 4667
     iput-boolean v2, p0, Ldev/flexy/controlcenter/NotifCenter;->longFired:Z
 
-    .line 4664
+    .line 4668
     iput-wide v5, p0, Ldev/flexy/controlcenter/NotifCenter;->seekFrom:J
 
-    .line 4665
+    .line 4669
     iput-wide v5, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLast:J
 
-    .line 4666
+    .line 4670
     iput-wide v3, p0, Ldev/flexy/controlcenter/NotifCenter;->seekSent:J
 
-    .line 4667
+    .line 4671
     const/4 v5, 0x0
 
     iput v5, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLevel:I
 
-    .line 4668
+    .line 4672
     invoke-static {}, Ldev/flexy/controlcenter/Media;->position()J
 
     move-result-wide v6
@@ -28619,47 +28619,47 @@
 
     iput-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4669
+    .line 4673
     invoke-direct {p0, v2}, Ldev/flexy/controlcenter/NotifCenter;->requestDisallow(Z)V
 
-    .line 4670
+    .line 4674
     invoke-virtual {p0, v5}, Ldev/flexy/controlcenter/NotifCenter;->performHapticFeedback(I)Z
 
-    .line 4671
+    .line 4675
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekTick:Ljava/lang/Runnable;
 
     if-nez v0, :cond_64
 
-    .line 4672
+    .line 4676
     new-instance v0, Ldev/flexy/controlcenter/NotifCenter$21;
 
     invoke-direct {v0, p0}, Ldev/flexy/controlcenter/NotifCenter$21;-><init>(Ldev/flexy/controlcenter/NotifCenter;)V
 
     iput-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekTick:Ljava/lang/Runnable;
 
-    .line 4679
+    .line 4683
     :cond_64
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekTick:Ljava/lang/Runnable;
 
     invoke-virtual {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->removeCallbacks(Ljava/lang/Runnable;)Z
 
-    .line 4680
+    .line 4684
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekTick:Ljava/lang/Runnable;
 
     invoke-virtual {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->post(Ljava/lang/Runnable;)Z
 
-    .line 4681
+    .line 4685
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4682
+    .line 4686
     return-void
 
-    .line 4660
+    .line 4664
     :cond_72
     :goto_72
     return-void
 
-    .line 4655
+    .line 4659
     :cond_73
     :goto_73
     return-void
@@ -29871,14 +29871,14 @@
 .method private stepSeek()V
     .registers 11
 
-    .line 4689
+    .line 4693
     iget-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seeking:Z
 
     if-nez v0, :cond_5
 
     return-void
 
-    .line 4690
+    .line 4694
     :cond_5
     iget-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->shown:Z
 
@@ -29892,13 +29892,13 @@
 
     goto/16 :goto_9f
 
-    .line 4694
+    .line 4698
     :cond_11
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
-    .line 4695
+    .line 4699
     iget-wide v2, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLast:J
 
     sub-long v2, v0, v2
@@ -29915,10 +29915,10 @@
 
     move-result v2
 
-    .line 4696
+    .line 4700
     iput-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLast:J
 
-    .line 4697
+    .line 4701
     iget-wide v4, p0, Ldev/flexy/controlcenter/NotifCenter;->seekFrom:J
 
     sub-long v4, v0, v4
@@ -29927,7 +29927,7 @@
 
     div-float/2addr v4, v3
 
-    .line 4698
+    .line 4702
     const/high16 v5, 0x3fc00000    # 1.5f
 
     cmpg-float v5, v4, v5
@@ -29954,21 +29954,21 @@
     :cond_3d
     const/4 v4, 0x2
 
-    .line 4699
+    .line 4703
     :goto_3e
     iget v5, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLevel:I
 
     if-eq v4, v5, :cond_48
 
-    .line 4700
+    .line 4704
     iput v4, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLevel:I
 
-    .line 4701
+    .line 4705
     const/4 v5, 0x4
 
     invoke-virtual {p0, v5}, Ldev/flexy/controlcenter/NotifCenter;->performHapticFeedback(I)Z
 
-    .line 4703
+    .line 4707
     :cond_48
     if-nez v4, :cond_4b
 
@@ -29984,13 +29984,13 @@
     :cond_50
     const/high16 v7, 0x41800000    # 16.0f
 
-    .line 4704
+    .line 4708
     :goto_52
     invoke-static {}, Ldev/flexy/controlcenter/Media;->duration()J
 
     move-result-wide v4
 
-    .line 4705
+    .line 4709
     iget-wide v8, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
     iget v6, p0, Ldev/flexy/controlcenter/NotifCenter;->skipDown:I
@@ -30013,7 +30013,7 @@
 
     iput-wide v8, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4707
+    .line 4711
     iget-wide v2, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
     const-wide/16 v6, 0x0
@@ -30024,7 +30024,7 @@
 
     iput-wide v6, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4708
+    .line 4712
     :cond_70
     cmp-long v2, v4, v6
 
@@ -30046,7 +30046,7 @@
 
     iput-wide v2, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
-    .line 4709
+    .line 4713
     :cond_83
     iget-wide v2, p0, Ldev/flexy/controlcenter/NotifCenter;->seekSent:J
 
@@ -30058,54 +30058,54 @@
 
     if-ltz v2, :cond_94
 
-    .line 4710
+    .line 4714
     iput-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekSent:J
 
-    .line 4711
+    .line 4715
     iget-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/Media;->seekTo(J)V
 
-    .line 4713
+    .line 4717
     :cond_94
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4714
+    .line 4718
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekTick:Ljava/lang/Runnable;
 
     const-wide/16 v1, 0x10
 
     invoke-virtual {p0, v0, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 4715
+    .line 4719
     return-void
 
-    .line 4691
+    .line 4695
     :cond_9f
     :goto_9f
     invoke-direct {p0}, Ldev/flexy/controlcenter/NotifCenter;->stopSeek()V
 
-    .line 4692
+    .line 4696
     return-void
 .end method
 
 .method private stopSeek()V
     .registers 3
 
-    .line 4718
+    .line 4722
     iget-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seeking:Z
 
     if-nez v0, :cond_5
 
     return-void
 
-    .line 4719
+    .line 4723
     :cond_5
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seeking:Z
 
-    .line 4720
+    .line 4724
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekTick:Ljava/lang/Runnable;
 
     if-eqz v0, :cond_11
@@ -30114,23 +30114,23 @@
 
     invoke-virtual {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->removeCallbacks(Ljava/lang/Runnable;)Z
 
-    .line 4721
+    .line 4725
     :cond_11
     iget-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekPos:J
 
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/Media;->seekTo(J)V
 
-    .line 4722
+    .line 4726
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
     iput-wide v0, p0, Ldev/flexy/controlcenter/NotifCenter;->seekLetGo:J
 
-    .line 4723
+    .line 4727
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4724
+    .line 4728
     return-void
 .end method
 
@@ -30493,20 +30493,20 @@
 
     const v5, 0x44898000    # 1100.0f
 
-    const/4 v6, 0x1
+    const/high16 v6, 0x3f800000    # 1.0f
 
-    const/high16 v7, 0x3f800000    # 1.0f
+    const/4 v7, 0x1
 
-    packed-switch v1, :pswitch_data_1f2
+    packed-switch v1, :pswitch_data_1fe
 
-    .line 4443
+    .line 4447
     :pswitch_2e
     invoke-static {}, Ldev/flexy/controlcenter/Launch;->collapse()V
 
-    .line 4445
+    .line 4449
     return-void
 
-    .line 4413
+    .line 4415
     :pswitch_32
     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->foldClearable(Ldev/flexy/controlcenter/NotifCenter$Row;)Z
 
@@ -30514,7 +30514,7 @@
 
     if-eqz p2, :cond_86
 
-    .line 4414
+    .line 4416
     const-string p2, "\u0421\u0432\u0435\u0440\u043d\u0443\u0442\u044c"
 
     const-string v1, "Show less"
@@ -30523,7 +30523,7 @@
 
     move-result-object p2
 
-    .line 4415
+    .line 4417
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter;->small:Landroid/text/TextPaint;
 
     const-string v8, "\u041e\u0447\u0438\u0441\u0442\u0438\u0442\u044c"
@@ -30534,7 +30534,7 @@
 
     move-result-object v10
 
-    .line 4416
+    .line 4418
     invoke-static {v8, v9}, Ldev/flexy/controlcenter/Lang;->t(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v8
@@ -30545,15 +30545,15 @@
 
     iget-object v9, p0, Ldev/flexy/controlcenter/NotifCenter;->bounds:Landroid/graphics/Rect;
 
-    .line 4415
+    .line 4417
     invoke-virtual {v1, v10, v2, v8, v9}, Landroid/text/TextPaint;->getTextBounds(Ljava/lang/String;IILandroid/graphics/Rect;)V
 
-    .line 4417
+    .line 4419
     invoke-direct {p0, p2}, Ldev/flexy/controlcenter/NotifCenter;->foldLessLeft(Ljava/lang/String;)F
 
     move-result p2
 
-    .line 4418
+    .line 4420
     const/high16 v1, 0x41000000    # 8.0f
 
     iget v8, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -30580,7 +30580,7 @@
 
     sub-float/2addr v1, v8
 
-    .line 4419
+    .line 4421
     const/high16 v8, 0x40800000    # 4.0f
 
     iget v9, p0, Ldev/flexy/controlcenter/NotifCenter;->u:F
@@ -30603,13 +30603,13 @@
 
     if-gez p1, :cond_86
 
-    .line 4420
+    .line 4422
     invoke-direct {p0, v0}, Ldev/flexy/controlcenter/NotifCenter;->clearStack(Ldev/flexy/controlcenter/NotifCenter$Row;)V
 
-    .line 4421
+    .line 4423
     return-void
 
-    .line 4425
+    .line 4427
     :cond_86
     iget p1, p0, Ldev/flexy/controlcenter/NotifCenter;->t:F
 
@@ -30619,7 +30619,7 @@
 
     iput p1, p0, Ldev/flexy/controlcenter/NotifCenter;->t:F
 
-    .line 4426
+    .line 4428
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->moving:Ljava/util/Map;
 
     iget-object p2, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->key:Ljava/lang/String;
@@ -30630,7 +30630,7 @@
 
     check-cast p1, [F
 
-    .line 4427
+    .line 4429
     iget-object p2, p0, Ldev/flexy/controlcenter/NotifCenter;->moving:Ljava/util/Map;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -30653,7 +30653,7 @@
 
     move-result-object v1
 
-    .line 4428
+    .line 4430
     if-eqz p1, :cond_b4
 
     aget p1, p1, v2
@@ -30676,21 +30676,21 @@
 
     const/4 p1, 0x0
 
-    aput p1, v3, v6
+    aput p1, v3, v7
 
-    aput v7, v3, v4
+    aput v6, v3, v4
 
-    .line 4427
+    .line 4429
     invoke-interface {p2, v1, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 4430
+    .line 4432
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->openStacks:Ljava/util/Set;
 
     iget-object p2, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->stackId:Ljava/lang/String;
 
     invoke-interface {p1, p2}, Ljava/util/Set;->remove(Ljava/lang/Object;)Z
 
-    .line 4431
+    .line 4433
     const-string p1, "rest"
 
     iget-object p2, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->stackId:Ljava/lang/String;
@@ -30701,7 +30701,7 @@
 
     if-eqz p1, :cond_f5
 
-    .line 4432
+    .line 4434
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter;->openStacks:Ljava/util/Set;
 
     invoke-interface {p1}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
@@ -30716,7 +30716,7 @@
 
     if-eqz p2, :cond_f5
 
-    .line 4433
+    .line 4435
     invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
     move-result-object p2
@@ -30735,7 +30735,7 @@
 
     goto :goto_dd
 
-    .line 4436
+    .line 4438
     :cond_f5
     iget-object p1, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->stackItems:Ljava/util/List;
 
@@ -30764,18 +30764,26 @@
 
     goto :goto_fb
 
-    .line 4437
+    .line 4440
     :cond_10f
+    sget-boolean p1, Ldev/flexy/controlcenter/Motion;->legacy:Z
+
+    if-nez p1, :cond_115
+
+    iput-boolean v7, p0, Ldev/flexy/controlcenter/NotifCenter;->tabFresh:Z
+
+    .line 4441
+    :cond_115
     iput-boolean v2, p0, Ldev/flexy/controlcenter/NotifCenter;->laidOut:Z
 
-    .line 4438
+    .line 4442
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4439
+    .line 4443
     return-void
 
     .line 4405
-    :pswitch_115
+    :pswitch_11b
     iget p1, p0, Ldev/flexy/controlcenter/NotifCenter;->t:F
 
     invoke-static {p1, v5}, Ljava/lang/Math;->max(FF)F
@@ -30797,17 +30805,17 @@
 
     move-result v1
 
-    int-to-long v7, v1
+    int-to-long v5, v1
 
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
-    move-result-wide v9
+    move-result-wide v8
 
     new-array v1, v4, [J
 
-    aput-wide v7, v1, v2
+    aput-wide v5, v1, v2
 
-    aput-wide v9, v1, v6
+    aput-wide v8, v1, v7
 
     invoke-interface {p1, p2, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -30818,31 +30826,39 @@
 
     invoke-interface {p1, p2}, Ljava/util/Set;->add(Ljava/lang/Object;)Z
 
-    .line 4408
+    .line 4409
+    sget-boolean p1, Ldev/flexy/controlcenter/Motion;->legacy:Z
+
+    if-nez p1, :cond_14a
+
+    iput-boolean v7, p0, Ldev/flexy/controlcenter/NotifCenter;->tabFresh:Z
+
+    .line 4410
+    :cond_14a
     iput-boolean v2, p0, Ldev/flexy/controlcenter/NotifCenter;->laidOut:Z
 
-    .line 4409
+    .line 4411
     const/4 p1, 0x4
 
     invoke-virtual {p0, p1}, Ldev/flexy/controlcenter/NotifCenter;->performHapticFeedback(I)Z
 
-    .line 4410
+    .line 4412
     invoke-virtual {p0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4411
+    .line 4413
     return-void
 
     .line 4392
-    :pswitch_148
+    :pswitch_154
     iget-object v1, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->item:Ldev/flexy/controlcenter/NotifCenter$Item;
 
     iget v1, v1, Ldev/flexy/controlcenter/NotifCenter$Item;->textH:F
 
-    add-float/2addr v1, v7
+    add-float/2addr v1, v6
 
     cmpl-float p2, p2, v1
 
-    if-lez p2, :cond_1a2
+    if-lez p2, :cond_1ae
 
     iget-object p2, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->item:Ldev/flexy/controlcenter/NotifCenter$Item;
 
@@ -30852,11 +30868,11 @@
 
     iget v1, v1, Ldev/flexy/controlcenter/NotifCenter$Item;->textH:F
 
-    add-float/2addr v1, v7
+    add-float/2addr v1, v6
 
     cmpl-float p2, p2, v1
 
-    if-lez p2, :cond_1a2
+    if-lez p2, :cond_1ae
 
     iget-object p2, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->item:Ldev/flexy/controlcenter/NotifCenter$Item;
 
@@ -30867,7 +30883,7 @@
 
     move-result p2
 
-    if-nez p2, :cond_1a2
+    if-nez p2, :cond_1ae
 
     .line 4394
     iget-object p2, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->item:Ldev/flexy/controlcenter/NotifCenter$Item;
@@ -30902,7 +30918,7 @@
 
     sub-float/2addr p1, v4
 
-    invoke-static {v7, v1}, Ljava/lang/Math;->max(FF)F
+    invoke-static {v6, v1}, Ljava/lang/Math;->max(FF)F
 
     move-result v1
 
@@ -30921,7 +30937,7 @@
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$Item;->acts:Ljava/util/List;
 
-    sub-int/2addr p2, v6
+    sub-int/2addr p2, v7
 
     invoke-static {p2, p1}, Ljava/lang/Math;->min(II)I
 
@@ -30940,20 +30956,20 @@
     invoke-direct {p0, v1, p1}, Ldev/flexy/controlcenter/NotifCenter;->act(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;)V
 
     .line 4398
-    goto :goto_1a7
+    goto :goto_1b3
 
     .line 4399
-    :cond_1a2
+    :cond_1ae
     iget-object p1, v0, Ldev/flexy/controlcenter/NotifCenter$Row;->item:Ldev/flexy/controlcenter/NotifCenter$Item;
 
     invoke-direct {p0, p1}, Ldev/flexy/controlcenter/NotifCenter;->open(Ldev/flexy/controlcenter/NotifCenter$Item;)V
 
     .line 4401
-    :goto_1a7
+    :goto_1b3
     return-void
 
     .line 4389
-    :pswitch_1a8
+    :pswitch_1b4
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter;->left:F
 
     sub-float/2addr p1, v0
@@ -30964,7 +30980,7 @@
     return-void
 
     .line 4379
-    :pswitch_1af
+    :pswitch_1bb
     iget p2, p0, Ldev/flexy/controlcenter/NotifCenter;->left:F
 
     const v0, 0x3e2e147b    # 0.17f
@@ -31015,22 +31031,22 @@
 
     cmpl-float v1, p1, v1
 
-    if-ltz v1, :cond_1de
+    if-ltz v1, :cond_1ea
 
     .line 4382
     invoke-direct {p0}, Ldev/flexy/controlcenter/NotifCenter;->clearAll()V
 
-    goto :goto_1f1
+    goto :goto_1fd
 
     .line 4383
-    :cond_1de
+    :cond_1ea
     cmpl-float v1, p1, p2
 
-    if-ltz v1, :cond_1f1
+    if-ltz v1, :cond_1fd
 
     cmpg-float v1, p1, v0
 
-    if-gtz v1, :cond_1f1
+    if-gtz v1, :cond_1fd
 
     .line 4384
     add-float/2addr p2, v0
@@ -31039,27 +31055,27 @@
 
     cmpg-float p1, p1, p2
 
-    if-gez p1, :cond_1ed
+    if-gez p1, :cond_1f9
 
-    goto :goto_1ee
+    goto :goto_1fa
 
-    :cond_1ed
-    move v2, v6
+    :cond_1f9
+    move v2, v7
 
-    :goto_1ee
+    :goto_1fa
     invoke-direct {p0, v2}, Ldev/flexy/controlcenter/NotifCenter;->setTab(I)V
 
     .line 4386
-    :cond_1f1
-    :goto_1f1
+    :cond_1fd
+    :goto_1fd
     return-void
 
-    :pswitch_data_1f2
+    :pswitch_data_1fe
     .packed-switch 0x1
-        :pswitch_1af
-        :pswitch_1a8
-        :pswitch_148
-        :pswitch_115
+        :pswitch_1bb
+        :pswitch_1b4
+        :pswitch_154
+        :pswitch_11b
         :pswitch_2e
         :pswitch_32
     .end packed-switch

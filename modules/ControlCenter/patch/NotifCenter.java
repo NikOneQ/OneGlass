@@ -2085,7 +2085,7 @@ final class NotifCenter extends View {
     /** 3.00: the shapes of the rows that did not come out of a stack, this frame. */
     private final Path staticShapes = new Path();
 
-    /** 2.99: the tab changed since the rows were last settled. */
+    /** 2.99: the tab changed (3.01: or a stack opened or closed) since the rows were last settled. */
     private boolean tabFresh;
 
     private void settleRows() {
@@ -4405,6 +4405,8 @@ final class NotifCenter extends View {
                 t = Math.max(t, END);
                 badgeFade.put(r.item.key, new long[]{r.stackItems.size(), SystemClock.uptimeMillis()});
                 openStacks.add(r.stackId);
+                // 3.01: opens like the "Recent" tab appears: the cards in place, one after another
+                if (!Motion.legacy) tabFresh = true;
                 laidOut = false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                 invalidate();
@@ -4434,6 +4436,8 @@ final class NotifCenter extends View {
                     }
                 }
                 for (Item it : r.stackItems) expanded.remove(it.key);
+                // 3.01: and closes the same way
+                if (!Motion.legacy) tabFresh = true;
                 laidOut = false;
                 invalidate();
                 return;
