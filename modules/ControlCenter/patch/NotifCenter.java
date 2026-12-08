@@ -2080,6 +2080,11 @@ final class NotifCenter extends View {
     }
 
     /** New rows start where they are (or where their stack was); gone rows are forgotten. */
+    /** 3.00: rows that came out of a stack and are still on their way to their place. */
+    private final Set<String> emerging = new HashSet<>();
+    /** 3.00: the shapes of the rows that did not come out of a stack, this frame. */
+    private final Path staticShapes = new Path();
+
     /** 2.99: the tab changed since the rows were last settled. */
     private boolean tabFresh;
 
@@ -2117,6 +2122,7 @@ final class NotifCenter extends View {
                 moving.put(r.key, from != null ? new float[]{from, 0f, 1f}
                         : new float[]{r.y, 0f, 0f});
                 Float sc = stackedScale.get(r.key);
+                if (from != null) emerging.add(r.key);
                 if (from != null && !Motion.legacy && !Motion.reduced()) {
                     // 2.97: a short cascade, the front card first
                     int k = Math.min(fromStack++, 6);
@@ -2132,6 +2138,7 @@ final class NotifCenter extends View {
         }
         grow.keySet().retainAll(keys);
         holdUntil.keySet().retainAll(keys);
+        emerging.retainAll(keys);
     }
 
     /** One step of every row's spring toward its place; true while any still moves. */
@@ -2358,6 +2365,27 @@ final class NotifCenter extends View {
         // is clipped to what is below it, so its text no longer shows over the front card.
         prevCards.reset();
         float prevBottom = Float.NaN;
+        // 3.00: cards on their way out of a stack go under every other row (never over another
+        // stack or card): they are cut out where those rows are.
+        staticShapes.reset();
+        boolean anyEmerging = false;
+        for (Row r : rows) {
+            float[] m = moving.get(r.key);
+            float y = m != null ? m[0] : r.y;
+            if (emerging.contains(r.key)) {
+                if (Math.abs(y - r.y) > 0.5f || holdUntil.containsKey(r.key)) {
+                    anyEmerging = true;
+                    continue;
+                }
+                emerging.remove(r.key);
+            }
+            if (r.type == R_CARD && r.item != null) {
+                float x0 = left + offset(r.item);
+                addSquircle(staticShapes, x0, y, x0 + cw, y + hNow(r.item), CARD_R * u);
+            } else if (r.type == R_STACK || r.type == R_MEDIA) {
+                addSquircle(staticShapes, left, y, left + cw, y + r.h, CARD_R * u);
+            }
+        }
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             float[] m = moving.get(r.key);
@@ -2383,6 +2411,9 @@ final class NotifCenter extends View {
             int s2 = c.save();
             c.translate(0f, drop);
             if (Math.abs(zoom - 1f) > 0.0005f) c.scale(zoom, zoom, (left + right) / 2f, y + r.h / 2f);
+            if (anyEmerging && emerging.contains(r.key) && (r.type == R_CARD || r.type == R_STACK)) {
+                c.clipOutPath(staticShapes);
+            }
             boolean pressed = pressKey != null && pressLift > 0.0005f && pressKey.equals(r.key)
                     && (r.type == R_CARD || r.type == R_STACK) && r.item != null;
             float pressH = 0f;
