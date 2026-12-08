@@ -386,6 +386,10 @@ final class NotifCenter extends View {
     private final List<Row> rows = new ArrayList<>();
     private final Map<String, Bitmap> icons = new HashMap<>();
     private final Map<String, Float> swipe = new HashMap<>();
+    /** 3.04: a card springing back from a swipe, so a finger can catch it mid-way. */
+    private final Map<String, ValueAnimator> settling = new HashMap<>();
+    /** 3.04: where the card was when the finger caught it (the grab offset). */
+    private float swipeBase;
     private final Set<String> gone = new HashSet<>();
     /** Each row's place on screen as it springs to where the layout puts it: y, speed, alpha. */
     private final Map<String, float[]> moving = new HashMap<>();
@@ -2108,7 +2112,8 @@ final class NotifCenter extends View {
                 boolean calm = Motion.reduced();
                 moving.put(r.key, new float[]{calm ? r.y : r.y + 12f * u, 0f, 0f});
                 if (r.item != null && r.type == R_CARD) {
-                    grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
+                    // 3.04: glass materializes (grows a little as it fades in), not a fade alone
+                    grow.put(r.key, new float[]{r.item.h, 0f, calm ? 1f : 0.96f, 0f});
                 }
                 int k = Math.min(k0++, 8);
                 if (k > 0 && !calm) holdUntil.put(r.key, nowMs + 22L * k);
@@ -3684,6 +3689,17 @@ final class NotifCenter extends View {
                 if (downRow != null && downRow.type == R_CARD) {
                     postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout());
                 }
+                swipeBase = 0f;
+                if (downRow != null && downRow.item != null
+                        && (downRow.type == R_CARD || downRow.type == R_STACK)) {
+                    // 3.04: interruptible: a card still springing back stops under the finger
+                    ValueAnimator back = settling.remove(downRow.item.key);
+                    if (back != null) {
+                        back.cancel();
+                        Float at = swipe.get(downRow.item.key);
+                        swipeBase = at != null ? at : 0f;
+                    }
+                }
                 startPress(x, y);
                 pressSkip(x, y);
                 barDown = barAt(x, y);
@@ -3729,7 +3745,10 @@ final class NotifCenter extends View {
                     removeCallbacks(longPress);
                 }
                 if (mode == M_TAB) {
-                    tabPos = Math.max(0f, Math.min(1f, tabFrom + dx / segSpan()));
+                    float raw = tabFrom + dx / segSpan();
+                    // 3.04: past either end the pill gives like rubber (it used to stop dead)
+                    tabPos = raw < 0f ? rubberBand(raw, 0.15f)
+                            : raw > 1f ? 1f + rubberBand(raw - 1f, 0.15f) : raw;
                     invalidate();
                     return true;
                 }
@@ -3775,7 +3794,11 @@ final class NotifCenter extends View {
                     invalidate();
                 } else if (mode == M_SWIPE && dragKey != null) {
                     Item it = downRow.item;
-                    swipe.put(dragKey, it.clearable ? dx : dx * 0.3f);
+                    // 3.04: from where the finger caught it; a card that can't go gives like
+                    // rubber instead of a flat 0.3 drag
+                    float off = swipeBase + dx;
+                    swipe.put(dragKey, it.clearable ? off
+                            : Motion.legacy ? off * 0.3f : rubberBand(off, getWidth()));
                     invalidate();
                 }
                 return true;
@@ -3805,8 +3828,13 @@ final class NotifCenter extends View {
                 } else if (mode == M_SWIPE && dragKey != null) {
                     release(downRow.item, x - downX, vx);
                 } else if (mode == M_TAB) {
-                    int to = Math.abs(vx) > 300f * u ? (vx > 0 ? 1 : 0) : Math.round(tabPos);
-                    slideTab(to);
+                    int to = Math.abs(vx) > 300f * u ? (vx > 0 ? 1 : 0)
+                            : Math.round(Math.max(0f, Math.min(1f, tabPos)));
+                    slideTab(to, vx / Math.max(1f, segSpan()));
+                } else if (mode == M_NONE && swipeBase != 0f && downRow != null
+                        && downRow.item != null) {
+                    // 3.04: a card caught mid-way and let go: it goes on back (no tap)
+                    settle(downRow.item.key, 0f, false);
                 } else if (mode == M_NONE && !longFired) {
                     tap(x, y);
                 }
@@ -3817,6 +3845,9 @@ final class NotifCenter extends View {
                 endBar(false);
                 if (mode == M_PAGE) endPage(ev, 0f, true);
                 if (mode == M_SWIPE && dragKey != null) settle(dragKey, 0f, false);
+                else if (swipeBase != 0f && downRow != null && downRow.item != null) {
+                    settle(downRow.item.key, 0f, false);
+                }
                 if (mode == M_TAB) slideTab(tab);
                 if (mode == M_SCROLL) bandBack(0f);
                 endTouch();
@@ -4321,6 +4352,7 @@ final class NotifCenter extends View {
                 swipe.put(key, from + (to - from) * t);
                 invalidate();
                 if (v.getAnimatedFraction() >= 1f) {
+                    settling.remove(key);
                     if (dismiss) {
                         gone.add(key);
                         swipe.remove(key);
@@ -4340,6 +4372,8 @@ final class NotifCenter extends View {
                 }
             }
         });
+        ValueAnimator old = dismiss ? settling.remove(key) : settling.put(key, an);
+        if (old != null && old != an) old.cancel();
         an.start();
     }
 
@@ -4504,6 +4538,15 @@ final class NotifCenter extends View {
     }
 
     /** The capsule's travel from Priority to Recent, as drawSeg lays it out. */
+    /**
+     * 3.04: Apple's rubber band past an edge, f(x) = x·D·c / (D + c·|x|), c 0.55, D the dimension
+     * (fluid interfaces: never a hard stop).
+     */
+    private static float rubberBand(float x, float d) {
+        if (d <= 0f) return 0f;
+        return x * d * 0.55f / (d + 0.55f * Math.abs(x));
+    }
+
     private float segSpan() {
         float tl = left + SEG_X * u;
         float tr = right - SEG_END * u;
@@ -4513,6 +4556,11 @@ final class NotifCenter extends View {
 
     /** The capsule let go: it springs to a side, which becomes the tab. */
     private void slideTab(int t) {
+        slideTab(t, 0f);
+    }
+
+    /** {@code v}: the finger's speed in pill widths a second, carried into the spring (3.04). */
+    private void slideTab(int t, float speed) {
         if (t != tab) {
             tab = t;
             tabFresh = true;
@@ -4526,7 +4574,12 @@ final class NotifCenter extends View {
         tabAnim = ValueAnimator.ofFloat(0f, 1f);
         tabAnim.setDuration(Math.max(120, Math.round(380 * Math.abs(to - from))));
         tabAnim.setInterpolator(new PathInterpolator(0.3f, 0f, 0f, 1f));
-        Motion.segment(tabAnim);
+        if (!Motion.legacy) {
+            // 3.04: the segmented lens's spring (critical, 0.25 s) starting with the finger's speed
+            float dist = to - from;
+            float vn = Math.abs(dist) > 0.01f ? Math.max(-40f, Math.min(40f, speed / dist)) : 0f;
+            Motion.spring(tabAnim, Motion.SEGMENT_RESPONSE, 1f, vn);
+        }
         tabAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {

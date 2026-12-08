@@ -55,7 +55,7 @@
         }
     .end annotation
 
-    .line 4317
+    .line 4348
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$key:Ljava/lang/String;
@@ -76,7 +76,7 @@
 .method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
     .registers 8
 
-    .line 4320
+    .line 4351
     invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
 
     move-result-object v0
@@ -87,7 +87,7 @@
 
     move-result v0
 
-    .line 4321
+    .line 4352
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->swipe:Ljava/util/Map;
@@ -115,12 +115,12 @@
 
     invoke-interface {v1, v2, v0}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 4322
+    .line 4353
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {v0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4323
+    .line 4354
     invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedFraction()F
 
     move-result p1
@@ -129,18 +129,30 @@
 
     cmpl-float p1, p1, v0
 
-    if-ltz p1, :cond_94
+    if-ltz p1, :cond_9f
 
-    .line 4324
+    .line 4355
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->settling:Ljava/util/Map;
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4400(Ldev/flexy/controlcenter/NotifCenter;)Ljava/util/Map;
+
+    move-result-object p1
+
+    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$key:Ljava/lang/String;
+
+    invoke-interface {p1, v0}, Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
+
+    .line 4356
     iget-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$dismiss:Z
 
-    if-eqz p1, :cond_84
+    if-eqz p1, :cond_8f
 
-    .line 4325
+    .line 4357
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->gone:Ljava/util/Set;
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4400(Ldev/flexy/controlcenter/NotifCenter;)Ljava/util/Set;
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4500(Ldev/flexy/controlcenter/NotifCenter;)Ljava/util/Set;
 
     move-result-object p1
 
@@ -148,7 +160,7 @@
 
     invoke-interface {p1, v0}, Ljava/util/Set;->add(Ljava/lang/Object;)Z
 
-    .line 4326
+    .line 4358
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->swipe:Ljava/util/Map;
@@ -160,7 +172,7 @@
 
     invoke-interface {p1, v0}, Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 4327
+    .line 4359
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     const/4 v0, 0x0
@@ -168,17 +180,17 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->laidOut:Z
     invoke-static {p1, v0}, Ldev/flexy/controlcenter/NotifCenter;->access$3202(Ldev/flexy/controlcenter/NotifCenter;Z)Z
 
-    .line 4328
+    .line 4360
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$key:Ljava/lang/String;
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->cancel(Ljava/lang/String;)V
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4500(Ljava/lang/String;)V
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4600(Ljava/lang/String;)V
 
-    .line 4329
+    .line 4361
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->alsoGone:Ljava/util/Map;
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4600(Ldev/flexy/controlcenter/NotifCenter;)Ljava/util/Map;
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4700(Ldev/flexy/controlcenter/NotifCenter;)Ljava/util/Map;
 
     move-result-object p1
 
@@ -190,20 +202,20 @@
 
     check-cast p1, Ljava/util/List;
 
-    .line 4330
-    if-eqz p1, :cond_83
+    .line 4362
+    if-eqz p1, :cond_8e
 
-    .line 4331
+    .line 4363
     invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object p1
 
-    :goto_6a
+    :goto_75
     invoke-interface {p1}, Ljava/util/Iterator;->hasNext()Z
 
     move-result v0
 
-    if-eqz v0, :cond_83
+    if-eqz v0, :cond_8e
 
     invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
@@ -211,29 +223,29 @@
 
     check-cast v0, Ljava/lang/String;
 
-    .line 4332
+    .line 4364
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->gone:Ljava/util/Set;
-    invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->access$4400(Ldev/flexy/controlcenter/NotifCenter;)Ljava/util/Set;
+    invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->access$4500(Ldev/flexy/controlcenter/NotifCenter;)Ljava/util/Set;
 
     move-result-object v1
 
     invoke-interface {v1, v0}, Ljava/util/Set;->add(Ljava/lang/Object;)Z
 
-    .line 4333
+    .line 4365
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->cancel(Ljava/lang/String;)V
-    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$4500(Ljava/lang/String;)V
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$4600(Ljava/lang/String;)V
 
-    .line 4334
-    goto :goto_6a
+    .line 4366
+    goto :goto_75
 
-    .line 4336
-    :cond_83
-    goto :goto_8f
+    .line 4368
+    :cond_8e
+    goto :goto_9a
 
-    .line 4337
-    :cond_84
+    .line 4369
+    :cond_8f
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->swipe:Ljava/util/Map;
@@ -245,13 +257,13 @@
 
     invoke-interface {p1, v0}, Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 4339
-    :goto_8f
+    .line 4371
+    :goto_9a
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {p1}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4341
-    :cond_94
+    .line 4373
+    :cond_9f
     return-void
 .end method
