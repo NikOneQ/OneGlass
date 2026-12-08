@@ -706,7 +706,7 @@ final class LockGlass {
      * (exact), else traced from the mask. Into {@code found}: the knife's width (px, 0 for
      * none) and 1 when the exact outline was used.
      */
-    private static Bitmap healed(View v, Bitmap mask, float stroke, float[] found) {
+    private static Bitmap healed(View v, Bitmap mask, float stroke, float[] found, int pad) {
         int w = mask.getWidth();
         int h = mask.getHeight();
         int[] px = new int[w * h];
@@ -722,7 +722,7 @@ final class LockGlass {
         if (peak < 32) return mask;
         java.util.List<float[]> outline = null;
         try {
-            if (v instanceof TextView) outline = outline((TextView) v, a, w, h, peak);
+            if (v instanceof TextView) outline = outline((TextView) v, a, w, h, peak, pad);
         } catch (Throwable t) {
             outline = null;
         }
@@ -743,7 +743,8 @@ final class LockGlass {
      * its text's path with its own paint, scaled to the glass, placed by the drawn glyph's
      * centre of mass. Null when that path is not what was drawn (drawn some other way).
      */
-    private static java.util.List<float[]> outline(TextView tv, int[] a, int w, int h, int peak) {
+    private static java.util.List<float[]> outline(TextView tv, int[] a, int w, int h, int peak,
+            int pad) {
         String text = String.valueOf(tv.getText());
         if (text.isEmpty() || tv.getWidth() <= 0 || tv.getHeight() <= 0) return null;
         Paint paint = tv.getPaint();
@@ -755,7 +756,7 @@ final class LockGlass {
             path = filled;
         }
         Matrix scale = new Matrix();
-        scale.setScale(w / (float) tv.getWidth(), h / (float) tv.getHeight());
+        scale.setScale(w / (float) tv.getWidth(), (h - 2 * pad) / (float) tv.getHeight());
         path.transform(scale);
         double ma = 0;
         double mx = 0;
@@ -1050,6 +1051,11 @@ final class LockGlass {
          */
         private int width;
         private int height;
+        /**
+         * 9.20: room above and below the view in the glass (glass px): round digits (0, 2, 3,
+         * 6, 8, 9) overshoot the view's height, and the glass cut their tops off flat.
+         */
+        private int pad;
         /** Weak: the view is the key of DIGITS, and a clock One UI inflates anew must go. */
         private java.lang.ref.WeakReference<View> viewRef;
         private boolean listening;
@@ -1143,6 +1149,11 @@ final class LockGlass {
             screenScale = Math.max(1e-3f, (float) Math.sqrt(sx * sy));
         }
 
+        /** 9.20: the glass's room above and below a view {@code h} glass px tall. */
+        private int padFor(int h) {
+            return Math.max(2, Math.round(h * 0.08f));
+        }
+
         /** The view's scale on screen at the last {@link #resolution}. */
         private float screenScale = 1f;
 
@@ -1152,7 +1163,8 @@ final class LockGlass {
             if (view() != v) viewRef = new java.lang.ref.WeakReference<>(v);
             resolution(v, sized);
             width = sized[0];
-            height = sized[1];
+            pad = padFor(sized[1]);
+            height = sized[1] + 2 * pad;
             int[] s = settings;
             String text = v instanceof TextView ? String.valueOf(((TextView) v).getText()) : "";
             int color = v instanceof TextView ? ((TextView) v).getCurrentTextColor() : Color.WHITE;
@@ -1231,7 +1243,8 @@ final class LockGlass {
             onGpu = true;
             // The glass's pixels back to the view's: on screen, one to one again.
             int save = canvas.save();
-            canvas.scale(v.getWidth() / (float) width, v.getHeight() / (float) height);
+            canvas.scale(v.getWidth() / (float) width, v.getHeight() / (float) (height - 2 * pad));
+            canvas.translate(0f, -pad);
             try {
                 if (canvas instanceof RecordingCanvas) {
                     ((RecordingCanvas) canvas).drawRenderNode(node);
@@ -1266,7 +1279,8 @@ final class LockGlass {
                 Bitmap drawn = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
                 Canvas into = new Canvas(drawn);
                 // At the glass's resolution: the glyph drawn as large as it shows.
-                into.scale(width / (float) v.getWidth(), height / (float) v.getHeight());
+                into.translate(0f, pad);
+                into.scale(width / (float) v.getWidth(), (height - 2 * pad) / (float) v.getHeight());
                 XposedBridge.invokeOriginalMethod(p.method, v, new Object[]{into});
                 // In the status: how much One UI scales the clock, and the glass's size.
                 state = state.replaceAll("; digit [0-9]+x[0-9]+ px for [0-9]+x[0-9]+ \\w+", "")
@@ -1284,7 +1298,7 @@ final class LockGlass {
                 if (!empty && bridgeCuts(s)) {
                     // 9.11: a stencil font's cuts healed along the glyph's own outline, so the
                     // digit is one body of glass with no step at its joints.
-                    Bitmap whole = healed(v, mask, stroke, cutFound);
+                    Bitmap whole = healed(v, mask, stroke, cutFound, pad);
                     if (whole != mask) {
                         mask.recycle();
                         mask = whole;
@@ -1491,8 +1505,9 @@ final class LockGlass {
             if (!toWindow.invert(fromWindow)) return false;
             RecordingCanvas rc = node.beginRecording(width + 2 * margin, height + 2 * margin);
             try {
-                rc.translate(margin, margin);
-                rc.scale(width / (float) view.getWidth(), height / (float) view.getHeight());
+                rc.translate(margin, margin + pad);
+                rc.scale(width / (float) view.getWidth(),
+                        (height - 2 * pad) / (float) view.getHeight());
                 rc.concat(fromWindow);
                 if (frost != null) {
                     synchronized (FROSTED_TO_SCREEN) {
@@ -1535,7 +1550,7 @@ final class LockGlass {
                 // Enlarged or shrunk on screen without a draw of its own (a parent scaled):
                 // drawn again, at the resolution it needs now.
                 resolution(v, sized);
-                if (sized[0] != width || sized[1] != height) {
+                if (sized[0] != width || sized[1] + 2 * padFor(sized[1]) != height) {
                     v.invalidate();
                     return true;
                 }
