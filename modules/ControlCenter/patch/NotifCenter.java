@@ -2386,6 +2386,8 @@ final class NotifCenter extends View {
                         // by the shape of the cards in front, not by a rectangle
                         c.clipOutPath(prevCards);
                     }
+                    // 2.98: the cards still coming out from under this one show through its glass
+                    lensOver(c, i, y, sc, a);
                     if (Math.abs(sc - 1f) > 0.001f) {
                         c.scale(sc, sc, left + cw / 2f, y + hNow(r.item));
                     }
@@ -2982,6 +2984,91 @@ final class NotifCenter extends View {
             c.restoreToCount(save);
         } catch (Throwable th) {
             XLog.e("stack glass", th);
+        }
+    }
+
+    private RuntimeShader moveLensShader;
+    private RenderEffect moveLensEffect;
+    private long moveLensKey;
+
+    /**
+     * 2.98: while a stack opens, the cards sliding out from under card row {@code i} are seen
+     * through its glass as in the closed stack: blurred, bent along its edges, icons and glass
+     * without text. Drawn before the card itself, clipped to its shape.
+     */
+    private void lensOver(Canvas c, int i, float y, float sc, float a) {
+        if (Build.VERSION.SDK_INT < 33 || !c.isHardwareAccelerated() || a <= 0.01f) return;
+        Row front = rows.get(i);
+        if (front.item == null) return;
+        float h = hNow(front.item);
+        float bottom = y + h;
+        int last = i;
+        for (int j = i + 1; j < rows.size(); j++) {
+            Row b = rows.get(j);
+            if (b.type != R_CARD || b.item == null) break;
+            float[] mb = moving.get(b.key);
+            float yb = mb != null ? mb[0] : b.y;
+            if (yb >= bottom - 0.5f || Math.abs(yb - b.y) <= 0.5f) break;
+            last = j;
+        }
+        if (last == i) return;
+        try {
+            float cx = left + cw / 2f;
+            float x0 = left + offset(front.item);
+            // the card's own shape, with its spring scale about its bottom middle
+            float l = cx + (x0 - cx) * sc;
+            float rr = cx + (x0 + cw - cx) * sc;
+            float tp = bottom - h * sc;
+            float fw = rr - l;
+            float fh = bottom - tp;
+            float m = 24f * u;
+            int nw = Math.round(fw + 2f * m);
+            int nh = Math.round(fh + 2f * m);
+            if (nw <= 0 || nh <= 0) return;
+            if (moveLensShader == null) moveLensShader = new RuntimeShader(LENS_SHADER);
+            long key = ((long) nw << 40) ^ ((long) nh << 20) ^ Math.round(u * 100f);
+            if (moveLensEffect == null || key != moveLensKey) {
+                moveLensKey = key;
+                moveLensShader.setFloatUniform("box", m, m, m + fw, m + fh);
+                moveLensShader.setFloatUniform("rad", CARD_R * u * sc);
+                moveLensShader.setFloatUniform("lensH", 10f * u);
+                moveLensShader.setFloatUniform("lensA", 4f * u);
+                moveLensEffect = RenderEffect.createChainEffect(
+                        RenderEffect.createRuntimeShaderEffect(moveLensShader, "content"),
+                        RenderEffect.createBlurEffect(4f * u, 4f * u, Shader.TileMode.DECAL));
+            }
+            while (lensNodes.size() <= lensUsed) lensNodes.add(new RenderNode("ncLens"));
+            RenderNode node = lensNodes.get(lensUsed++);
+            node.setPosition(0, 0, nw, nh);
+            node.setRenderEffect(moveLensEffect);
+            node.setAlpha(0.7f * clamp(a));
+            android.graphics.RecordingCanvas rc = node.beginRecording(nw, nh);
+            try {
+                rc.translate(m - l, m - tp);
+                iconsOnly = true;
+                // the farthest first, so the nearer ones lie over them
+                for (int j = last; j > i; j--) {
+                    Row b = rows.get(j);
+                    float[] mb = moving.get(b.key);
+                    float yb = mb != null ? mb[0] : b.y;
+                    float[] g = grow.get(b.key);
+                    float sb = g != null ? g[2] : 1f;
+                    int save = rc.save();
+                    if (Math.abs(sb - 1f) > 0.001f) rc.scale(sb, sb, cx, yb + hNow(b.item));
+                    drawCard(rc, b.item, left + offset(b.item), yb, cw, 1f);
+                    rc.restoreToCount(save);
+                }
+            } finally {
+                iconsOnly = false;
+                node.endRecording();
+            }
+            int save = c.save();
+            c.clipPath(squircle(l, tp, rr, bottom, CARD_R * u * sc));
+            c.translate(l - m, tp - m);
+            c.drawRenderNode(node);
+            c.restoreToCount(save);
+        } catch (Throwable th) {
+            XLog.e("stack glass moving", th);
         }
     }
 
