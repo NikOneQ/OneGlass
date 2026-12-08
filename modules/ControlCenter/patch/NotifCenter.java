@@ -430,6 +430,8 @@ final class NotifCenter extends View {
     private float tabPos;
     private ValueAnimator tabAnim;
     private float scrollY;
+    /** 3.02: the finger's own scroll offset, before the rubber band at the ends. */
+    private float dragScroll;
     private float maxScroll;
     private float u = 2.75f;
     private float left;
@@ -2085,8 +2087,10 @@ final class NotifCenter extends View {
     /** 3.00: the shapes of the rows that did not come out of a stack, this frame. */
     private final Path staticShapes = new Path();
 
-    /** 2.99: the tab changed (3.01: or a stack opened or closed) since the rows were last settled. */
+    /** 2.99: the tab changed since the rows were last settled. */
     private boolean tabFresh;
+    /** 3.02: a stack was opened since the rows were last settled. */
+    private boolean stackFresh;
 
     private void settleRows() {
         boolean opening = t < END;
@@ -2095,6 +2099,9 @@ final class NotifCenter extends View {
         long nowMs = SystemClock.uptimeMillis();
         boolean fresh = tabFresh && !opening;
         tabFresh = false;
+        boolean unfold = stackFresh && !opening && !fresh;
+        stackFresh = false;
+        boolean frontDone = false;
         int k0 = 0;
         for (Row r : rows) {
             keys.add(r.key);
@@ -2115,6 +2122,26 @@ final class NotifCenter extends View {
                 continue;
             }
             if (m != null) continue;
+            if (unfold) {
+                Float from = stackedAt.get(r.key);
+                if (from != null && !frontDone && r.type == R_CARD) {
+                    // the front card: from where it was in the stack
+                    frontDone = true;
+                    moving.put(r.key, new float[]{from, 0f, 1f});
+                    if (r.item != null) grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
+                    emerging.add(r.key);
+                    continue;
+                }
+                boolean calm = Motion.reduced();
+                moving.put(r.key, new float[]{calm ? r.y : r.y + 10f * u, 0f, 0f});
+                if (r.item != null && r.type == R_CARD) {
+                    grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
+                }
+                if (r.type == R_CARD || r.type == R_STACK) emerging.add(r.key);
+                int k = Math.min(k0++, 8);
+                if (k > 0 && !calm) holdUntil.put(r.key, nowMs + 30L * k);
+                continue;
+            }
             if (opening) {
                 moving.put(r.key, new float[]{r.y, 0f, 1f});
             } else {
@@ -3659,6 +3686,7 @@ final class NotifCenter extends View {
             case MotionEvent.ACTION_DOWN:
                 if (pageBusy) return true;
                 scroller.forceFinished(true);
+                if (bandAnim != null) bandAnim.cancel();
                 downX = x;
                 downRawX = ev.getRawX();
                 downY = y;
@@ -3757,6 +3785,7 @@ final class NotifCenter extends View {
                                 : scrollY > 0f);
                         mode = canScroll ? M_SCROLL : M_IGNORE;
                         lastY = y;
+                        dragScroll = unbanded(scrollY);
                     } else if (Math.abs(dx) > slop) {
                         // Sideways off a card: One UI's swipe to quick settings.
                         mode = M_IGNORE;
@@ -3768,7 +3797,9 @@ final class NotifCenter extends View {
                     }
                 }
                 if (mode == M_SCROLL) {
-                    scrollY = Math.max(0f, Math.min(maxScroll, scrollY - (y - lastY)));
+                    // 3.02: past an end the list gives like rubber instead of stopping dead
+                    dragScroll -= y - lastY;
+                    scrollY = banded(dragScroll);
                     lastY = y;
                     invalidate();
                 } else if (mode == M_SWIPE && dragKey != null) {
@@ -3794,9 +3825,11 @@ final class NotifCenter extends View {
                 float vy = velocity.getYVelocity();
                 if (mode == M_PAGE) {
                     endPage(ev, vx, false);
+                } else if (mode == M_SCROLL && bandBack(vy)) {
+                    // pulled past an end: it springs back
                 } else if (mode == M_SCROLL && Math.abs(vy) > flingMin) {
                     scroller.fling(0, Math.round(scrollY), 0, Math.round(-vy), 0, 0, 0,
-                            Math.round(maxScroll));
+                            Math.round(maxScroll), 0, bandOver());
                     postInvalidateOnAnimation();
                 } else if (mode == M_SWIPE && dragKey != null) {
                     release(downRow.item, x - downX, vx);
@@ -3814,6 +3847,7 @@ final class NotifCenter extends View {
                 if (mode == M_PAGE) endPage(ev, 0f, true);
                 if (mode == M_SWIPE && dragKey != null) settle(dragKey, 0f, false);
                 if (mode == M_TAB) slideTab(tab);
+                if (mode == M_SCROLL) bandBack(0f);
                 endTouch();
                 return true;
             default:
@@ -4078,9 +4112,63 @@ final class NotifCenter extends View {
     @Override
     public void computeScroll() {
         if (scroller.computeScrollOffset()) {
-            scrollY = Math.max(0f, Math.min(maxScroll, scroller.getCurrY()));
+            // 3.02: the fling may run a little past an end and spring back (OverScroller)
+            float lim = bandOver();
+            scrollY = Math.max(-lim, Math.min(maxScroll + lim, scroller.getCurrY()));
             postInvalidateOnAnimation();
         }
+    }
+
+    /** 3.02: how far the list may be pulled past an end (iOS sheet: 25 % of the height, at most 200 pt). */
+    private float bandExtent() {
+        return Math.max(1f, Math.min(0.25f * getHeight(), 200f * u));
+    }
+
+    /** How far a fling may run past an end before it springs back. */
+    private int bandOver() {
+        return Math.round(28f * u);
+    }
+
+    /** The list's offset seen for a raw (finger) offset: past an end it gives like rubber. */
+    private float banded(float raw) {
+        float e = bandExtent();
+        if (raw < 0f) return Motion.rubber(raw, e);
+        if (raw > maxScroll) return maxScroll + Motion.rubber(raw - maxScroll, e);
+        return raw;
+    }
+
+    /** The raw offset that shows as {@code seen} (the inverse of banded). */
+    private float unbanded(float seen) {
+        float e = bandExtent();
+        float x = seen < 0f ? -seen : seen > maxScroll ? seen - maxScroll : 0f;
+        if (x <= 0f) return seen;
+        x = Math.min(x, e * 0.999f);
+        float raw = e * (1f / (1f - x / e) - 1f) / Motion.RUBBER;
+        return seen < 0f ? -raw : maxScroll + raw;
+    }
+
+    private ValueAnimator bandAnim;
+
+    /** Pulled past an end and let go: back to the end on the sheet's spring (0.344 s, critical). */
+    private boolean bandBack(float vy) {
+        float to = scrollY < 0f ? 0f : scrollY > maxScroll ? maxScroll : scrollY;
+        if (to == scrollY) return false;
+        if (bandAnim != null) bandAnim.cancel();
+        final float from = scrollY;
+        final float end = to;
+        bandAnim = ValueAnimator.ofFloat(0f, 1f);
+        float dist = end - from;
+        float vn = Math.abs(dist) > 0.5f ? Math.max(-40f, Math.min(40f, -vy / dist)) : 0f;
+        Motion.spring(bandAnim, Motion.SHEET_RESPONSE, 1f, vn);
+        bandAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator v) {
+                scrollY = from + (end - from) * (Float) v.getAnimatedValue();
+                invalidate();
+            }
+        });
+        bandAnim.start();
+        return true;
     }
 
     /** 2.97: a finger down on a card or a stack starts its press look. */
@@ -4405,8 +4493,9 @@ final class NotifCenter extends View {
                 t = Math.max(t, END);
                 badgeFade.put(r.item.key, new long[]{r.stackItems.size(), SystemClock.uptimeMillis()});
                 openStacks.add(r.stackId);
-                // 3.01: opens like the "Recent" tab appears: the cards in place, one after another
-                if (!Motion.legacy) tabFresh = true;
+                // 3.02: the front card moves down, the rows below slide down, the other cards
+                // appear in place one after another, uncovered by the rows sliding away
+                if (!Motion.legacy) stackFresh = true;
                 laidOut = false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                 invalidate();
@@ -4436,8 +4525,6 @@ final class NotifCenter extends View {
                     }
                 }
                 for (Item it : r.stackItems) expanded.remove(it.key);
-                // 3.01: and closes the same way
-                if (!Motion.legacy) tabFresh = true;
                 laidOut = false;
                 invalidate();
                 return;

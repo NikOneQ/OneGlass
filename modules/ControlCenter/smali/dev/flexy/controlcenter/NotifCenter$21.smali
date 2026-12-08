@@ -8,7 +8,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->startSeek()V
+    value = Ldev/flexy/controlcenter/NotifCenter;->pressSkip(FF)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -33,7 +33,7 @@
         }
     .end annotation
 
-    .line 4676
+    .line 4725
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$21;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -46,12 +46,12 @@
 .method public run()V
     .registers 2
 
-    .line 4679
+    .line 4728
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$21;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->stepSeek()V
+    # invokes: Ldev/flexy/controlcenter/NotifCenter;->startSeek()V
     invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$4800(Ldev/flexy/controlcenter/NotifCenter;)V
 
-    .line 4680
+    .line 4729
     return-void
 .end method
