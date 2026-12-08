@@ -1429,6 +1429,9 @@
 
     invoke-virtual/range {v0 .. v5}, Ldev/flexy/controlcenter/Rows;->toggleRow(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;Ljava/lang/String;ZLdev/flexy/controlcenter/GlassToggle$Listener;)Ldev/flexy/controlcenter/Rows$Row;
 
+    # 2.97: "Старые анимации" switch under it (MotionToggle)
+    invoke-static {p0, v1}, Ldev/flexy/controlcenter/MotionToggle;->add(Landroid/app/Activity;Ljava/lang/Object;)V
+
     iget-object v0, p0, Ldev/flexy/controlcenter/SettingsActivity;->rows:Ldev/flexy/controlcenter/Rows;
 
     invoke-static {p0, v0, p1}, Ldev/flexy/controlcenter/Haptics;->mainRow(Ldev/flexy/controlcenter/SettingsActivity;Ldev/flexy/controlcenter/Rows;Landroid/widget/LinearLayout;)V

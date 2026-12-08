@@ -55,6 +55,17 @@
     .registers 5
 
     .prologue
+    # 2.97: iOS 27 (Glasmio) springs by their (response, damping) pair unless "Старые анимации" (Motion)
+    invoke-static {p2, p3}, Ldev/flexy/controlcenter/Motion;->springDamping(FF)F
+
+    move-result v0
+
+    invoke-static {p2, p3}, Ldev/flexy/controlcenter/Motion;->springResponse(FF)F
+
+    move-result p2
+
+    move p3, v0
+
     .line 3007
     iput p1, p0, Ldev/flexy/controlcenter/Glass$Spring;->target:F
 

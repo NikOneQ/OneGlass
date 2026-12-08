@@ -83,7 +83,7 @@
 .method static addRows(Landroid/app/Activity;Ljava/lang/Object;Landroid/widget/LinearLayout;)V
     .registers 20
 
-    .line 207
+    .line 210
     move-object/from16 v0, p0
 
     const-string v1, "Glass transparency"
@@ -99,21 +99,21 @@
 
     move-result-object v3
 
-    .line 208
+    .line 211
     const-string v5, "rows"
 
     invoke-static {v0, v5}, Ldev/flexy/controlcenter/GlassLook;->field(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
 
     move-result-object v5
 
-    .line 209
+    .line 212
     const-string v6, "ui"
 
     invoke-static {v5, v6}, Ldev/flexy/controlcenter/GlassLook;->field(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
 
     move-result-object v6
 
-    .line 210
+    .line 213
     const-string v7, "section"
 
     const-string v8, "LIQUID GLASS (iOS 27)"
@@ -122,7 +122,7 @@
 
     const-string v10, "Like iOS 27\'s transparency slider: left is denser and darker (tinted), right is clearer. 50 % is the previous look. iOS 27 edge: a dark outline around the tiles and a brighter rim."
 
-    .line 211
+    .line 214
     invoke-static {v9, v10}, Ldev/flexy/controlcenter/Lang;->t(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v9
@@ -133,14 +133,14 @@
 
     move-result-object v8
 
-    .line 210
+    .line 213
     const/4 v9, 0x3
 
     invoke-static {v5, v7, v9, v8}, Ldev/flexy/controlcenter/GlassLook;->call(Ljava/lang/Object;Ljava/lang/String;I[Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object v7
 
-    .line 216
+    .line 219
     invoke-virtual {v7}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v8
@@ -155,7 +155,7 @@
 
     move-result-object v7
 
-    .line 217
+    .line 220
     const-string v8, "glass_clarity"
 
     const/16 v10, 0x32
@@ -174,10 +174,10 @@
 
     move-result v8
 
-    .line 218
+    .line 221
     nop
 
-    .line 219
+    .line 222
     const-class v11, Ldev/flexy/controlcenter/GlassSlider;
 
     invoke-virtual {v11}, Ljava/lang/Class;->getDeclaredConstructors()[Ljava/lang/reflect/Constructor;
@@ -195,7 +195,7 @@
 
     aget-object v16, v11, v14
 
-    .line 220
+    .line 223
     invoke-virtual/range {v16 .. v16}, Ljava/lang/reflect/Constructor;->getParameterTypes()[Ljava/lang/Class;
 
     move-result-object v13
@@ -206,10 +206,10 @@
 
     if-ne v13, v9, :cond_68
 
-    .line 221
+    .line 224
     move-object/from16 v15, v16
 
-    .line 219
+    .line 222
     :cond_68
     add-int/lit8 v14, v14, 0x1
 
@@ -217,13 +217,13 @@
 
     goto :goto_5a
 
-    .line 224
+    .line 227
     :cond_6c
     const/4 v9, 0x1
 
     invoke-virtual {v15, v9}, Ljava/lang/reflect/Constructor;->setAccessible(Z)V
 
-    .line 225
+    .line 228
     invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
     move-result-object v11
@@ -246,14 +246,14 @@
 
     check-cast v6, Ldev/flexy/controlcenter/GlassSlider;
 
-    .line 226
+    .line 229
     invoke-static {v2, v1}, Ldev/flexy/controlcenter/Lang;->t(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v10
 
     invoke-virtual {v6, v10}, Ldev/flexy/controlcenter/GlassSlider;->setContentDescription(Ljava/lang/CharSequence;)V
 
-    .line 227
+    .line 230
     const-string v10, "sliderCell"
 
     invoke-static {v2, v1}, Ldev/flexy/controlcenter/Lang;->t(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -270,14 +270,14 @@
 
     move-result-object v1
 
-    .line 228
+    .line 231
     if-nez v1, :cond_a0
 
     const/4 v13, 0x0
 
     goto :goto_b1
 
-    .line 229
+    .line 232
     :cond_a0
     invoke-virtual {v1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
@@ -297,18 +297,18 @@
 
     check-cast v13, Landroid/widget/TextView;
 
-    .line 230
+    .line 233
     :goto_b1
     if-eqz v13, :cond_ba
 
-    .line 231
+    .line 234
     invoke-static {v8}, Ldev/flexy/controlcenter/GlassLook;->text(I)Ljava/lang/String;
 
     move-result-object v1
 
     invoke-virtual {v13, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    .line 233
+    .line 236
     :cond_ba
     new-instance v1, Ldev/flexy/controlcenter/GlassLook$1;
 
@@ -316,7 +316,7 @@
 
     invoke-virtual {v6, v1}, Ldev/flexy/controlcenter/GlassSlider;->setListener(Ldev/flexy/controlcenter/GlassSlider$Listener;)V
 
-    .line 247
+    .line 250
     const-string v1, "toggleRow"
 
     const-string v2, "\u041a\u0440\u043e\u043c\u043a\u0430 iOS 27"
@@ -331,14 +331,14 @@
 
     const-string v8, "Dark outline around the glass, brighter rim"
 
-    .line 248
+    .line 251
     invoke-static {v6, v8}, Ldev/flexy/controlcenter/Lang;->t(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v6
 
     const-string v8, "glass_edge27"
 
-    .line 249
+    .line 252
     invoke-interface {v3, v8, v9}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
 
     move-result v8
@@ -360,26 +360,26 @@
 
     move-result-object v0
 
-    .line 247
+    .line 250
     const/4 v2, 0x5
 
     invoke-static {v5, v1, v2, v0}, Ldev/flexy/controlcenter/GlassLook;->call(Ljava/lang/Object;Ljava/lang/String;I[Ljava/lang/Object;)Ljava/lang/Object;
     :try_end_ee
     .catchall {:try_start_6 .. :try_end_ee} :catchall_ef
 
-    .line 258
+    .line 261
     goto :goto_f5
 
-    .line 256
+    .line 259
     :catchall_ef
     move-exception v0
 
-    .line 257
+    .line 260
     const-string v1, "glass rows"
 
     invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 259
+    .line 262
     :goto_f5
     return-void
 .end method
@@ -387,22 +387,22 @@
 .method static adjust(Ldev/flexy/controlcenter/Glass$Look;)Ldev/flexy/controlcenter/Glass$Look;
     .registers 10
 
-    .line 110
+    .line 113
     if-nez p0, :cond_4
 
-    .line 111
+    .line 114
     const/4 p0, 0x0
 
     return-object p0
 
-    .line 113
+    .line 116
     :cond_4
     sget v0, Ldev/flexy/controlcenter/GlassLook;->clarity:F
 
-    .line 114
+    .line 117
     sget-boolean v1, Ldev/flexy/controlcenter/GlassLook;->edge27:Z
 
-    .line 115
+    .line 118
     iget v2, p0, Ldev/flexy/controlcenter/Glass$Look;->tint:I
 
     const/4 v3, 0x0
@@ -428,7 +428,7 @@
     :cond_1a
     move v2, v3
 
-    .line 116
+    .line 119
     :goto_1b
     const/high16 v5, 0x3f000000    # 0.5f
 
@@ -453,7 +453,7 @@
     :cond_2e
     move v2, v3
 
-    .line 117
+    .line 120
     :goto_2f
     if-eqz v1, :cond_3a
 
@@ -472,16 +472,16 @@
     :cond_3a
     move v1, v3
 
-    .line 118
+    .line 121
     :goto_3b
     if-nez v2, :cond_40
 
     if-nez v1, :cond_40
 
-    .line 119
+    .line 122
     return-object p0
 
-    .line 121
+    .line 124
     :cond_40
     sget-object v6, Ldev/flexy/controlcenter/GlassLook;->POOL:[Ldev/flexy/controlcenter/Glass$Look;
 
@@ -492,19 +492,19 @@
 
     aget-object v8, v6, v3
 
-    .line 122
+    .line 125
     if-ne v8, p0, :cond_4a
 
-    .line 123
+    .line 126
     return-object p0
 
-    .line 121
+    .line 124
     :cond_4a
     add-int/lit8 v3, v3, 0x1
 
     goto :goto_43
 
-    .line 126
+    .line 129
     :cond_4d
     sget-object v3, Ldev/flexy/controlcenter/GlassLook;->POOL:[Ldev/flexy/controlcenter/Glass$Look;
 
@@ -512,22 +512,22 @@
 
     aget-object v3, v3, v6
 
-    .line 127
+    .line 130
     if-nez v3, :cond_60
 
-    .line 128
+    .line 131
     new-instance v3, Ldev/flexy/controlcenter/Glass$Look;
 
     invoke-direct {v3}, Ldev/flexy/controlcenter/Glass$Look;-><init>()V
 
-    .line 129
+    .line 132
     sget-object v6, Ldev/flexy/controlcenter/GlassLook;->POOL:[Ldev/flexy/controlcenter/Glass$Look;
 
     sget v7, Ldev/flexy/controlcenter/GlassLook;->next:I
 
     aput-object v3, v6, v7
 
-    .line 131
+    .line 134
     :cond_60
     sget v6, Ldev/flexy/controlcenter/GlassLook;->next:I
 
@@ -541,27 +541,27 @@
 
     sput v6, Ldev/flexy/controlcenter/GlassLook;->next:I
 
-    .line 132
+    .line 135
     invoke-virtual {v3, p0}, Ldev/flexy/controlcenter/Glass$Look;->set(Ldev/flexy/controlcenter/Glass$Look;)Ldev/flexy/controlcenter/Glass$Look;
 
-    .line 133
+    .line 136
     const/high16 v4, 0x3f800000    # 1.0f
 
     if-eqz v2, :cond_cb
 
-    .line 134
+    .line 137
     cmpg-float v2, v0, v5
 
     const v6, 0x3f59999a    # 0.85f
 
     if-gez v2, :cond_a0
 
-    .line 136
+    .line 139
     sub-float v0, v5, v0
 
     div-float/2addr v0, v5
 
-    .line 137
+    .line 140
     iget v2, p0, Ldev/flexy/controlcenter/Glass$Look;->surface:I
 
     const v5, 0x3f19999a    # 0.6f
@@ -584,12 +584,12 @@
 
     iput v2, v3, Ldev/flexy/controlcenter/Glass$Look;->surface:I
 
-    .line 138
+    .line 141
     iget v2, p0, Ldev/flexy/controlcenter/Glass$Look;->veil:I
 
     if-eqz v2, :cond_9f
 
-    .line 139
+    .line 142
     iget v2, p0, Ldev/flexy/controlcenter/Glass$Look;->veil:I
 
     invoke-static {v2, v5}, Ldev/flexy/controlcenter/GlassLook;->thin(IF)I
@@ -602,22 +602,22 @@
 
     iput v0, v3, Ldev/flexy/controlcenter/Glass$Look;->veil:I
 
-    .line 141
+    .line 144
     :cond_9f
     goto :goto_cb
 
-    .line 143
+    .line 146
     :cond_a0
     sub-float/2addr v0, v5
 
     div-float/2addr v0, v5
 
-    .line 144
+    .line 147
     mul-float/2addr v6, v0
 
     sub-float v2, v4, v6
 
-    .line 145
+    .line 148
     iget v6, p0, Ldev/flexy/controlcenter/Glass$Look;->surface:I
 
     invoke-static {v6, v2}, Ldev/flexy/controlcenter/GlassLook;->thin(IF)I
@@ -626,7 +626,7 @@
 
     iput v6, v3, Ldev/flexy/controlcenter/Glass$Look;->surface:I
 
-    .line 146
+    .line 149
     iget v6, p0, Ldev/flexy/controlcenter/Glass$Look;->veil:I
 
     invoke-static {v6, v2}, Ldev/flexy/controlcenter/GlassLook;->thin(IF)I
@@ -635,7 +635,7 @@
 
     iput v2, v3, Ldev/flexy/controlcenter/Glass$Look;->veil:I
 
-    .line 147
+    .line 150
     iget v2, p0, Ldev/flexy/controlcenter/Glass$Look;->gain:F
 
     iget v6, p0, Ldev/flexy/controlcenter/Glass$Look;->gain:F
@@ -650,7 +650,7 @@
 
     iput v2, v3, Ldev/flexy/controlcenter/Glass$Look;->gain:F
 
-    .line 148
+    .line 151
     iget v2, p0, Ldev/flexy/controlcenter/Glass$Look;->erase:F
 
     const v5, 0x3f333333    # 0.7f
@@ -663,12 +663,12 @@
 
     iput v2, v3, Ldev/flexy/controlcenter/Glass$Look;->erase:F
 
-    .line 151
+    .line 154
     :cond_cb
     :goto_cb
     if-eqz v1, :cond_ec
 
-    .line 152
+    .line 155
     iget v0, p0, Ldev/flexy/controlcenter/Glass$Look;->ringFade:F
 
     const v1, 0x3ecccccd    # 0.4f
@@ -677,7 +677,7 @@
 
     iput v0, v3, Ldev/flexy/controlcenter/Glass$Look;->ringFade:F
 
-    .line 153
+    .line 156
     iget v0, p0, Ldev/flexy/controlcenter/Glass$Look;->ringWidth:F
 
     const v1, 0x3f666666    # 0.9f
@@ -688,7 +688,7 @@
 
     iput v0, v3, Ldev/flexy/controlcenter/Glass$Look;->ringWidth:F
 
-    .line 154
+    .line 157
     iget p0, p0, Ldev/flexy/controlcenter/Glass$Look;->rimAlpha:F
 
     const v0, 0x3fa66666    # 1.3f
@@ -701,7 +701,7 @@
 
     iput p0, v3, Ldev/flexy/controlcenter/Glass$Look;->rimAlpha:F
 
-    .line 156
+    .line 159
     :cond_ec
     return-object v3
 .end method
@@ -709,7 +709,7 @@
 .method private static alpha(I)I
     .registers 1
 
-    .line 80
+    .line 83
     ushr-int/lit8 p0, p0, 0x18
 
     return p0
@@ -718,7 +718,7 @@
 .method static blur(F)F
     .registers 2
 
-    .line 76
+    .line 79
     const/4 v0, 0x0
 
     cmpl-float v0, p0, v0
@@ -738,10 +738,10 @@
 .method static blurScale()F
     .registers 3
 
-    .line 71
+    .line 74
     sget v0, Ldev/flexy/controlcenter/GlassLook;->clarity:F
 
-    .line 72
+    .line 75
     const/high16 v1, 0x3f000000    # 0.5f
 
     cmpg-float v2, v0, v1
@@ -773,7 +773,7 @@
         }
     .end annotation
 
-    .line 280
+    .line 283
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -791,7 +791,7 @@
 
     aget-object v3, v0, v2
 
-    .line 281
+    .line 284
     invoke-virtual {v3}, Ljava/lang/reflect/Method;->getName()Ljava/lang/String;
 
     move-result-object v4
@@ -810,25 +810,25 @@
 
     if-ne v4, p2, :cond_28
 
-    .line 282
+    .line 285
     const/4 p1, 0x1
 
     invoke-virtual {v3, p1}, Ljava/lang/reflect/Method;->setAccessible(Z)V
 
-    .line 283
+    .line 286
     invoke-virtual {v3, p0, p3}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object p0
 
     return-object p0
 
-    .line 280
+    .line 283
     :cond_28
     add-int/lit8 v2, v2, 0x1
 
     goto :goto_a
 
-    .line 286
+    .line 289
     :cond_2b
     new-instance p0, Ljava/lang/NoSuchMethodException;
 
@@ -845,7 +845,7 @@
         }
     .end annotation
 
-    .line 290
+    .line 293
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -854,12 +854,12 @@
 
     move-result-object p1
 
-    .line 291
+    .line 294
     const/4 v0, 0x1
 
     invoke-virtual {p1, v0}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 292
+    .line 295
     invoke-virtual {p1, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object p0
@@ -870,7 +870,7 @@
 .method private static notifyChange(Landroid/app/Activity;)V
     .registers 3
 
-    .line 273
+    .line 276
     :try_start_0
     invoke-virtual {p0}, Landroid/app/Activity;->getContentResolver()Landroid/content/ContentResolver;
 
@@ -888,19 +888,19 @@
     :try_end_e
     .catchall {:try_start_0 .. :try_end_e} :catchall_f
 
-    .line 276
+    .line 279
     goto :goto_15
 
-    .line 274
+    .line 277
     :catchall_f
     move-exception p0
 
-    .line 275
+    .line 278
     const-string v0, "glass notify"
 
     invoke-static {v0, p0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 277
+    .line 280
     :goto_15
     return-void
 .end method
@@ -908,7 +908,7 @@
 .method private static over(IIF)I
     .registers 13
 
-    .line 85
+    .line 88
     invoke-static {p0}, Ldev/flexy/controlcenter/GlassLook;->alpha(I)I
 
     move-result v0
@@ -919,7 +919,7 @@
 
     div-float/2addr v0, v1
 
-    .line 86
+    .line 89
     const/high16 v2, 0x3f800000    # 1.0f
 
     sub-float v3, v2, p2
@@ -930,17 +930,17 @@
 
     sub-float/2addr v2, v3
 
-    .line 87
+    .line 90
     const/4 v3, 0x0
 
     cmpg-float v3, v2, v3
 
     if-gtz v3, :cond_16
 
-    .line 88
+    .line 91
     return p0
 
-    .line 90
+    .line 93
     :cond_16
     mul-float v3, v2, v1
 
@@ -950,7 +950,7 @@
 
     shl-int/lit8 v3, v3, 0x18
 
-    .line 91
+    .line 94
     const/4 v5, 0x0
 
     move v6, v5
@@ -960,7 +960,7 @@
 
     if-gt v6, v7, :cond_47
 
-    .line 92
+    .line 95
     shr-int v7, p0, v6
 
     const/16 v8, 0xff
@@ -971,7 +971,7 @@
 
     div-float/2addr v7, v1
 
-    .line 93
+    .line 96
     shr-int v9, p1, v6
 
     and-int/2addr v9, v8
@@ -980,7 +980,7 @@
 
     div-float/2addr v9, v1
 
-    .line 94
+    .line 97
     mul-float/2addr v9, p2
 
     mul-float/2addr v9, v4
@@ -991,7 +991,7 @@
 
     div-float/2addr v9, v2
 
-    .line 95
+    .line 98
     mul-float/2addr v9, v1
 
     invoke-static {v9}, Ljava/lang/Math;->round(F)I
@@ -1010,12 +1010,12 @@
 
     or-int/2addr v3, v7
 
-    .line 91
+    .line 94
     add-int/lit8 v6, v6, 0x8
 
     goto :goto_20
 
-    .line 97
+    .line 100
     :cond_47
     return v3
 .end method
@@ -1082,58 +1082,72 @@
     .registers 5
 
     .line 47
-    const/4 v0, 0x0
+    :try_start_0
+    const-string v0, "controlcenter"
 
-    if-eqz p1, :cond_5
+    const/4 v1, 0x0
 
-    const/4 v1, 0x1
-
-    goto :goto_6
-
-    :cond_5
-    move v1, v0
-
-    :goto_6
-    :try_start_6
-    const-string v2, "controlcenter"
-
-    invoke-virtual {p0, v2, v0}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
 
     move-result-object p0
+
+    .line 49
+    if-eqz p1, :cond_b
+
+    const/4 v0, 0x1
+
+    goto :goto_c
+
+    :cond_b
+    move v0, v1
+
+    :goto_c
+    const-string v2, "legacy_motion"
+
+    invoke-interface {p0, v2, v1}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v2
+
+    if-eqz v2, :cond_15
+
+    const/4 v1, 0x2
+
+    :cond_15
+    or-int/2addr v0, v1
 
     invoke-static {p0}, Ldev/flexy/controlcenter/GlassLook;->pack(Landroid/content/SharedPreferences;)I
 
     move-result p0
-    :try_end_10
-    .catchall {:try_start_6 .. :try_end_10} :catchall_12
+    :try_end_1a
+    .catchall {:try_start_0 .. :try_end_1a} :catchall_1c
 
-    or-int/2addr p0, v1
+    or-int/2addr p0, v0
 
     return p0
 
-    .line 48
-    :catchall_12
+    .line 50
+    :catchall_1c
     move-exception p0
 
-    .line 49
+    .line 51
     return p1
 .end method
 
 .method static preview(I)I
     .registers 7
 
-    .line 164
+    .line 167
     :try_start_0
     sget-boolean v0, Ldev/flexy/controlcenter/GlassLook;->prefsRead:Z
 
     if-nez v0, :cond_3f
 
-    .line 165
+    .line 168
     const/4 v0, 0x1
 
     sput-boolean v0, Ldev/flexy/controlcenter/GlassLook;->prefsRead:Z
 
-    .line 166
+    .line 169
     const-string v0, "android.app.ActivityThread"
 
     invoke-static {v0}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
@@ -1146,7 +1160,7 @@
 
     new-array v3, v2, [Ljava/lang/Class;
 
-    .line 167
+    .line 170
     invoke-virtual {v0, v1, v3}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
 
     move-result-object v0
@@ -1161,17 +1175,17 @@
 
     check-cast v0, Landroid/app/Application;
 
-    .line 168
+    .line 171
     if-eqz v0, :cond_3f
 
-    .line 169
+    .line 172
     const-string v1, "controlcenter"
 
     invoke-virtual {v0, v1, v2}, Landroid/app/Application;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
 
     move-result-object v0
 
-    .line 170
+    .line 173
     const-string v1, "glass_clarity"
 
     const/16 v3, 0x32
@@ -1198,11 +1212,11 @@
 
     sput v0, Ldev/flexy/controlcenter/GlassLook;->clarity:F
 
-    .line 173
+    .line 176
     :cond_3f
     sget v0, Ldev/flexy/controlcenter/GlassLook;->clarity:F
 
-    .line 174
+    .line 177
     const/high16 v1, 0x3f000000    # 0.5f
 
     sub-float v2, v0, v1
@@ -1217,10 +1231,10 @@
 
     if-gtz v3, :cond_51
 
-    .line 175
+    .line 178
     return p0
 
-    .line 177
+    .line 180
     :cond_51
     cmpg-float v3, v0, v1
 
@@ -1230,12 +1244,12 @@
 
     if-gez v3, :cond_6f
 
-    .line 178
+    .line 181
     sub-float v0, v1, v0
 
     div-float/2addr v0, v1
 
-    .line 179
+    .line 182
     const v1, 0x3f19999a    # 0.6f
 
     mul-float/2addr v1, v0
@@ -1256,7 +1270,7 @@
 
     return p0
 
-    .line 181
+    .line 184
     :cond_6f
     mul-float/2addr v2, v4
 
@@ -1272,23 +1286,23 @@
 
     return p0
 
-    .line 182
+    .line 185
     :catchall_77
     move-exception v0
 
-    .line 183
+    .line 186
     return p0
 .end method
 
 .method private static text(I)Ljava/lang/String;
     .registers 2
 
-    .line 262
+    .line 265
     const/4 v0, 0x2
 
     if-gt p0, v0, :cond_c
 
-    .line 263
+    .line 266
     const-string p0, "\u0422\u043e\u043d\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u0435"
 
     const-string v0, "Tinted"
@@ -1299,13 +1313,13 @@
 
     return-object p0
 
-    .line 265
+    .line 268
     :cond_c
     const/16 v0, 0x62
 
     if-lt p0, v0, :cond_19
 
-    .line 266
+    .line 269
     const-string p0, "\u041f\u0440\u043e\u0437\u0440\u0430\u0447\u043d\u043e\u0435"
 
     const-string v0, "Clear"
@@ -1316,7 +1330,7 @@
 
     return-object p0
 
-    .line 268
+    .line 271
     :cond_19
     new-instance v0, Ljava/lang/StringBuilder;
 
@@ -1342,15 +1356,15 @@
 .method private static thin(IF)I
     .registers 4
 
-    .line 101
+    .line 104
     const/4 v0, 0x0
 
     if-nez p0, :cond_4
 
-    .line 102
+    .line 105
     return v0
 
-    .line 104
+    .line 107
     :cond_4
     invoke-static {p0}, Ldev/flexy/controlcenter/GlassLook;->alpha(I)I
 
@@ -1374,7 +1388,7 @@
 
     move-result p1
 
-    .line 105
+    .line 108
     shl-int/lit8 p1, p1, 0x18
 
     const v0, 0xffffff
@@ -1387,64 +1401,76 @@
 .end method
 
 .method static unpack(I)I
-    .registers 4
+    .registers 5
 
-    .line 55
+    .line 57
+    and-int/lit8 v0, p0, 0x2
+
+    const/4 v1, 0x0
+
+    const/4 v2, 0x1
+
+    if-eqz v0, :cond_8
+
+    move v0, v2
+
+    goto :goto_9
+
+    :cond_8
+    move v0, v1
+
+    :goto_9
+    sput-boolean v0, Ldev/flexy/controlcenter/Motion;->legacy:Z
+
+    .line 58
     shr-int/lit8 v0, p0, 0x8
 
     and-int/lit16 v0, v0, 0xff
 
-    .line 56
-    const/4 v1, 0x1
+    .line 59
+    if-nez v0, :cond_18
 
-    if-nez v0, :cond_e
-
-    .line 58
+    .line 61
     const/high16 v0, 0x3f000000    # 0.5f
 
     sput v0, Ldev/flexy/controlcenter/GlassLook;->clarity:F
 
-    .line 59
-    sput-boolean v1, Ldev/flexy/controlcenter/GlassLook;->edge27:Z
+    .line 62
+    sput-boolean v2, Ldev/flexy/controlcenter/GlassLook;->edge27:Z
 
-    goto :goto_24
+    goto :goto_2c
 
-    .line 61
-    :cond_e
-    const/16 v2, 0x64
+    .line 64
+    :cond_18
+    const/16 v3, 0x64
 
-    sub-int/2addr v0, v1
+    sub-int/2addr v0, v2
 
-    invoke-static {v2, v0}, Ljava/lang/Math;->min(II)I
+    invoke-static {v3, v0}, Ljava/lang/Math;->min(II)I
 
     move-result v0
 
     int-to-float v0, v0
 
-    const/high16 v2, 0x42c80000    # 100.0f
+    const/high16 v3, 0x42c80000    # 100.0f
 
-    div-float/2addr v0, v2
+    div-float/2addr v0, v3
 
     sput v0, Ldev/flexy/controlcenter/GlassLook;->clarity:F
 
-    .line 62
+    .line 65
     and-int/lit8 v0, p0, 0x4
 
-    if-eqz v0, :cond_21
+    if-eqz v0, :cond_2a
 
-    move v0, v1
+    move v1, v2
 
-    goto :goto_22
+    :cond_2a
+    sput-boolean v1, Ldev/flexy/controlcenter/GlassLook;->edge27:Z
 
-    :cond_21
-    const/4 v0, 0x0
-
-    :goto_22
-    sput-boolean v0, Ldev/flexy/controlcenter/GlassLook;->edge27:Z
-
-    .line 64
-    :goto_24
-    and-int/2addr p0, v1
+    .line 67
+    :goto_2c
+    and-int/2addr p0, v2
 
     return p0
 .end method
@@ -1452,7 +1478,7 @@
 .method static update(Landroid/content/Context;Landroid/content/ContentValues;)Z
     .registers 8
 
-    .line 189
+    .line 192
     const/4 v0, 0x0
 
     if-eqz p1, :cond_60
@@ -1475,7 +1501,7 @@
 
     goto :goto_60
 
-    .line 192
+    .line 195
     :cond_14
     const-string v2, "controlcenter"
 
@@ -1487,14 +1513,14 @@
 
     move-result-object v2
 
-    .line 193
+    .line 196
     invoke-virtual {p1, v1}, Landroid/content/ContentValues;->containsKey(Ljava/lang/String;)Z
 
     move-result v4
 
     if-eqz v4, :cond_39
 
-    .line 194
+    .line 197
     invoke-virtual {p1, v1}, Landroid/content/ContentValues;->getAsInteger(Ljava/lang/String;)Ljava/lang/Integer;
 
     move-result-object v4
@@ -1515,7 +1541,7 @@
 
     invoke-interface {v2, v1, v4}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
-    .line 196
+    .line 199
     :cond_39
     invoke-virtual {p1, v3}, Landroid/content/ContentValues;->containsKey(Ljava/lang/String;)Z
 
@@ -1525,7 +1551,7 @@
 
     if-eqz v1, :cond_4e
 
-    .line 197
+    .line 200
     invoke-virtual {p1, v3}, Landroid/content/ContentValues;->getAsInteger(Ljava/lang/String;)Ljava/lang/Integer;
 
     move-result-object p1
@@ -1541,11 +1567,11 @@
     :cond_4b
     invoke-interface {v2, v3, v0}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
-    .line 199
+    .line 202
     :cond_4e
     invoke-interface {v2}, Landroid/content/SharedPreferences$Editor;->commit()Z
 
-    .line 200
+    .line 203
     invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
 
     move-result-object p0
@@ -1560,10 +1586,10 @@
 
     invoke-virtual {p0, p1, v0}, Landroid/content/ContentResolver;->notifyChange(Landroid/net/Uri;Landroid/database/ContentObserver;)V
 
-    .line 201
+    .line 204
     return v4
 
-    .line 190
+    .line 193
     :cond_60
     :goto_60
     return v0

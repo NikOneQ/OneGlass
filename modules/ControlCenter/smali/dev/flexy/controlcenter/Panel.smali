@@ -438,6 +438,15 @@
 
     move-result v2
 
+    # 2.97: expanded modules/menus morph with AnimationKit's content spring (Motion)
+    invoke-static {v1}, Ldev/flexy/controlcenter/Motion;->closeResponse(F)F
+
+    move-result v1
+
+    invoke-static {v2}, Ldev/flexy/controlcenter/Motion;->closeDamping(F)F
+
+    move-result v2
+
     invoke-virtual {v0, v5, v1, v2}, Ldev/flexy/controlcenter/Glass$Spring;->animateTo(FFF)V
 
     .line 232
@@ -505,6 +514,15 @@
     move-result v2
 
     invoke-virtual {p0}, Ldev/flexy/controlcenter/Panel;->closeDamping()F
+
+    move-result v3
+
+    # 2.97: expanded modules/menus morph with AnimationKit's content spring (Motion)
+    invoke-static {v2}, Ldev/flexy/controlcenter/Motion;->closeResponse(F)F
+
+    move-result v2
+
+    invoke-static {v3}, Ldev/flexy/controlcenter/Motion;->closeDamping(F)F
 
     move-result v3
 

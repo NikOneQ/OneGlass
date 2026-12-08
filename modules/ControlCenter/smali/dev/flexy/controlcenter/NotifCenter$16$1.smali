@@ -33,7 +33,7 @@
         }
     .end annotation
 
-    .line 3853
+    .line 3901
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$16$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$16;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -46,7 +46,7 @@
 .method public run()V
     .registers 3
 
-    .line 3856
+    .line 3904
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$16$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$16;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$16;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -56,7 +56,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->pageDrag:Z
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$4002(Ldev/flexy/controlcenter/NotifCenter;Z)Z
 
-    .line 3857
+    .line 3905
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$16$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$16;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$16;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -64,7 +64,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->pageBusy:Z
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$4102(Ldev/flexy/controlcenter/NotifCenter;Z)Z
 
-    .line 3858
+    .line 3906
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$16$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$16;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$16;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -74,6 +74,6 @@
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->setPageTx(F)V
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$3700(Ldev/flexy/controlcenter/NotifCenter;F)V
 
-    .line 3859
+    .line 3907
     return-void
 .end method

@@ -44,7 +44,9 @@ final class GlassLook {
     /** SettingsProvider.query: the ios_motion column's value (0/1) with the glass bits added. */
     static int packWith(android.content.Context ctx, int iosMotion) {
         try {
-            return (iosMotion != 0 ? 1 : 0) | pack(ctx.getSharedPreferences("controlcenter", 0));
+            android.content.SharedPreferences p = ctx.getSharedPreferences("controlcenter", 0);
+            // 2.97: bit 2 = "Старые анимации" (Motion.legacy)
+            return (iosMotion != 0 ? 1 : 0) | (p.getInt("legacy_motion", 0) != 0 ? 2 : 0) | pack(p);
         } catch (Throwable th) {
             return iosMotion;
         }
@@ -52,6 +54,7 @@ final class GlassLook {
 
     /** Symbols.query in System UI: takes the glass bits out of the raw column, returns the module's own value. */
     static int unpack(int raw) {
+        Motion.legacy = (raw & 2) != 0;
         int c = (raw >> 8) & 0xff;
         if (c == 0) {
             // an old settings app (no bits): defaults

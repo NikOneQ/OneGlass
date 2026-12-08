@@ -391,6 +391,23 @@ final class NotifCenter extends View {
     private final Map<String, float[]> moving = new HashMap<>();
     /** Where the cards of a stack are drawn, so that they spring out of it when it opens. */
     private final Path prevCards = new Path();
+
+    // 2.97: press on a card or a stack (Glasmio's UIKit touch recipe): it lifts under the finger,
+    // the glass brightens and a soft light follows the finger; let go, it settles and the light
+    // spreads out and fades.
+    private static final float PRESS_LIFT_PT = 20f;
+    private static final long PRESS_ARM_MS = 70L;
+    private static final long PRESS_MIN_MS = 220L;
+    private String pressKey;
+    private boolean pressDown;
+    private long pressDownAt;
+    private long pressUpAt;
+    private long pressLastNs;
+    private float pressFx, pressFy, pressGx, pressGy, pressGvx, pressGvy;
+    private float pressLift, pressLiftV, pressSpread = 1f, pressSpreadV;
+    private Paint pressGlow;
+    /** 2.97: cards coming out of an opened stack start one after another (uptime ms). */
+    private final Map<String, Long> holdUntil = new HashMap<>();
     private final Map<String, Float> stackedAt = new HashMap<>();
     /** A stack's front and second card last time, and when its next card came forward. */
     private final Map<String, String[]> stackPrev = new HashMap<>();
@@ -2066,6 +2083,8 @@ final class NotifCenter extends View {
     private void settleRows() {
         boolean opening = t < END;
         Set<String> keys = new HashSet<>();
+        int fromStack = 0;
+        long nowMs = SystemClock.uptimeMillis();
         for (Row r : rows) {
             keys.add(r.key);
             float[] m = moving.get(r.key);
@@ -2077,6 +2096,11 @@ final class NotifCenter extends View {
                 moving.put(r.key, from != null ? new float[]{from, 0f, 1f}
                         : new float[]{r.y, 0f, 0f});
                 Float sc = stackedScale.get(r.key);
+                if (from != null && !Motion.legacy && !Motion.reduced()) {
+                    // 2.97: a short cascade, the front card first
+                    int k = Math.min(fromStack++, 6);
+                    if (k > 0) holdUntil.put(r.key, nowMs + 26L * k);
+                }
                 if (from != null && r.item != null && r.type == R_CARD) {
                     grow.put(r.key, new float[]{r.item.h, 0f, sc != null ? sc : 1f, 0f});
                 }
@@ -2086,6 +2110,7 @@ final class NotifCenter extends View {
             if (!keys.contains(i.next())) i.remove();
         }
         grow.keySet().retainAll(keys);
+        holdUntil.keySet().retainAll(keys);
     }
 
     /** One step of every row's spring toward its place; true while any still moves. */
@@ -2096,10 +2121,19 @@ final class NotifCenter extends View {
         // 2.92: softer (k 60, c 11.6 = 7.75 rad/s, 0.75): about 0.6 s with a slight overshoot,
         // so the rows moving as a stack or a card opens are seen (from the old Fold build).
         float w = 7.75f;
-        float z = 0.75f;
+        float z = Motion.reduced() ? 1f : 0.75f;
+        long nowMs = SystemClock.uptimeMillis();
         for (Row r : rows) {
             float[] m = moving.get(r.key);
             if (m == null) continue;
+            Long hold = holdUntil.get(r.key);
+            if (hold != null) {
+                if (nowMs < hold && t >= END) {
+                    busy = true;
+                    continue;
+                }
+                holdUntil.remove(r.key);
+            }
             if (t < END) {
                 m[0] = r.y;
                 m[1] = 0f;
@@ -2125,6 +2159,7 @@ final class NotifCenter extends View {
                 grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
                 continue;
             }
+            if (holdUntil.containsKey(r.key)) continue;
             if (dt > 0f) {
                 g[1] += (-w * w * (g[0] - r.item.h) - 2f * z * w * g[1]) * dt;
                 g[0] += g[1] * dt;
@@ -2276,6 +2311,7 @@ final class NotifCenter extends View {
         if (laidOut && Symbols.text() != fontsTf) laidOut = false;
         if (!laidOut) layoutRows();
         boolean busy = stepRows(now);
+        if (stepPress()) busy = true;
         paint(c, t, now);
         boolean opening = t < END && t < cap;
         boolean arriving = bdFull != null && now - bdAt < 120L;
@@ -2326,6 +2362,14 @@ final class NotifCenter extends View {
             int s2 = c.save();
             c.translate(0f, drop);
             if (Math.abs(zoom - 1f) > 0.0005f) c.scale(zoom, zoom, (left + right) / 2f, y + r.h / 2f);
+            boolean pressed = pressKey != null && pressLift > 0.0005f && pressKey.equals(r.key)
+                    && (r.type == R_CARD || r.type == R_STACK) && r.item != null;
+            float pressH = 0f;
+            if (pressed) {
+                pressH = r.type == R_CARD ? hNow(r.item) : r.item.h;
+                float ps = 1f + pressLift * PRESS_LIFT_PT * u / Math.max(1f, cw);
+                c.scale(ps, ps, left + cw / 2f, y + pressH / 2f);
+            }
             switch (r.type) {
                 case R_SEG:
                     drawSeg(c, y, a);
@@ -2368,6 +2412,7 @@ final class NotifCenter extends View {
                     drawEmpty(c, y, a);
                     break;
             }
+            if (pressed) drawPress(c, left + offset(r.item), y, cw, pressH, a);
             c.restoreToCount(s2);
         }
         c.restoreToCount(save);
@@ -3501,6 +3546,7 @@ final class NotifCenter extends View {
                 if (downRow != null && downRow.type == R_CARD) {
                     postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout());
                 }
+                startPress(x, y);
                 pressSkip(x, y);
                 barDown = barAt(x, y);
                 if (maxScroll > 0f) requestDisallow(true);
@@ -3508,6 +3554,8 @@ final class NotifCenter extends View {
             case MotionEvent.ACTION_MOVE: {
                 float dx = x - downX;
                 float dy = y - downY;
+                pressFx = x;
+                pressFy = y;
                 if (pageBusy) return true;
                 if (mode == M_PAGE) {
                     movePage(ev);
@@ -3870,6 +3918,7 @@ final class NotifCenter extends View {
     }
 
     private void endTouch() {
+        endPress();
         if (longPress != null) removeCallbacks(longPress);
         stopSeek();
         endBar(false);
@@ -3895,6 +3944,137 @@ final class NotifCenter extends View {
         }
     }
 
+    /** 2.97: a finger down on a card or a stack starts its press look. */
+    private void startPress(float x, float y) {
+        pressKey = null;
+        pressDown = false;
+        Row r = downRow;
+        if (r == null || r.item == null || (r.type != R_CARD && r.type != R_STACK)) return;
+        if (Motion.reduced()) return;
+        pressKey = r.key;
+        pressDown = true;
+        pressDownAt = SystemClock.uptimeMillis();
+        pressUpAt = 0L;
+        pressLastNs = 0L;
+        pressFx = pressGx = x;
+        pressFy = pressGy = y;
+        pressGvx = pressGvy = 0f;
+        pressLift = pressLiftV = 0f;
+        pressSpread = 1f;
+        pressSpreadV = 0f;
+        postInvalidateDelayed(Motion.legacy ? PRESS_ARM_MS : 0L);
+    }
+
+    /** The finger is up (or the touch became a scroll, a swipe or a page drag). */
+    private void endPress() {
+        if (pressKey == null || !pressDown) return;
+        pressDown = false;
+        if (mode != M_NONE) {
+            // taken by a gesture: no bloom, it just sinks back
+            pressUpAt = 0L;
+        } else {
+            pressUpAt = SystemClock.uptimeMillis();
+        }
+        invalidate();
+    }
+
+    /** One frame of the press springs; true while it still moves. */
+    private boolean stepPress() {
+        if (pressKey == null) return false;
+        long now = SystemClock.uptimeMillis();
+        long ns = System.nanoTime();
+        float dt = pressLastNs == 0L ? 0f : Math.min(0.05f, (ns - pressLastNs) / 1e9f);
+        pressLastNs = ns;
+        boolean armed = now - pressDownAt >= (Motion.legacy ? PRESS_ARM_MS : 0L);
+        if (pressDown && mode != M_NONE) {
+            pressDown = false;
+            pressUpAt = 0L;
+            if (!armed || pressLift < 0.02f) {
+                pressKey = null;
+                return false;
+            }
+        }
+        if (pressDown && !armed) return true;
+        boolean held = pressDown
+                || (pressUpAt != 0L && pressLift > 0f && now - pressDownAt < PRESS_MIN_MS);
+        if (held) {
+            float[] q = critical(pressLift, pressLiftV, 1f, 0.10f, dt);
+            pressLift = q[0];
+            pressLiftV = q[1];
+        } else {
+            float[] q = critical(pressLift, pressLiftV, 0f, 0.50f, dt);
+            pressLift = q[0];
+            pressLiftV = q[1];
+            if (pressUpAt != 0L) {
+                float[] e = critical(pressSpread, pressSpreadV, 4f, 0.50f, dt);
+                pressSpread = e[0];
+                pressSpreadV = e[1];
+            }
+        }
+        if (Motion.legacy) {
+            float[] gx = critical(pressGx, pressGvx, pressFx, 0.15f, dt);
+            pressGx = gx[0];
+            pressGvx = gx[1];
+            float[] gy = critical(pressGy, pressGvy, pressFy, 0.15f, dt);
+            pressGy = gy[0];
+            pressGvy = gy[1];
+        } else if (dt > 0f) {
+            // the light follows the finger on spring(damping ratio 0.5, stiffness 300)
+            float cc = 2f * 0.5f * (float) Math.sqrt(300f);
+            int n = Math.max(1, (int) Math.ceil(dt / 0.004f));
+            float h = dt / n;
+            for (int i = 0; i < n; i++) {
+                pressGvx += (-300f * (pressGx - pressFx) - cc * pressGvx) * h;
+                pressGx += pressGvx * h;
+                pressGvy += (-300f * (pressGy - pressFy) - cc * pressGvy) * h;
+                pressGy += pressGvy * h;
+            }
+        }
+        if (!held && pressLift < 0.002f && Math.abs(pressLiftV) < 0.01f) {
+            pressLift = 0f;
+            pressKey = null;
+            return false;
+        }
+        return true;
+    }
+
+    /** A critically damped spring toward target (response in seconds), closed form. */
+    private static float[] critical(float x, float v, float target, float response, float dt) {
+        if (dt <= 0f) return new float[]{x, v};
+        float w = (float) (2.0 * Math.PI / response);
+        float x0 = x - target;
+        float b = v + w * x0;
+        float e = (float) Math.exp(-w * dt);
+        float nx = (x0 + b * dt) * e;
+        float nv = (b - w * (x0 + b * dt)) * e;
+        if (Math.abs(nx) < 1e-4f && Math.abs(nv) < 1e-3f) return new float[]{target, 0f};
+        return new float[]{target + nx, nv};
+    }
+
+    /** The pressed card's light: a faint wash over the glass and a glow under the finger. */
+    private void drawPress(Canvas c, float x, float y, float w, float h, float a) {
+        int save = c.save();
+        c.clipPath(squircle(x, y, x + w, y + h, CARD_R * u));
+        fill.setShader(null);
+        fill.setColor(white(0.10f * pressLift * a));
+        c.drawRect(x, y, x + w, y + h, fill);
+        float cx = pressGx;
+        float cy = pressGy + scrollY;
+        float rad = Math.max(1f, Math.min(h, 120f * u) * 0.75f * pressSpread);
+        float fade = pressUpAt != 0L ? Math.max(0f, 1f - (pressSpread - 1f) / 3f) : 1f;
+        float ga = 0.38f * pressLift * fade * a;
+        if (ga > 0.003f) {
+            if (pressGlow == null) pressGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            int ca = Math.round(255f * ga);
+            pressGlow.setShader(new android.graphics.RadialGradient(cx, cy, rad,
+                    new int[]{(ca << 24) | 0xFFFFFF, ((ca / 3) << 24) | 0xFFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+            c.drawCircle(cx, cy, rad, pressGlow);
+            pressGlow.setShader(null);
+        }
+        c.restoreToCount(save);
+    }
+
     private Row rowAt(float y) {
         for (Row r : rows) {
             float[] m = moving.get(r.key);
@@ -3905,24 +4085,44 @@ final class NotifCenter extends View {
     }
 
     private void release(Item it, float dx, float vx) {
+        if (!Motion.legacy) {
+            // 2.97: UIKit's interactive release: where the finger would carry the card in the
+            // remaining 0.35 s decides, past min(187.5 pt, half the width).
+            float w = getWidth() > 0 ? getWidth() : 1080f;
+            float rest = Motion.NAV_DURATION * (1f - Math.min(1f, Math.abs(dx) / w));
+            float proj = dx + rest * vx;
+            boolean out = it.clearable && Math.abs(proj) > Math.min(Motion.NAV_COMMIT_PT * u, 0.5f * w);
+            settle(it.key, out ? Math.signum(proj) * (getWidth() + 40f * u) : 0f, out, vx);
+            return;
+        }
         boolean out = it.clearable && (Math.abs(dx) > cw * 0.35f
                 || (Math.abs(vx) > 900f * u && Math.signum(vx) == Math.signum(dx)));
         settle(it.key, out ? Math.signum(dx == 0 ? vx : dx) * (getWidth() + 40f * u) : 0f, out);
     }
 
     private void settle(final String key, final float to, final boolean dismiss) {
+        settle(key, to, dismiss, 0f);
+    }
+
+    private void settle(final String key, final float to, final boolean dismiss, float vx) {
         Float f = swipe.get(key);
         final float from = f != null ? f : 0f;
         ValueAnimator an = ValueAnimator.ofFloat(0f, 1f);
         an.setDuration(dismiss ? 220 : 300);
         an.setInterpolator(EASE);
+        if (!Motion.legacy) {
+            // 2.97: away or back on the release spring (0.3 s, 0.85) with the finger's speed
+            float dist = to - from;
+            float vn = Math.abs(dist) > 0.5f ? Math.max(-40f, Math.min(40f, vx / dist)) : 0f;
+            Motion.spring(an, Motion.NAV_RESPONSE, Motion.reduced() ? 1f : Motion.NAV_RELEASE_DAMPING, vn);
+        }
         an.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {
                 float t = (Float) v.getAnimatedValue();
                 swipe.put(key, from + (to - from) * t);
                 invalidate();
-                if (t >= 1f) {
+                if (v.getAnimatedFraction() >= 1f) {
                     if (dismiss) {
                         gone.add(key);
                         swipe.remove(key);
@@ -4127,6 +4327,7 @@ final class NotifCenter extends View {
         tabAnim = ValueAnimator.ofFloat(0f, 1f);
         tabAnim.setDuration(Math.max(120, Math.round(380 * Math.abs(to - from))));
         tabAnim.setInterpolator(new PathInterpolator(0.3f, 0f, 0f, 1f));
+        Motion.segment(tabAnim);
         tabAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {
@@ -4149,6 +4350,7 @@ final class NotifCenter extends View {
         tabAnim = ValueAnimator.ofFloat(0f, 1f);
         tabAnim.setDuration(380);
         tabAnim.setInterpolator(new PathInterpolator(0.3f, 0f, 0f, 1f));
+        Motion.segment(tabAnim);
         tabAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator v) {
