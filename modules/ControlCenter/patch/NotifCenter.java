@@ -416,6 +416,8 @@ final class NotifCenter extends View {
     private static final float HOME_COMMIT = 44f;
     private final Paint homePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean homeDown;
+    /** 3.08: the finger came down on empty space (below the cards). */
+    private boolean downEmpty;
     private float homeLift;
     private ValueAnimator homeAnim;
 
@@ -3810,6 +3812,7 @@ final class NotifCenter extends View {
                 pressSkip(x, y);
                 barDown = barAt(x, y);
                 homeDown = homeAt(y);
+                downEmpty = emptyAt(y);
                 if (homeAnim != null) homeAnim.cancel();
                 if (maxScroll > 0f) requestDisallow(true);
                 return true;
@@ -3896,6 +3899,11 @@ final class NotifCenter extends View {
                         // at the bottom or a tap on empty space. (Passed on to One UI, the touch
                         // began anew on One UI's hidden notification under the finger, and
                         // letting go opened it.) Down at the top is still One UI's.
+                        if (dy < 0f && downEmpty) {
+                            // 3.08: up on empty space (below the cards) closes the shade
+                            homeCommit();
+                            return true;
+                        }
                         boolean canScroll = dy < 0f || scrollY > 0f;
                         mode = canScroll ? M_SCROLL : M_IGNORE;
                         if (canScroll) requestDisallow(true);
@@ -4437,6 +4445,28 @@ final class NotifCenter extends View {
             pressGlow.setShader(null);
         }
         c.restoreToCount(save);
+    }
+
+    /** 3.08: the bottom of the last row (the content's end, as it is drawn now). */
+    private float contentEnd() {
+        float end = 0f;
+        for (Row r : rows) {
+            float[] m = moving.get(r.key);
+            float ry = m != null ? m[0] : r.y;
+            end = Math.max(end, ry + r.h);
+        }
+        return end;
+    }
+
+    /**
+     * 3.08: empty space a swipe up closes the shade from: below the last card (or the "no
+     * notifications" line), never the clock and the tabs at the top.
+     */
+    private boolean emptyAt(float y) {
+        Row r = downRow;
+        if (r != null) return r.type == R_EMPTY;
+        float cy = y + scrollY;
+        return cy > contentEnd() && y > sy(SEG_TOP);
     }
 
     private Row rowAt(float y) {
