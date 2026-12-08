@@ -1900,6 +1900,10 @@ final class NotifCenter extends View {
         int h = getHeight();
         if (w <= 0 || h <= 0) return;
         u = Math.min(screenW > 0 ? screenW : w, screenH > 0 ? screenH : h) / 393f;
+        // 2.92: at most 1.25 dp per point (on a Fold's inner screen the cards were 1.5 times the
+        // cover screen's size); a phone is not touched: 1.25 dp is far above its 0.98.
+        float dens = getResources().getDisplayMetrics().density;
+        if (dens > 0f) u = Math.min(u, 1.25f * dens);
         float avail = w - (MARGIN_L + MARGIN_R) * u;
         cw = Math.min(avail, MAX_COLUMN * u);
         left = MARGIN_L * u + (avail - cw) / 2f;
@@ -2088,8 +2092,10 @@ final class NotifCenter extends View {
         float dt = lastStep == 0L ? 0f : Math.min(0.032f, (now - lastStep) / 1000f);
         lastStep = now;
         boolean busy = false;
-        float w = 16f;
-        float z = 0.86f;
+        // 2.92: softer (k 60, c 11.6 = 7.75 rad/s, 0.75): about 0.6 s with a slight overshoot,
+        // so the rows moving as a stack or a card opens are seen (from the old Fold build).
+        float w = 7.75f;
+        float z = 0.75f;
         for (Row r : rows) {
             float[] m = moving.get(r.key);
             if (m == null) continue;
@@ -3419,6 +3425,8 @@ final class NotifCenter extends View {
     private static final int M_PAGE = 5;
     /** 2.89: dragging the player's progress bar (the seek of Control Center's player). */
     private static final int M_BAR = 6;
+    /** 2.92: a swipe down that opened a stack or expanded a card: nothing else follows. */
+    private static final int M_DONE = 7;
     private boolean barDown;
     private boolean scrubbing;
     private float barFrac;
@@ -3539,7 +3547,15 @@ final class NotifCenter extends View {
                         // pull up or down is One UI's (closing the shade).
                         boolean canScroll = maxScroll > 0f && (dy < 0f ? scrollY < maxScroll
                                 : scrollY > 0f);
-                        mode = canScroll ? M_SCROLL : M_IGNORE;
+                        if (!canScroll && dy > 0f && downOpen()) {
+                            // 2.92: a swipe down that could not scroll the list opens the
+                            // stack, or expands the card, under the finger.
+                            mode = M_DONE;
+                            if (longPress != null) removeCallbacks(longPress);
+                            longFired = true;
+                        } else {
+                            mode = canScroll ? M_SCROLL : M_IGNORE;
+                        }
                         lastY = y;
                     } else if (Math.abs(dx) > slop) {
                         // Sideways off a card: One UI's swipe to quick settings.
@@ -4190,6 +4206,26 @@ final class NotifCenter extends View {
         if (pi != null) {
             send(pi);
         }
+    }
+
+    /** A swipe down on a stack opens it, on a card expands it; true when it was one of them. */
+    private boolean downOpen() {
+        Row r = downRow;
+        if (r == null) return false;
+        if (r.type == R_STACK && r.item != null && r.stackItems != null) {
+            t = Math.max(t, END);
+            badgeFade.put(r.item.key, new long[]{r.stackItems.size(), SystemClock.uptimeMillis()});
+            openStacks.add(r.stackId);
+        } else if (r.type == R_CARD && r.item != null) {
+            if (expanded.contains(r.item.key)) return true;
+            expanded.add(r.item.key);
+        } else {
+            return false;
+        }
+        laidOut = false;
+        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        invalidate();
+        return true;
     }
 
     /** Is the finger on the progress bar of the player (a bit of room around it)? */

@@ -14,9 +14,9 @@
 
 .field static final GRID_W:F = 318.69f
 
-.field static final PHONE_NEED_ABOVE_NAV:F = 805.0f
+.field static final PHONE_NEED_ABOVE_NAV:F = 638.2f
 
-.field static final PHONE_NEED_H:F = 845.0f
+.field static final PHONE_NEED_H:F = 678.2f
 
 .field static final SQUARE:F = 0.72f
 
@@ -381,7 +381,7 @@
     .line 163
     int-to-float v0, p2
 
-    const v2, 0x44534000    # 845.0f
+    const v2, 0x44298ccd    # 678.2f
 
     div-float/2addr v0, v2
 
@@ -396,7 +396,7 @@
 
     int-to-float v2, v2
 
-    const v3, 0x44494000    # 805.0f
+    const v3, 0x441f8ccd    # 638.2f
 
     div-float/2addr v2, v3
 
