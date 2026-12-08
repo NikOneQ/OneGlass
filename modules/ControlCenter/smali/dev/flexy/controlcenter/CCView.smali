@@ -14188,7 +14188,8 @@
 
     iget v1, p0, Ldev/flexy/controlcenter/CCView;->fwdY:F
 
-    invoke-static {p1, v0, v1}, Ldev/flexy/controlcenter/PanelSwitch;->touch(Landroid/view/MotionEvent;FF)V
+    # 3.03: the release springs the panels to their end or back (PanelSpring)
+    invoke-static {p1, v0, v1}, Ldev/flexy/controlcenter/PanelSpring;->touch(Landroid/view/MotionEvent;FF)V
 
     goto :goto_9
 .end method

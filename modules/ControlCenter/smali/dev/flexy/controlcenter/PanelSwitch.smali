@@ -163,6 +163,9 @@
     .registers 16
 
     .prologue
+    # 3.03: PanelSpring needs where One UI's drag starts
+    invoke-static {p0, p1, p4}, Ldev/flexy/controlcenter/PanelSpring;->onBegin(JF)V
+
     const/4 v9, 0x0
 
     const/4 v4, 0x0

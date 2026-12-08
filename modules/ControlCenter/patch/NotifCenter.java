@@ -2089,19 +2089,13 @@ final class NotifCenter extends View {
 
     /** 2.99: the tab changed since the rows were last settled. */
     private boolean tabFresh;
-    /** 3.02: a stack was opened since the rows were last settled. */
-    private boolean stackFresh;
 
     private void settleRows() {
         boolean opening = t < END;
         Set<String> keys = new HashSet<>();
-        int fromStack = 0;
         long nowMs = SystemClock.uptimeMillis();
         boolean fresh = tabFresh && !opening;
         tabFresh = false;
-        boolean unfold = stackFresh && !opening && !fresh;
-        stackFresh = false;
-        boolean frontDone = false;
         int k0 = 0;
         for (Row r : rows) {
             keys.add(r.key);
@@ -2122,26 +2116,6 @@ final class NotifCenter extends View {
                 continue;
             }
             if (m != null) continue;
-            if (unfold) {
-                Float from = stackedAt.get(r.key);
-                if (from != null && !frontDone && r.type == R_CARD) {
-                    // the front card: from where it was in the stack
-                    frontDone = true;
-                    moving.put(r.key, new float[]{from, 0f, 1f});
-                    if (r.item != null) grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
-                    emerging.add(r.key);
-                    continue;
-                }
-                boolean calm = Motion.reduced();
-                moving.put(r.key, new float[]{calm ? r.y : r.y + 10f * u, 0f, 0f});
-                if (r.item != null && r.type == R_CARD) {
-                    grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
-                }
-                if (r.type == R_CARD || r.type == R_STACK) emerging.add(r.key);
-                int k = Math.min(k0++, 8);
-                if (k > 0 && !calm) holdUntil.put(r.key, nowMs + 30L * k);
-                continue;
-            }
             if (opening) {
                 moving.put(r.key, new float[]{r.y, 0f, 1f});
             } else {
@@ -2150,11 +2124,6 @@ final class NotifCenter extends View {
                         : new float[]{r.y, 0f, 0f});
                 Float sc = stackedScale.get(r.key);
                 if (from != null) emerging.add(r.key);
-                if (from != null && !Motion.legacy && !Motion.reduced()) {
-                    // 2.97: a short cascade, the front card first
-                    int k = Math.min(fromStack++, 6);
-                    if (k > 0) holdUntil.put(r.key, nowMs + 26L * k);
-                }
                 if (from != null && r.item != null && r.type == R_CARD) {
                     grow.put(r.key, new float[]{r.item.h, 0f, sc != null ? sc : 1f, 0f});
                 }
@@ -2175,8 +2144,10 @@ final class NotifCenter extends View {
         boolean busy = false;
         // 2.92: softer (k 60, c 11.6 = 7.75 rad/s, 0.75): about 0.6 s with a slight overshoot,
         // so the rows moving as a stack or a card opens are seen (from the old Fold build).
-        float w = 7.75f;
-        float z = Motion.reduced() ? 1f : 0.75f;
+        // 3.03: as in ControlCenter73_1.zip: AnimationKit's content spring (0.3 s, 0.8);
+        // "Старые анимации": 2.92's soft one (k 60, c 11.6)
+        float w = (float) Math.sqrt(Motion.rowK());
+        float z = Motion.rowC() / (2f * w);
         long nowMs = SystemClock.uptimeMillis();
         for (Row r : rows) {
             float[] m = moving.get(r.key);
@@ -4493,9 +4464,6 @@ final class NotifCenter extends View {
                 t = Math.max(t, END);
                 badgeFade.put(r.item.key, new long[]{r.stackItems.size(), SystemClock.uptimeMillis()});
                 openStacks.add(r.stackId);
-                // 3.02: the front card moves down, the rows below slide down, the other cards
-                // appear in place one after another, uncovered by the rows sliding away
-                if (!Motion.legacy) stackFresh = true;
                 laidOut = false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
                 invalidate();

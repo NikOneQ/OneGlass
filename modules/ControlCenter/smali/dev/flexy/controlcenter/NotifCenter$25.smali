@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 5004
+    .line 4972
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$25;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$25;->val$go:Ljava/lang/Runnable;
@@ -58,11 +58,11 @@
 .method public onClick(Landroid/view/View;)V
     .registers 2
 
-    .line 5007
+    .line 4975
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$25;->val$go:Ljava/lang/Runnable;
 
     invoke-interface {p1}, Ljava/lang/Runnable;->run()V
 
-    .line 5008
+    .line 4976
     return-void
 .end method
