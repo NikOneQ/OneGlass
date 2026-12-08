@@ -2080,14 +2080,35 @@ final class NotifCenter extends View {
     }
 
     /** New rows start where they are (or where their stack was); gone rows are forgotten. */
+    /** 2.99: the tab changed since the rows were last settled. */
+    private boolean tabFresh;
+
     private void settleRows() {
         boolean opening = t < END;
         Set<String> keys = new HashSet<>();
         int fromStack = 0;
         long nowMs = SystemClock.uptimeMillis();
+        boolean fresh = tabFresh && !opening;
+        tabFresh = false;
+        int k0 = 0;
         for (Row r : rows) {
             keys.add(r.key);
             float[] m = moving.get(r.key);
+            if (fresh) {
+                // 2.99: the other tab: rows that stay where they were stay; the others appear in
+                // place, rising a little and fading in one after another (nothing flies over the
+                // list from a stack of the tab before).
+                if (m != null && Math.abs(m[0] - r.y) <= 1f * u && m[2] >= 1f) continue;
+                boolean calm = Motion.reduced();
+                moving.put(r.key, new float[]{calm ? r.y : r.y + 12f * u, 0f, 0f});
+                if (r.item != null && r.type == R_CARD) {
+                    grow.put(r.key, new float[]{r.item.h, 0f, 1f, 0f});
+                }
+                int k = Math.min(k0++, 8);
+                if (k > 0 && !calm) holdUntil.put(r.key, nowMs + 22L * k);
+                else holdUntil.remove(r.key);
+                continue;
+            }
             if (m != null) continue;
             if (opening) {
                 moving.put(r.key, new float[]{r.y, 0f, 1f});
@@ -4404,6 +4425,7 @@ final class NotifCenter extends View {
     private void slideTab(int t) {
         if (t != tab) {
             tab = t;
+            tabFresh = true;
             laidOut = false;
             scrollY = 0f;
             performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
@@ -4429,6 +4451,7 @@ final class NotifCenter extends View {
     private void setTab(int t) {
         if (t == tab) return;
         tab = t;
+        tabFresh = true;
         laidOut = false;
         scrollY = 0f;
         if (tabAnim != null) tabAnim.cancel();
