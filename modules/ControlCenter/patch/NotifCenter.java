@@ -1998,7 +1998,20 @@ final class NotifCenter extends View {
         if (!any) y = add(R_EMPTY, "empty", order, y + 34f * u, 40f * u, null);
         y += 48f * u;
         maxScroll = Math.max(0f, y - h);
-        scrollY = Math.max(0f, Math.min(maxScroll, scrollY));
+        if (mode == M_SCROLL) {
+            // 3.05: laid out again under the finger (a notification updated, as the screen
+            // recording's timer every second): the finger's own offset holds, banded at the new
+            // end (clamping here made the list jump for a frame while it was pulled past its end)
+            scrollY = banded(dragScroll);
+        } else if (!scroller.isFinished()) {
+            // a fling: it runs on (computeScroll keeps it near the ends)
+        } else if (scrollY > maxScroll && t >= END && !Motion.reduced()) {
+            // 3.05: the list got shorter (a stack closed, a card went): it springs to its new
+            // end with the rows instead of jumping there (every row jumped down, then moved up)
+            bandBack(0f);
+        } else if (bandAnim == null || !bandAnim.isRunning()) {
+            scrollY = Math.max(0f, Math.min(maxScroll, scrollY));
+        }
         settleRows();
     }
 
