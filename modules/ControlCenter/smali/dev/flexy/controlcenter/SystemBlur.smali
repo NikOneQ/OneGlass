@@ -4204,6 +4204,11 @@
 
     move-result v2
 
+    # 2.94: glass transparency scales the blur (GlassLook)
+    invoke-static {v2}, Ldev/flexy/controlcenter/GlassLook;->blur(F)F
+
+    move-result v2
+
     .line 716
     sget-boolean v0, Ldev/flexy/controlcenter/ControlCenter;->slideFallback:Z
 

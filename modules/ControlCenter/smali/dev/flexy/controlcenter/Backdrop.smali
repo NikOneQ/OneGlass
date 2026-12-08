@@ -1394,6 +1394,11 @@
     .line 667
     sget v0, Ldev/flexy/controlcenter/Backdrop;->sigmaPx:F
 
+    # 2.94: glass transparency scales the blur (GlassLook)
+    invoke-static {v0}, Ldev/flexy/controlcenter/GlassLook;->blur(F)F
+
+    move-result v0
+
     mul-float/2addr v0, v11
 
     invoke-static {v1, v0}, Ldev/flexy/controlcenter/Backdrop;->blur(Landroid/graphics/Bitmap;F)Landroid/graphics/Bitmap;
@@ -1408,6 +1413,11 @@
     .line 671
     :try_start_ab
     sget v0, Ldev/flexy/controlcenter/Backdrop;->sigmaPx:F
+
+    # 2.94: glass transparency scales the blur (GlassLook)
+    invoke-static {v0}, Ldev/flexy/controlcenter/GlassLook;->blur(F)F
+
+    move-result v0
 
     mul-float/2addr v0, v11
 

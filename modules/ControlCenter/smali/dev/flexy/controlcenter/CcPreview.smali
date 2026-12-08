@@ -996,6 +996,11 @@
     .line 426
     const v1, 0x1fffffff
 
+    # 2.94: the preview follows the glass transparency slider
+    invoke-static {v1}, Ldev/flexy/controlcenter/GlassLook;->preview(I)I
+
+    move-result v1
+
     iput v1, v0, Ldev/flexy/controlcenter/GlassPaint;->surface:I
 
     .line 427

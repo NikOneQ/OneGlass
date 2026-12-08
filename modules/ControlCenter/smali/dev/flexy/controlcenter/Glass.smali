@@ -6650,6 +6650,11 @@
 .method draw(Landroid/graphics/Canvas;Ldev/flexy/controlcenter/Glass$Look;Landroid/graphics/RectF;FZFLdev/flexy/controlcenter/Glass$Press;)V
     .registers 20
 
+    # 2.94: glass transparency and the iOS 27 edge (GlassLook)
+    invoke-static {p2}, Ldev/flexy/controlcenter/GlassLook;->adjust(Ldev/flexy/controlcenter/Glass$Look;)Ldev/flexy/controlcenter/Glass$Look;
+
+    move-result-object p2
+
     .prologue
     .line 1875
     const/4 v6, 0x0
@@ -7630,6 +7635,11 @@
 .method drawMerged(Landroid/graphics/Canvas;Ldev/flexy/controlcenter/Glass$Look;Landroid/graphics/RectF;FZLandroid/graphics/RectF;FZFFLdev/flexy/controlcenter/Glass$Press;)V
     .registers 12
 
+    # 2.94: glass transparency and the iOS 27 edge (GlassLook)
+    invoke-static {p2}, Ldev/flexy/controlcenter/GlassLook;->adjust(Ldev/flexy/controlcenter/Glass$Look;)Ldev/flexy/controlcenter/Glass$Look;
+
+    move-result-object p2
+
     .prologue
     .line 1889
     invoke-direct/range {p0 .. p11}, Ldev/flexy/controlcenter/Glass;->drawShapes(Landroid/graphics/Canvas;Ldev/flexy/controlcenter/Glass$Look;Landroid/graphics/RectF;FZLandroid/graphics/RectF;FZFFLdev/flexy/controlcenter/Glass$Press;)V
@@ -8027,6 +8037,11 @@
 
 .method groupAdd(Ldev/flexy/controlcenter/Glass$Look;Landroid/graphics/RectF;FZFFLdev/flexy/controlcenter/Glass$Press;Z)Z
     .registers 17
+
+    # 2.94: glass transparency and the iOS 27 edge (GlassLook)
+    invoke-static {p1}, Ldev/flexy/controlcenter/GlassLook;->adjust(Ldev/flexy/controlcenter/Glass$Look;)Ldev/flexy/controlcenter/Glass$Look;
+
+    move-result-object p1
 
     .prologue
     .line 2341

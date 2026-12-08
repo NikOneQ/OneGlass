@@ -3871,6 +3871,11 @@
 
     move-result v1
 
+    # 2.94: the glass bits out of the raw column (GlassLook); the module's own value is bit 1
+    invoke-static {v1}, Ldev/flexy/controlcenter/GlassLook;->unpack(I)I
+
+    move-result v1
+
     if-eqz v1, :cond_85
 
     move v1, v7

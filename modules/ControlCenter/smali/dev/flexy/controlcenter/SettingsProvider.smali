@@ -391,6 +391,15 @@
 
     const/4 v2, 0x4
 
+    # 2.94: bits of ios_motion: 4 = iOS 27 edge, 8..15 = glass transparency + 1 (GlassLook)
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/SettingsProvider;->getContext()Landroid/content/Context;
+
+    move-result-object v6
+
+    invoke-static {v6, v1}, Ldev/flexy/controlcenter/GlassLook;->packWith(Landroid/content/Context;I)I
+
+    move-result v1
+
     .line 90
     invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
@@ -449,6 +458,18 @@
 
     move-result-object v0
 
+    # 2.94: glass settings from the shell (GlassLook.update)
+    invoke-static {v0, p2}, Ldev/flexy/controlcenter/GlassLook;->update(Landroid/content/Context;Landroid/content/ContentValues;)Z
+
+    move-result v1
+
+    if-eqz v1, :glass_no
+
+    const/4 v1, 0x1
+
+    return v1
+
+    :glass_no
     invoke-static {v0, p1, p2}, Ldev/flexy/controlcenter/NcIcons;->update(Landroid/content/Context;Landroid/net/Uri;Landroid/content/ContentValues;)I
 
     move-result v0

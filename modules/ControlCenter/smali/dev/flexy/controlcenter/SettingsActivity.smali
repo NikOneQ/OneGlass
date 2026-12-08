@@ -933,6 +933,9 @@
     invoke-virtual/range {v0 .. v5}, Ldev/flexy/controlcenter/Rows;->toggleRow(Ldev/flexy/controlcenter/Rows$Card;Ljava/lang/String;Ljava/lang/String;ZLdev/flexy/controlcenter/GlassToggle$Listener;)Ldev/flexy/controlcenter/Rows$Row;
 
     .line 600
+    # 2.94: Liquid Glass (iOS 27) section (GlassLook)
+    invoke-static {p0, v1, p1}, Ldev/flexy/controlcenter/GlassLook;->addRows(Landroid/app/Activity;Ljava/lang/Object;Landroid/widget/LinearLayout;)V
+
     return-void
 
     :cond_77
