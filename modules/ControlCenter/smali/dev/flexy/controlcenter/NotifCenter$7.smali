@@ -21,7 +21,7 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 983
+    .line 986
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -32,11 +32,11 @@
 .method public onPreDraw()Z
     .registers 2
 
-    .line 986
+    .line 989
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->guard()V
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1100()V
 
-    .line 987
+    .line 990
     const/4 v0, 0x1
 
     return v0

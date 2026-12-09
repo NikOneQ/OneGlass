@@ -518,6 +518,8 @@ final class NotifCenter extends View {
     private final Map<String, String> labels = new HashMap<>();
     private Runnable longPress;
     private boolean longFired;
+    /** 3.09: the touch came down on a list still moving (fling / band): it only stops it, no tap (as iOS). */
+    private boolean downCaught;
     private int lyOrder;
     private boolean lyAny;
     private float progress;
@@ -722,6 +724,7 @@ final class NotifCenter extends View {
                 n += XposedBridge.hookAllMethods(c, m, catchIt).size();
             }
             XLog.i("notification center: " + n + " listener hooks");
+            NcTapGuard.install(cl); // 3.09: no One UI clicks on its hidden notifications under ours
         } catch (Throwable t) {
             XLog.e("notification center: no " + LISTENER, t);
         }
@@ -3790,6 +3793,7 @@ final class NotifCenter extends View {
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (pageBusy) return true;
+                downCaught = !scroller.isFinished() || (bandAnim != null && bandAnim.isRunning());
                 scroller.forceFinished(true);
                 if (bandAnim != null) bandAnim.cancel();
                 downX = x;
@@ -3915,7 +3919,7 @@ final class NotifCenter extends View {
                         mode = M_PAGE;
                         requestDisallow(true);
                         beginPage(ev);
-                    } else if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f
+                    } else if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)
                             && downRow != null && (downRow.type == R_CARD
                             || downRow.type == R_STACK)) {
                         mode = M_SWIPE;
@@ -4007,7 +4011,7 @@ final class NotifCenter extends View {
                         && downRow.item != null) {
                     // 3.04: a card caught mid-way and let go: it goes on back (no tap)
                     settle(downRow.item.key, 0f, false);
-                } else if (mode == M_NONE && !longFired) {
+                } else if (mode == M_NONE && !longFired && !downCaught) {
                     tap(x, y);
                 }
                 endTouch();
