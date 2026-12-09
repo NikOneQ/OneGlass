@@ -23,6 +23,9 @@ final class TileDrop {
      * leaves them alone.
      */
     static void dropIn() {
+        if (FoldPrefs.swipe) {
+            return; // 3.09: the rows come down with the slide itself (RowDrop.slide)
+        }
         try {
             final CCView cc = ControlCenter.current();
             if (cc == null || cc.getHeight() <= 0) {

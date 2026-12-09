@@ -203,19 +203,44 @@ final class CcClose {
         anim.start();
     }
 
-    /** Each row up by the lift, tucking away (smaller, fading) as it reaches the top of the grid. */
     private static void apply(CCView cc) throws Exception {
+        rows(cc, lift, k());
+    }
+
+    /**
+     * RowDrop.slide: the rows at p (0 all tucked away under the top of the grid ... 1 in place), as the close
+     * played backwards: they come down from under the top one after another.
+     */
+    static void rowsAt(CCView cc, float p) {
+        try {
+            fields(cc);
+            List<?> pages = (List<?>) fPages.get(cc);
+            if (pages == null || pages.isEmpty()) return;
+            int last = 0;
+            for (Object m : (List<?>) pages.get(0)) {
+                if (!fHidden.getBoolean(m)) last = Math.max(last, fRow.getInt(m));
+            }
+            float pt = cc.pt();
+            float span = (last + 1) * (cc.u() + cc.gap()) + (TUCK_PT + 6f) * pt;
+            float q = Math.max(0f, Math.min(1f, p));
+            rows(cc, (1f - q) * span, 1f - q);
+        } catch (Throwable th) {
+            XLog.e("cc rows at", th);
+        }
+    }
+
+    /** Each row up by l, tucking away (smaller, fading) as it reaches the top of the grid. */
+    private static void rows(CCView cc, float l, float kk) throws Exception {
         List<?> pages = (List<?>) fPages.get(cc);
         if (pages == null || pages.isEmpty()) return;
         float pt = cc.pt();
         float top = cc.gridTop();
         float pitch = cc.u() + cc.gap();
         float edge = top - 6f * pt;
-        float l = lift;
         for (Object m : (List<?>) pages.get(0)) {
             if (fHidden.getBoolean(m)) continue;
             float y = top + fRow.getInt(m) * pitch - l;
-            float tuck = l <= 0.5f ? 0f : Math.max(0f, Math.min(1f, (edge - y) / (TUCK_PT * pt) + 0.15f * k()));
+            float tuck = l <= 0.5f ? 0f : Math.max(0f, Math.min(1f, (edge - y) / (TUCK_PT * pt) + 0.15f * kk));
             fDy.setFloat(m, -l);
             fScale.setFloat(m, 1f - 0.12f * tuck);
             fAlpha.setFloat(m, 1f - tuck);

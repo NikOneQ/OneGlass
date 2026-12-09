@@ -155,7 +155,10 @@ final class FoldPrefs {
 
     /** CCView.rowsWanted: no row layer while the panels slide or the rows drop in. */
     static boolean rowsOff() {
-        return swipe && (ControlCenter.splitState == 2 || RowDrop.active());
+        if (CcClose.frame(ControlCenter.current())) {
+            return true; // 3.09: Control Center closing by the finger (whatever the settings)
+        }
+        return swipe && (RowDrop.active() | ControlCenter.splitState == 2);
     }
 
     /** CCView.startSwipe: big screens, quick settings → notifications with the finger. */

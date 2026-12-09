@@ -239,7 +239,7 @@
         }
     .end annotation
 
-    .line 187
+    .line 190
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -257,7 +257,7 @@
 
     aget-object v3, v0, v2
 
-    .line 188
+    .line 191
     invoke-virtual {v3}, Ljava/lang/reflect/Method;->getName()Ljava/lang/String;
 
     move-result-object v4
@@ -276,25 +276,25 @@
 
     if-ne v4, p2, :cond_28
 
-    .line 189
+    .line 192
     const/4 p1, 0x1
 
     invoke-virtual {v3, p1}, Ljava/lang/reflect/Method;->setAccessible(Z)V
 
-    .line 190
+    .line 193
     invoke-virtual {v3, p0, p3}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object p0
 
     return-object p0
 
-    .line 187
+    .line 190
     :cond_28
     add-int/lit8 v2, v2, 0x1
 
     goto :goto_a
 
-    .line 193
+    .line 196
     :cond_2b
     new-instance p0, Ljava/lang/NoSuchMethodException;
 
@@ -363,7 +363,7 @@
 .method static ccTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z
     .registers 3
 
-    .line 168
+    .line 171
     sget-boolean v0, Ldev/flexy/controlcenter/FoldPrefs;->swipe:Z
 
     if-eqz v0, :cond_c
@@ -393,7 +393,7 @@
         }
     .end annotation
 
-    .line 197
+    .line 200
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -402,12 +402,12 @@
 
     move-result-object p1
 
-    .line 198
+    .line 201
     const/4 v0, 0x1
 
     invoke-virtual {p1, v0}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 199
+    .line 202
     invoke-virtual {p1, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object p0
@@ -479,7 +479,7 @@
 .method static replaying()Z
     .registers 1
 
-    .line 173
+    .line 176
     sget-boolean v0, Ldev/flexy/controlcenter/FoldPrefs;->swipe:Z
 
     if-eqz v0, :cond_c
@@ -502,35 +502,61 @@
 .end method
 
 .method static rowsOff()Z
-    .registers 2
+    .registers 5
 
     .line 158
+    invoke-static {}, Ldev/flexy/controlcenter/ControlCenter;->current()Ldev/flexy/controlcenter/CCView;
+
+    move-result-object v0
+
+    invoke-static {v0}, Ldev/flexy/controlcenter/CcClose;->frame(Landroid/view/View;)Z
+
+    move-result v0
+
+    const/4 v1, 0x1
+
+    if-eqz v0, :cond_c
+
+    .line 159
+    return v1
+
+    .line 161
+    :cond_c
     sget-boolean v0, Ldev/flexy/controlcenter/FoldPrefs;->swipe:Z
 
-    if-eqz v0, :cond_11
+    const/4 v2, 0x0
 
-    sget v0, Ldev/flexy/controlcenter/ControlCenter;->splitState:I
-
-    const/4 v1, 0x2
-
-    if-eq v0, v1, :cond_f
+    if-eqz v0, :cond_21
 
     invoke-static {}, Ldev/flexy/controlcenter/RowDrop;->active()Z
 
     move-result v0
 
-    if-eqz v0, :cond_11
+    sget v3, Ldev/flexy/controlcenter/ControlCenter;->splitState:I
 
-    :cond_f
-    const/4 v0, 0x1
+    const/4 v4, 0x2
 
-    goto :goto_12
+    if-ne v3, v4, :cond_1c
 
-    :cond_11
-    const/4 v0, 0x0
+    move v3, v1
 
-    :goto_12
-    return v0
+    goto :goto_1d
+
+    :cond_1c
+    move v3, v2
+
+    :goto_1d
+    or-int/2addr v0, v3
+
+    if-eqz v0, :cond_21
+
+    goto :goto_22
+
+    :cond_21
+    move v1, v2
+
+    :goto_22
+    return v1
 .end method
 
 .method static scrimAlpha(I)I
@@ -629,7 +655,7 @@
 .method static startToNc(Ldev/flexy/controlcenter/CCView;Landroid/view/MotionEvent;F)Z
     .registers 4
 
-    .line 163
+    .line 166
     sget-boolean v0, Ldev/flexy/controlcenter/FoldPrefs;->swipe:Z
 
     if-eqz v0, :cond_c
@@ -654,7 +680,7 @@
 .method static tintArgs([Ljava/lang/Object;)[Ljava/lang/Object;
     .registers 2
 
-    .line 178
+    .line 181
     sget-boolean v0, Ldev/flexy/controlcenter/FoldPrefs;->swipe:Z
 
     if-eqz v0, :cond_8
@@ -830,7 +856,7 @@
 .method static windowBlur(F)F
     .registers 2
 
-    .line 183
+    .line 186
     sget-boolean v0, Ldev/flexy/controlcenter/FoldPrefs;->swipe:Z
 
     if-eqz v0, :cond_8

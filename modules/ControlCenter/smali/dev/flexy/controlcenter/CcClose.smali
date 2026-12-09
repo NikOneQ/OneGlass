@@ -133,224 +133,43 @@
 .end method
 
 .method private static apply(Ldev/flexy/controlcenter/CCView;)V
-    .registers 13
+    .registers 3
     .annotation system Ldalvik/annotation/Throws;
         value = {
             Ljava/lang/Exception;
         }
     .end annotation
 
-    .line 208
-    sget-object v0, Ldev/flexy/controlcenter/CcClose;->fPages:Ljava/lang/reflect/Field;
-
-    invoke-virtual {v0, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    check-cast v0, Ljava/util/List;
-
-    .line 209
-    if-eqz v0, :cond_96
-
-    invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
-
-    move-result v1
-
-    if-eqz v1, :cond_12
-
-    goto/16 :goto_96
-
-    .line 210
-    :cond_12
-    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->pt()F
-
-    move-result v1
-
-    .line 211
-    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->gridTop()F
-
-    move-result v2
-
-    .line 212
-    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->u()F
-
-    move-result v3
-
-    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->gap()F
-
-    move-result v4
-
-    add-float/2addr v3, v4
-
-    .line 213
-    const/high16 v4, 0x40c00000    # 6.0f
-
-    mul-float/2addr v4, v1
-
-    sub-float v4, v2, v4
-
-    .line 214
-    sget v5, Ldev/flexy/controlcenter/CcClose;->lift:F
-
-    .line 215
-    const/4 v6, 0x0
-
-    invoke-interface {v0, v6}, Ljava/util/List;->get(I)Ljava/lang/Object;
-
-    move-result-object v0
-
-    check-cast v0, Ljava/util/List;
-
-    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
-
-    move-result-object v0
-
-    :goto_35
-    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
-
-    move-result v6
-
-    if-eqz v6, :cond_8b
-
-    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-
-    move-result-object v6
-
-    .line 216
-    sget-object v7, Ldev/flexy/controlcenter/CcClose;->fHidden:Ljava/lang/reflect/Field;
-
-    invoke-virtual {v7, v6}, Ljava/lang/reflect/Field;->getBoolean(Ljava/lang/Object;)Z
-
-    move-result v7
-
-    if-eqz v7, :cond_48
-
-    goto :goto_35
-
-    .line 217
-    :cond_48
-    sget-object v7, Ldev/flexy/controlcenter/CcClose;->fRow:Ljava/lang/reflect/Field;
-
-    invoke-virtual {v7, v6}, Ljava/lang/reflect/Field;->getInt(Ljava/lang/Object;)I
-
-    move-result v7
-
-    int-to-float v7, v7
-
-    mul-float/2addr v7, v3
-
-    add-float/2addr v7, v2
-
-    sub-float/2addr v7, v5
-
-    .line 218
-    const/high16 v8, 0x3f000000    # 0.5f
-
-    cmpg-float v8, v5, v8
-
-    const/4 v9, 0x0
-
-    const/high16 v10, 0x3f800000    # 1.0f
-
-    if-gtz v8, :cond_5c
-
-    goto :goto_73
-
-    :cond_5c
-    sub-float v7, v4, v7
-
-    const/high16 v8, 0x428c0000    # 70.0f
-
-    mul-float/2addr v8, v1
-
-    div-float/2addr v7, v8
-
-    const v8, 0x3e19999a    # 0.15f
+    .line 207
+    sget v0, Ldev/flexy/controlcenter/CcClose;->lift:F
 
     invoke-static {}, Ldev/flexy/controlcenter/CcClose;->k()F
 
-    move-result v11
+    move-result v1
 
-    mul-float/2addr v11, v8
+    invoke-static {p0, v0, v1}, Ldev/flexy/controlcenter/CcClose;->rows(Ldev/flexy/controlcenter/CCView;FF)V
 
-    add-float/2addr v7, v11
-
-    invoke-static {v10, v7}, Ljava/lang/Math;->min(FF)F
-
-    move-result v7
-
-    invoke-static {v9, v7}, Ljava/lang/Math;->max(FF)F
-
-    move-result v9
-
-    .line 219
-    :goto_73
-    sget-object v7, Ldev/flexy/controlcenter/CcClose;->fDy:Ljava/lang/reflect/Field;
-
-    neg-float v8, v5
-
-    invoke-virtual {v7, v6, v8}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
-
-    .line 220
-    sget-object v7, Ldev/flexy/controlcenter/CcClose;->fScale:Ljava/lang/reflect/Field;
-
-    const v8, 0x3df5c28f    # 0.12f
-
-    mul-float/2addr v8, v9
-
-    sub-float v8, v10, v8
-
-    invoke-virtual {v7, v6, v8}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
-
-    .line 221
-    sget-object v7, Ldev/flexy/controlcenter/CcClose;->fAlpha:Ljava/lang/reflect/Field;
-
-    sub-float/2addr v10, v9
-
-    invoke-virtual {v7, v6, v10}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
-
-    .line 222
-    goto :goto_35
-
-    .line 223
-    :cond_8b
-    sget-object v0, Ldev/flexy/controlcenter/CcClose;->fRecW:Ljava/lang/reflect/Field;
-
-    if-eqz v0, :cond_95
-
-    sget-object v0, Ldev/flexy/controlcenter/CcClose;->fRecW:Ljava/lang/reflect/Field;
-
-    const/4 v1, -0x1
-
-    invoke-virtual {v0, p0, v1}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
-
-    .line 224
-    :cond_95
-    return-void
-
-    .line 209
-    :cond_96
-    :goto_96
+    .line 208
     return-void
 .end method
 
 .method private static disallow(Ldev/flexy/controlcenter/CCView;)V
     .registers 1
 
-    .line 259
+    .line 284
     :try_start_0
     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->disallowShade()V
     :try_end_3
     .catchall {:try_start_0 .. :try_end_3} :catchall_4
 
-    .line 262
+    .line 287
     goto :goto_5
 
-    .line 260
+    .line 285
     :catchall_4
     move-exception p0
 
-    .line 263
+    .line 288
     :goto_5
     return-void
 .end method
@@ -467,17 +286,17 @@
         }
     .end annotation
 
-    .line 296
+    .line 321
     invoke-virtual {p0, p1}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
 
     move-result-object p0
 
-    .line 297
+    .line 322
     const/4 p1, 0x1
 
     invoke-virtual {p0, p1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 298
+    .line 323
     return-object p0
 .end method
 
@@ -530,18 +349,18 @@
         }
     .end annotation
 
-    .line 271
+    .line 296
     sget-object p0, Ldev/flexy/controlcenter/CcClose;->fPages:Ljava/lang/reflect/Field;
 
     if-eqz p0, :cond_5
 
     return-void
 
-    .line 272
+    .line 297
     :cond_5
     const-class p0, Ldev/flexy/controlcenter/CCView;
 
-    .line 273
+    .line 298
     const-string v0, "pages"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -550,7 +369,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fPages:Ljava/lang/reflect/Field;
 
-    .line 274
+    .line 299
     const-string v0, "page"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -559,7 +378,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fPage:Ljava/lang/reflect/Field;
 
-    .line 275
+    .line 300
     const-string v0, "editing"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -568,7 +387,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fEditing:Ljava/lang/reflect/Field;
 
-    .line 276
+    .line 301
     const-string v0, "longDone"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -577,7 +396,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fLongDone:Ljava/lang/reflect/Field;
 
-    .line 277
+    .line 302
     const-string v0, "closing"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -586,7 +405,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fClosing:Ljava/lang/reflect/Field;
 
-    .line 278
+    .line 303
     const-string v0, "velocity"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -595,7 +414,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fVelocity:Ljava/lang/reflect/Field;
 
-    .line 279
+    .line 304
     const-string v0, "touchSlop"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -604,7 +423,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fSlop:Ljava/lang/reflect/Field;
 
-    .line 280
+    .line 305
     const-string v0, "dragging"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -613,7 +432,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fDragging:Ljava/lang/reflect/Field;
 
-    .line 281
+    .line 306
     const-string v0, "paging"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -622,7 +441,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fPaging:Ljava/lang/reflect/Field;
 
-    .line 283
+    .line 308
     :try_start_4f
     const-string v0, "recW"
 
@@ -634,19 +453,19 @@
     :try_end_57
     .catchall {:try_start_4f .. :try_end_57} :catchall_58
 
-    .line 286
+    .line 311
     goto :goto_5c
 
-    .line 284
+    .line 309
     :catchall_58
     move-exception v0
 
-    .line 285
+    .line 310
     const/4 v0, 0x0
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fRecW:Ljava/lang/reflect/Field;
 
-    .line 287
+    .line 312
     :goto_5c
     const/4 v0, 0x0
 
@@ -660,7 +479,7 @@
 
     move-result-object p0
 
-    .line 288
+    .line 313
     const-string v0, "row"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -669,7 +488,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fRow:Ljava/lang/reflect/Field;
 
-    .line 289
+    .line 314
     const-string v0, "editDy"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -678,7 +497,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fDy:Ljava/lang/reflect/Field;
 
-    .line 290
+    .line 315
     const-string v0, "editScale"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -687,7 +506,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fScale:Ljava/lang/reflect/Field;
 
-    .line 291
+    .line 316
     const-string v0, "editAlpha"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -696,7 +515,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->fAlpha:Ljava/lang/reflect/Field;
 
-    .line 292
+    .line 317
     const-string v0, "hidden"
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/CcClose;->f(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -705,7 +524,7 @@
 
     sput-object p0, Ldev/flexy/controlcenter/CcClose;->fHidden:Ljava/lang/reflect/Field;
 
-    .line 293
+    .line 318
     return-void
 .end method
 
@@ -1019,7 +838,7 @@
 .method private static reset(Ldev/flexy/controlcenter/CCView;)V
     .registers 8
 
-    .line 227
+    .line 252
     sget-object v0, Ldev/flexy/controlcenter/CcClose;->anim:Landroid/animation/ValueAnimator;
 
     if-eqz v0, :cond_19
@@ -1046,7 +865,7 @@
 
     return-void
 
-    .line 228
+    .line 253
     :cond_19
     sget-object v0, Ldev/flexy/controlcenter/CcClose;->anim:Landroid/animation/ValueAnimator;
 
@@ -1056,13 +875,13 @@
 
     invoke-virtual {v0}, Landroid/animation/ValueAnimator;->cancel()V
 
-    .line 229
+    .line 254
     :cond_22
     const/4 v0, 0x0
 
     sput-object v0, Ldev/flexy/controlcenter/CcClose;->anim:Landroid/animation/ValueAnimator;
 
-    .line 230
+    .line 255
     sget v0, Ldev/flexy/controlcenter/CcClose;->lift:F
 
     const/4 v1, 0x0
@@ -1088,35 +907,35 @@
     :goto_34
     const/4 v0, 0x1
 
-    .line 231
+    .line 256
     :goto_35
     sput v1, Ldev/flexy/controlcenter/CcClose;->lift:F
 
-    .line 232
+    .line 257
     sput v1, Ldev/flexy/controlcenter/CcClose;->base:F
 
-    .line 233
+    .line 258
     sput-boolean v2, Ldev/flexy/controlcenter/CcClose;->tracking:Z
 
-    .line 234
+    .line 259
     sput-boolean v2, Ldev/flexy/controlcenter/CcClose;->out:Z
 
-    .line 235
+    .line 260
     sput-boolean v2, Ldev/flexy/controlcenter/CcClose;->sent:Z
 
-    .line 236
+    .line 261
     if-eqz v0, :cond_9a
 
     if-nez p0, :cond_44
 
     goto :goto_9a
 
-    .line 238
+    .line 263
     :cond_44
     :try_start_44
     invoke-static {p0}, Ldev/flexy/controlcenter/CcClose;->fields(Ldev/flexy/controlcenter/CCView;)V
 
-    .line 239
+    .line 264
     sget-object v0, Ldev/flexy/controlcenter/CcClose;->fPages:Ljava/lang/reflect/Field;
 
     invoke-virtual {v0, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
@@ -1125,10 +944,10 @@
 
     check-cast v0, Ljava/util/List;
 
-    .line 240
+    .line 265
     if-eqz v0, :cond_82
 
-    .line 241
+    .line 266
     invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object v0
@@ -1144,7 +963,7 @@
 
     move-result-object v3
 
-    .line 242
+    .line 267
     check-cast v3, Ljava/util/List;
 
     invoke-interface {v3}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -1162,31 +981,31 @@
 
     move-result-object v4
 
-    .line 243
+    .line 268
     sget-object v5, Ldev/flexy/controlcenter/CcClose;->fDy:Ljava/lang/reflect/Field;
 
     invoke-virtual {v5, v4, v1}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 244
+    .line 269
     sget-object v5, Ldev/flexy/controlcenter/CcClose;->fScale:Ljava/lang/reflect/Field;
 
     const/high16 v6, 0x3f800000    # 1.0f
 
     invoke-virtual {v5, v4, v6}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 245
+    .line 270
     sget-object v5, Ldev/flexy/controlcenter/CcClose;->fAlpha:Ljava/lang/reflect/Field;
 
     invoke-virtual {v5, v4, v6}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 246
+    .line 271
     goto :goto_65
 
-    .line 247
+    .line 272
     :cond_81
     goto :goto_55
 
-    .line 249
+    .line 274
     :cond_82
     sget-object v0, Ldev/flexy/controlcenter/CcClose;->fRecW:Ljava/lang/reflect/Field;
 
@@ -1198,41 +1017,387 @@
 
     invoke-virtual {v0, p0, v1}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
 
-    .line 250
+    .line 275
     :cond_8c
     invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->invalidate()V
 
-    .line 251
+    .line 276
     invoke-static {v2}, Ldev/flexy/controlcenter/SystemBlur;->update(Z)V
     :try_end_92
     .catchall {:try_start_44 .. :try_end_92} :catchall_93
 
-    .line 254
+    .line 279
     goto :goto_99
 
-    .line 252
+    .line 277
     :catchall_93
     move-exception p0
 
-    .line 253
+    .line 278
     const-string v0, "cc close reset"
 
     invoke-static {v0, p0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 255
+    .line 280
     :goto_99
     return-void
 
-    .line 236
+    .line 261
     :cond_9a
     :goto_9a
+    return-void
+.end method
+
+.method private static rows(Ldev/flexy/controlcenter/CCView;FF)V
+    .registers 13
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/lang/Exception;
+        }
+    .end annotation
+
+    .line 234
+    sget-object v0, Ldev/flexy/controlcenter/CcClose;->fPages:Ljava/lang/reflect/Field;
+
+    invoke-virtual {v0, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ljava/util/List;
+
+    .line 235
+    if-eqz v0, :cond_90
+
+    invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_12
+
+    goto/16 :goto_90
+
+    .line 236
+    :cond_12
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->pt()F
+
+    move-result v1
+
+    .line 237
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->gridTop()F
+
+    move-result v2
+
+    .line 238
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->u()F
+
+    move-result v3
+
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->gap()F
+
+    move-result v4
+
+    add-float/2addr v3, v4
+
+    .line 239
+    const/high16 v4, 0x40c00000    # 6.0f
+
+    mul-float/2addr v4, v1
+
+    sub-float v4, v2, v4
+
+    .line 240
+    const/4 v5, 0x0
+
+    invoke-interface {v0, v5}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ljava/util/List;
+
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v0
+
+    :goto_33
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v5
+
+    if-eqz v5, :cond_85
+
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v5
+
+    .line 241
+    sget-object v6, Ldev/flexy/controlcenter/CcClose;->fHidden:Ljava/lang/reflect/Field;
+
+    invoke-virtual {v6, v5}, Ljava/lang/reflect/Field;->getBoolean(Ljava/lang/Object;)Z
+
+    move-result v6
+
+    if-eqz v6, :cond_46
+
+    goto :goto_33
+
+    .line 242
+    :cond_46
+    sget-object v6, Ldev/flexy/controlcenter/CcClose;->fRow:Ljava/lang/reflect/Field;
+
+    invoke-virtual {v6, v5}, Ljava/lang/reflect/Field;->getInt(Ljava/lang/Object;)I
+
+    move-result v6
+
+    int-to-float v6, v6
+
+    mul-float/2addr v6, v3
+
+    add-float/2addr v6, v2
+
+    sub-float/2addr v6, p1
+
+    .line 243
+    const/high16 v7, 0x3f000000    # 0.5f
+
+    cmpg-float v7, p1, v7
+
+    const/4 v8, 0x0
+
+    const/high16 v9, 0x3f800000    # 1.0f
+
+    if-gtz v7, :cond_5a
+
+    goto :goto_6d
+
+    :cond_5a
+    sub-float v6, v4, v6
+
+    const/high16 v7, 0x428c0000    # 70.0f
+
+    mul-float/2addr v7, v1
+
+    div-float/2addr v6, v7
+
+    const v7, 0x3e19999a    # 0.15f
+
+    mul-float/2addr v7, p2
+
+    add-float/2addr v6, v7
+
+    invoke-static {v9, v6}, Ljava/lang/Math;->min(FF)F
+
+    move-result v6
+
+    invoke-static {v8, v6}, Ljava/lang/Math;->max(FF)F
+
+    move-result v8
+
+    .line 244
+    :goto_6d
+    sget-object v6, Ldev/flexy/controlcenter/CcClose;->fDy:Ljava/lang/reflect/Field;
+
+    neg-float v7, p1
+
+    invoke-virtual {v6, v5, v7}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
+
+    .line 245
+    sget-object v6, Ldev/flexy/controlcenter/CcClose;->fScale:Ljava/lang/reflect/Field;
+
+    const v7, 0x3df5c28f    # 0.12f
+
+    mul-float/2addr v7, v8
+
+    sub-float v7, v9, v7
+
+    invoke-virtual {v6, v5, v7}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
+
+    .line 246
+    sget-object v6, Ldev/flexy/controlcenter/CcClose;->fAlpha:Ljava/lang/reflect/Field;
+
+    sub-float/2addr v9, v8
+
+    invoke-virtual {v6, v5, v9}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
+
+    .line 247
+    goto :goto_33
+
+    .line 248
+    :cond_85
+    sget-object p1, Ldev/flexy/controlcenter/CcClose;->fRecW:Ljava/lang/reflect/Field;
+
+    if-eqz p1, :cond_8f
+
+    sget-object p1, Ldev/flexy/controlcenter/CcClose;->fRecW:Ljava/lang/reflect/Field;
+
+    const/4 p2, -0x1
+
+    invoke-virtual {p1, p0, p2}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
+
+    .line 249
+    :cond_8f
+    return-void
+
+    .line 235
+    :cond_90
+    :goto_90
+    return-void
+.end method
+
+.method static rowsAt(Ldev/flexy/controlcenter/CCView;F)V
+    .registers 6
+
+    .line 216
+    :try_start_0
+    invoke-static {p0}, Ldev/flexy/controlcenter/CcClose;->fields(Ldev/flexy/controlcenter/CCView;)V
+
+    .line 217
+    sget-object v0, Ldev/flexy/controlcenter/CcClose;->fPages:Ljava/lang/reflect/Field;
+
+    invoke-virtual {v0, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ljava/util/List;
+
+    .line 218
+    if-eqz v0, :cond_63
+
+    invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_14
+
+    goto :goto_63
+
+    .line 219
+    :cond_14
+    nop
+
+    .line 220
+    const/4 v1, 0x0
+
+    invoke-interface {v0, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ljava/util/List;
+
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v0
+
+    :goto_20
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_3d
+
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v2
+
+    .line 221
+    sget-object v3, Ldev/flexy/controlcenter/CcClose;->fHidden:Ljava/lang/reflect/Field;
+
+    invoke-virtual {v3, v2}, Ljava/lang/reflect/Field;->getBoolean(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-nez v3, :cond_3c
+
+    sget-object v3, Ldev/flexy/controlcenter/CcClose;->fRow:Ljava/lang/reflect/Field;
+
+    invoke-virtual {v3, v2}, Ljava/lang/reflect/Field;->getInt(Ljava/lang/Object;)I
+
+    move-result v2
+
+    invoke-static {v1, v2}, Ljava/lang/Math;->max(II)I
+
+    move-result v1
+
+    .line 222
+    :cond_3c
+    goto :goto_20
+
+    .line 223
+    :cond_3d
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->pt()F
+
+    move-result v0
+
+    .line 224
+    add-int/lit8 v1, v1, 0x1
+
+    int-to-float v1, v1
+
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->u()F
+
+    move-result v2
+
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/CCView;->gap()F
+
+    move-result v3
+
+    add-float/2addr v2, v3
+
+    mul-float/2addr v1, v2
+
+    const/high16 v2, 0x42980000    # 76.0f
+
+    mul-float/2addr v0, v2
+
+    add-float/2addr v1, v0
+
+    .line 225
+    const/high16 v0, 0x3f800000    # 1.0f
+
+    invoke-static {v0, p1}, Ljava/lang/Math;->min(FF)F
+
+    move-result p1
+
+    const/4 v2, 0x0
+
+    invoke-static {v2, p1}, Ljava/lang/Math;->max(FF)F
+
+    move-result p1
+
+    .line 226
+    sub-float/2addr v0, p1
+
+    mul-float/2addr v1, v0
+
+    invoke-static {p0, v1, v0}, Ldev/flexy/controlcenter/CcClose;->rows(Ldev/flexy/controlcenter/CCView;FF)V
+    :try_end_62
+    .catchall {:try_start_0 .. :try_end_62} :catchall_64
+
+    .line 229
+    goto :goto_6a
+
+    .line 218
+    :cond_63
+    :goto_63
+    return-void
+
+    .line 227
+    :catchall_64
+    move-exception p0
+
+    .line 228
+    const-string p1, "cc rows at"
+
+    invoke-static {p1, p0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
+
+    .line 230
+    :goto_6a
     return-void
 .end method
 
 .method private static rubber(FF)F
     .registers 4
 
-    .line 267
+    .line 292
     mul-float v0, p0, p1
 
     const v1, 0x3f0ccccd    # 0.55f

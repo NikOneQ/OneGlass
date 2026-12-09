@@ -42,7 +42,7 @@
         }
     .end annotation
 
-    .line 37
+    .line 40
     iput-wide p1, p0, Ldev/flexy/controlcenter/TileDrop$1;->val$start:J
 
     iput-object p3, p0, Ldev/flexy/controlcenter/TileDrop$1;->val$dy:Ldev/flexy/controlcenter/Glass$Spring;
@@ -67,7 +67,7 @@
 .method public doFrame(J)V
     .registers 8
 
-    .line 42
+    .line 45
     :try_start_0
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
@@ -85,7 +85,7 @@
 
     sub-float/2addr p1, p2
 
-    .line 43
+    .line 46
     const p2, 0x44898000    # 1100.0f
 
     cmpl-float p2, p1, p2
@@ -99,7 +99,7 @@
     :cond_16
     const/4 p2, 0x0
 
-    .line 44
+    .line 47
     :goto_17
     const/high16 v0, 0x41d80000    # 27.0f
 
@@ -132,7 +132,7 @@
 
     sub-float v0, v3, v0
 
-    .line 45
+    .line 48
     :goto_2e
     iget-object v1, p0, Ldev/flexy/controlcenter/TileDrop$1;->val$dy:Ldev/flexy/controlcenter/Glass$Spring;
 
@@ -157,7 +157,7 @@
     :goto_3f
     invoke-virtual {v1, v2}, Ldev/flexy/controlcenter/Glass$Spring;->snap(F)V
 
-    .line 46
+    .line 49
     iget-object v1, p0, Ldev/flexy/controlcenter/TileDrop$1;->val$z:Ldev/flexy/controlcenter/Glass$Spring;
 
     if-nez p2, :cond_5a
@@ -193,7 +193,7 @@
     :goto_5b
     invoke-virtual {v1, p1}, Ldev/flexy/controlcenter/Glass$Spring;->snap(F)V
 
-    .line 47
+    .line 50
     iget-object p1, p0, Ldev/flexy/controlcenter/TileDrop$1;->val$za:Ldev/flexy/controlcenter/Glass$Spring;
 
     if-eqz p2, :cond_63
@@ -206,15 +206,15 @@
     :goto_64
     invoke-virtual {p1, v3}, Ldev/flexy/controlcenter/Glass$Spring;->snap(F)V
 
-    .line 48
+    .line 51
     iget-object p1, p0, Ldev/flexy/controlcenter/TileDrop$1;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     invoke-virtual {p1}, Ldev/flexy/controlcenter/CCView;->invalidate()V
 
-    .line 49
+    .line 52
     if-nez p2, :cond_75
 
-    .line 50
+    .line 53
     invoke-static {}, Landroid/view/Choreographer;->getInstance()Landroid/view/Choreographer;
 
     move-result-object p1
@@ -223,20 +223,20 @@
     :try_end_75
     .catchall {:try_start_0 .. :try_end_75} :catchall_76
 
-    .line 54
+    .line 57
     :cond_75
     goto :goto_7c
 
-    .line 52
+    .line 55
     :catchall_76
     move-exception p1
 
-    .line 53
+    .line 56
     const-string p2, "tiles drop frame"
 
     invoke-static {p2, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 55
+    .line 58
     :goto_7c
     return-void
 .end method

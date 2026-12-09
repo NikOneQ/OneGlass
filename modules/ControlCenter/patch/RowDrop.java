@@ -93,15 +93,15 @@ final class RowDrop {
             return active;
         }
         try {
-            if (CcClose.frame(cc)) {
-                return true; // 3.09: closing by the finger
-            }
             if (scrubbing) {
                 FingerSwitch.forceCcOpen(cc);
                 apply(cc, scrubT);
                 return true;
             }
             if (active) {
+                return true;
+            }
+            if (slide(cc)) {
                 return true;
             }
             return prog(cc);
@@ -111,6 +111,33 @@ final class RowDrop {
             byProg = false;
             return false;
         }
+    }
+
+    private static boolean bySlide;
+
+    /**
+     * 3.09: sliding between the notifications and the quick settings (One UI's split slide, which follows the
+     * finger), the rows come down from under the top of the grid one after another as the quick settings come in,
+     * and go back up under it as they leave: Control Center's close (CcClose) played by the slide's progress.
+     */
+    private static boolean slide(View cc) throws Exception {
+        boolean on = ControlCenter.splitState == 2 && cc instanceof CCView && !FingerSwitch.active()
+            && cc.getVisibility() == View.VISIBLE;
+        if (on) {
+            if (!bySlide) {
+                snap(cc, "pageDy", 0.0f);
+                snap(cc, "pageZ", 1.0f);
+                snap(cc, "pageZa", 1.0f);
+            }
+            bySlide = true;
+            CcClose.rowsAt((CCView) cc, ((CCView) cc).pageShare());
+            return true;
+        }
+        if (bySlide) {
+            bySlide = false;
+            rest(cc);
+        }
+        return false;
     }
 
     /** Pulled open (or pushed closed) in the quick settings: the rows drop in at the pull's progress. */
