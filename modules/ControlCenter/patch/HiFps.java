@@ -31,6 +31,11 @@ final class HiFps {
             LAST.put(v, now);
             Runnable off = OFF.get(v);
             if (off == null) {
+                if (v.getRequestedFrameRate() >= peak(v) - 0.5f) {
+                    // the view already asks for it itself (CCView.boostFrameRate): its own request, left alone
+                    LAST.remove(v);
+                    return;
+                }
                 v.setRequestedFrameRate(peak(v));
                 off = new Runnable() {
                     @Override

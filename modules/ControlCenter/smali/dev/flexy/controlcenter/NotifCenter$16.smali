@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 4322
+    .line 4392
     iput-wide p2, p0, Ldev/flexy/controlcenter/NotifCenter$16;->val$until:J
 
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$16;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -58,10 +58,10 @@
 .method public run()V
     .registers 5
 
-    .line 4325
+    .line 4395
     nop
 
-    .line 4327
+    .line 4397
     :try_start_1
     invoke-static {}, Ldev/flexy/controlcenter/ControlCenter;->current()Ldev/flexy/controlcenter/CCView;
 
@@ -69,17 +69,17 @@
     :try_end_5
     .catchall {:try_start_1 .. :try_end_5} :catchall_6
 
-    .line 4330
+    .line 4400
     goto :goto_8
 
-    .line 4328
+    .line 4398
     :catchall_6
     move-exception v0
 
-    .line 4329
+    .line 4399
     const/4 v0, 0x0
 
-    .line 4331
+    .line 4401
     :goto_8
     if-eqz v0, :cond_51
 
@@ -91,10 +91,10 @@
 
     if-lez v1, :cond_51
 
-    .line 4332
+    .line 4402
     nop
 
-    .line 4334
+    .line 4404
     :try_start_12
     const-class v1, Ldev/flexy/controlcenter/CCView;
 
@@ -104,29 +104,29 @@
 
     move-result-object v1
 
-    .line 4335
+    .line 4405
     const/4 v3, 0x1
 
     invoke-virtual {v1, v3}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 4336
+    .line 4406
     invoke-virtual {v1, v0}, Ljava/lang/reflect/Field;->getFloat(Ljava/lang/Object;)F
 
     move-result v2
     :try_end_22
     .catchall {:try_start_12 .. :try_end_22} :catchall_23
 
-    .line 4339
+    .line 4409
     goto :goto_25
 
-    .line 4337
+    .line 4407
     :catchall_23
     move-exception v0
 
-    .line 4338
+    .line 4408
     nop
 
-    .line 4340
+    .line 4410
     :goto_25
     new-instance v0, Ljava/lang/StringBuilder;
 
@@ -166,7 +166,7 @@
 
     invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->trace(Ljava/lang/String;)V
 
-    .line 4341
+    .line 4411
     if-lez v1, :cond_63
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->replayControlCenter()V
@@ -174,7 +174,7 @@
 
     goto :goto_63
 
-    .line 4342
+    .line 4412
     :cond_51
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
@@ -186,7 +186,7 @@
 
     if-gez v0, :cond_63
 
-    .line 4343
+    .line 4413
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$16;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iget-wide v1, p0, Ldev/flexy/controlcenter/NotifCenter$16;->val$until:J
@@ -196,12 +196,12 @@
 
     goto :goto_64
 
-    .line 4342
+    .line 4412
     :cond_63
     :goto_63
     nop
 
-    .line 4345
+    .line 4415
     :goto_64
     return-void
 .end method

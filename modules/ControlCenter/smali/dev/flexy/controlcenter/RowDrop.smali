@@ -128,60 +128,71 @@
     .line 96
     :cond_9
     :try_start_9
-    sget-boolean v1, Ldev/flexy/controlcenter/RowDrop;->scrubbing:Z
+    invoke-static {v0}, Ldev/flexy/controlcenter/CcClose;->frame(Landroid/view/View;)Z
+
+    move-result v1
 
     const/4 v2, 0x1
 
-    if-eqz v1, :cond_17
+    if-eqz v1, :cond_11
 
     .line 97
+    return v2
+
+    .line 99
+    :cond_11
+    sget-boolean v1, Ldev/flexy/controlcenter/RowDrop;->scrubbing:Z
+
+    if-eqz v1, :cond_1e
+
+    .line 100
     invoke-static {v0}, Ldev/flexy/controlcenter/FingerSwitch;->forceCcOpen(Landroid/view/View;)V
 
-    .line 98
+    .line 101
     sget v1, Ldev/flexy/controlcenter/RowDrop;->scrubT:F
 
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/RowDrop;->apply(Landroid/view/View;F)V
-
-    .line 99
-    return v2
-
-    .line 101
-    :cond_17
-    sget-boolean v1, Ldev/flexy/controlcenter/RowDrop;->active:Z
-
-    if-eqz v1, :cond_1c
 
     .line 102
     return v2
 
     .line 104
-    :cond_1c
+    :cond_1e
+    sget-boolean v1, Ldev/flexy/controlcenter/RowDrop;->active:Z
+
+    if-eqz v1, :cond_23
+
+    .line 105
+    return v2
+
+    .line 107
+    :cond_23
     invoke-static {v0}, Ldev/flexy/controlcenter/RowDrop;->prog(Landroid/view/View;)Z
 
     move-result v0
-    :try_end_20
-    .catchall {:try_start_9 .. :try_end_20} :catchall_21
+    :try_end_27
+    .catchall {:try_start_9 .. :try_end_27} :catchall_28
 
     return v0
 
-    .line 105
-    :catchall_21
+    .line 108
+    :catchall_28
     move-exception v0
 
-    .line 106
+    .line 109
     const-string v1, "row drop"
 
     invoke-static {v1, v0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 107
+    .line 110
     const/4 v0, 0x0
 
     sput-boolean v0, Ldev/flexy/controlcenter/RowDrop;->scrubbing:Z
 
-    .line 108
+    .line 111
     sput-boolean v0, Ldev/flexy/controlcenter/RowDrop;->byProg:Z
 
-    .line 109
+    .line 112
     return v0
 .end method
 
@@ -193,10 +204,10 @@
         }
     .end annotation
 
-    .line 138
+    .line 141
     invoke-static {p0}, Ldev/flexy/controlcenter/RowDrop;->fields(Landroid/view/View;)V
 
-    .line 139
+    .line 142
     move-object v0, p0
 
     check-cast v0, Ldev/flexy/controlcenter/CCView;
@@ -205,7 +216,7 @@
 
     move-result v0
 
-    .line 140
+    .line 143
     sget-object v1, Ldev/flexy/controlcenter/RowDrop;->fPages:Ljava/lang/reflect/Field;
 
     invoke-virtual {v1, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
@@ -214,26 +225,26 @@
 
     check-cast v1, Ljava/util/List;
 
-    .line 141
+    .line 144
     const-string v2, "pageDy"
 
     const/4 v3, 0x0
 
     invoke-static {p0, v2, v3}, Ldev/flexy/controlcenter/RowDrop;->snap(Landroid/view/View;Ljava/lang/String;F)V
 
-    .line 142
+    .line 145
     const-string v2, "pageZ"
 
     const/high16 v4, 0x3f800000    # 1.0f
 
     invoke-static {p0, v2, v4}, Ldev/flexy/controlcenter/RowDrop;->snap(Landroid/view/View;Ljava/lang/String;F)V
 
-    .line 143
+    .line 146
     const-string v2, "pageZa"
 
     invoke-static {p0, v2, v4}, Ldev/flexy/controlcenter/RowDrop;->snap(Landroid/view/View;Ljava/lang/String;F)V
 
-    .line 144
+    .line 147
     if-eqz v1, :cond_a5
 
     invoke-interface {v1}, Ljava/util/List;->isEmpty()Z
@@ -242,7 +253,7 @@
 
     if-nez v2, :cond_a5
 
-    .line 145
+    .line 148
     const/4 v2, 0x0
 
     invoke-interface {v1, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -266,7 +277,7 @@
 
     move-result-object v5
 
-    .line 146
+    .line 149
     sget-object v6, Ldev/flexy/controlcenter/RowDrop;->fHidden:Ljava/lang/reflect/Field;
 
     invoke-virtual {v6, v5}, Ljava/lang/reflect/Field;->getBoolean(Ljava/lang/Object;)Z
@@ -275,10 +286,10 @@
 
     if-eqz v6, :cond_4a
 
-    .line 147
+    .line 150
     goto :goto_37
 
-    .line 149
+    .line 152
     :cond_4a
     sget-object v6, Ldev/flexy/controlcenter/RowDrop;->fRow:Ljava/lang/reflect/Field;
 
@@ -300,7 +311,7 @@
 
     move-result v6
 
-    .line 150
+    .line 153
     sget-object v7, Ldev/flexy/controlcenter/RowDrop;->STARTS:[F
 
     aget v6, v7, v6
@@ -311,7 +322,7 @@
 
     sub-float v6, p1, v6
 
-    .line 151
+    .line 154
     sget-object v7, Ldev/flexy/controlcenter/RowDrop;->fDy:Ljava/lang/reflect/Field;
 
     const v8, 0x3f333333    # 0.7f
@@ -330,7 +341,7 @@
 
     invoke-virtual {v7, v5, v8}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 152
+    .line 155
     sget-object v7, Ldev/flexy/controlcenter/RowDrop;->fScale:Ljava/lang/reflect/Field;
 
     const v8, 0x3f59999a    # 0.85f
@@ -349,7 +360,7 @@
 
     invoke-virtual {v7, v5, v8}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 153
+    .line 156
     sget-object v7, Ldev/flexy/controlcenter/RowDrop;->fAlpha:Ljava/lang/reflect/Field;
 
     const/high16 v8, 0x41d80000    # 27.0f
@@ -382,23 +393,23 @@
     :goto_a1
     invoke-virtual {v7, v5, v6}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 154
+    .line 157
     goto :goto_37
 
-    .line 156
+    .line 159
     :cond_a5
     sget-object p1, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
     if-eqz p1, :cond_af
 
-    .line 157
+    .line 160
     sget-object p1, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
     const/4 v0, -0x1
 
     invoke-virtual {p1, p0, v0}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
 
-    .line 159
+    .line 162
     :cond_af
     return-void
 .end method
@@ -463,15 +474,15 @@
         }
     .end annotation
 
-    .line 237
+    .line 240
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fPages:Ljava/lang/reflect/Field;
 
     if-eqz v0, :cond_5
 
-    .line 238
+    .line 241
     return-void
 
-    .line 240
+    .line 243
     :cond_5
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
@@ -485,14 +496,14 @@
 
     sput-object v0, Ldev/flexy/controlcenter/RowDrop;->fPages:Ljava/lang/reflect/Field;
 
-    .line 241
+    .line 244
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fPages:Ljava/lang/reflect/Field;
 
     const/4 v1, 0x1
 
     invoke-virtual {v0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 242
+    .line 245
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object p0
@@ -509,7 +520,7 @@
 
     move-result-object p0
 
-    .line 243
+    .line 246
     const-string v0, "row"
 
     invoke-virtual {p0, v0}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -518,7 +529,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/RowDrop;->fRow:Ljava/lang/reflect/Field;
 
-    .line 244
+    .line 247
     const-string v0, "editDy"
 
     invoke-virtual {p0, v0}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -527,7 +538,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/RowDrop;->fDy:Ljava/lang/reflect/Field;
 
-    .line 245
+    .line 248
     const-string v0, "editScale"
 
     invoke-virtual {p0, v0}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -536,7 +547,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/RowDrop;->fScale:Ljava/lang/reflect/Field;
 
-    .line 246
+    .line 249
     const-string v0, "editAlpha"
 
     invoke-virtual {p0, v0}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -545,7 +556,7 @@
 
     sput-object v0, Ldev/flexy/controlcenter/RowDrop;->fAlpha:Ljava/lang/reflect/Field;
 
-    .line 247
+    .line 250
     const-string v0, "hidden"
 
     invoke-virtual {p0, v0}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -554,7 +565,7 @@
 
     sput-object p0, Ldev/flexy/controlcenter/RowDrop;->fHidden:Ljava/lang/reflect/Field;
 
-    .line 249
+    .line 252
     :try_start_4e
     const-class p0, Ldev/flexy/controlcenter/CCView;
 
@@ -566,26 +577,26 @@
 
     sput-object p0, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
-    .line 250
+    .line 253
     sget-object p0, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
     invoke-virtual {p0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
     :try_end_5d
     .catchall {:try_start_4e .. :try_end_5d} :catchall_5e
 
-    .line 253
+    .line 256
     goto :goto_62
 
-    .line 251
+    .line 254
     :catchall_5e
     move-exception p0
 
-    .line 252
+    .line 255
     const/4 p0, 0x0
 
     sput-object p0, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
-    .line 254
+    .line 257
     :goto_62
     sget-object p0, Ldev/flexy/controlcenter/RowDrop;->fRow:Ljava/lang/reflect/Field;
 
@@ -608,15 +619,15 @@
 
     aget-object v0, p0, v2
 
-    .line 255
+    .line 258
     invoke-virtual {v0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 254
+    .line 257
     add-int/lit8 v2, v2, 0x1
 
     goto :goto_70
 
-    .line 257
+    .line 260
     :cond_7b
     return-void
 .end method
@@ -624,7 +635,7 @@
 .method static frame(Landroid/view/View;)V
     .registers 14
 
-    .line 180
+    .line 183
     sget-boolean v0, Ldev/flexy/controlcenter/RowDrop;->active:Z
 
     if-eqz v0, :cond_125
@@ -633,26 +644,26 @@
 
     goto/16 :goto_125
 
-    .line 184
+    .line 187
     :cond_8
     const/4 v0, 0x0
 
     :try_start_9
     invoke-static {p0}, Ldev/flexy/controlcenter/RowDrop;->fields(Landroid/view/View;)V
 
-    .line 185
+    .line 188
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v1
 
-    .line 186
+    .line 189
     sget-boolean v3, Ldev/flexy/controlcenter/RowDrop;->clock:Z
 
     const/4 v4, 0x1
 
     if-nez v3, :cond_3b
 
-    .line 187
+    .line 190
     sget-wide v5, Ldev/flexy/controlcenter/RowDrop;->lastTick:J
 
     sub-long v5, v1, v5
@@ -675,10 +686,10 @@
     :goto_24
     sput v3, Ldev/flexy/controlcenter/RowDrop;->steady:I
 
-    .line 188
+    .line 191
     sput-wide v1, Ldev/flexy/controlcenter/RowDrop;->lastTick:J
 
-    .line 189
+    .line 192
     sget v3, Ldev/flexy/controlcenter/RowDrop;->steady:I
 
     const/4 v5, 0x2
@@ -695,14 +706,14 @@
 
     if-lez v3, :cond_3b
 
-    .line 190
+    .line 193
     :cond_37
     sput-boolean v4, Ldev/flexy/controlcenter/RowDrop;->clock:Z
 
-    .line 191
+    .line 194
     sput-wide v1, Ldev/flexy/controlcenter/RowDrop;->startAt:J
 
-    .line 194
+    .line 197
     :cond_3b
     sget-boolean v3, Ldev/flexy/controlcenter/RowDrop;->clock:Z
 
@@ -721,7 +732,7 @@
     :cond_45
     move v1, v5
 
-    .line 195
+    .line 198
     :goto_46
     move-object v2, p0
 
@@ -731,7 +742,7 @@
 
     move-result v2
 
-    .line 196
+    .line 199
     sget-object v3, Ldev/flexy/controlcenter/RowDrop;->fPages:Ljava/lang/reflect/Field;
 
     invoke-virtual {v3, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
@@ -740,24 +751,24 @@
 
     check-cast v3, Ljava/util/List;
 
-    .line 198
+    .line 201
     const-string v6, "pageDy"
 
     invoke-static {p0, v6, v5}, Ldev/flexy/controlcenter/RowDrop;->snap(Landroid/view/View;Ljava/lang/String;F)V
 
-    .line 199
+    .line 202
     const-string v6, "pageZ"
 
     const/high16 v7, 0x3f800000    # 1.0f
 
     invoke-static {p0, v6, v7}, Ldev/flexy/controlcenter/RowDrop;->snap(Landroid/view/View;Ljava/lang/String;F)V
 
-    .line 200
+    .line 203
     const-string v6, "pageZa"
 
     invoke-static {p0, v6, v7}, Ldev/flexy/controlcenter/RowDrop;->snap(Landroid/view/View;Ljava/lang/String;F)V
 
-    .line 201
+    .line 204
     sget-object v6, Ldev/flexy/controlcenter/RowDrop;->STARTS:[F
 
     sget-object v8, Ldev/flexy/controlcenter/RowDrop;->STARTS:[F
@@ -783,7 +794,7 @@
     :cond_78
     move v6, v0
 
-    .line 202
+    .line 205
     :goto_79
     if-eqz v3, :cond_10a
 
@@ -793,7 +804,7 @@
 
     if-nez v8, :cond_10a
 
-    .line 203
+    .line 206
     invoke-interface {v3, v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v3
@@ -815,7 +826,7 @@
 
     move-result-object v8
 
-    .line 204
+    .line 207
     sget-object v9, Ldev/flexy/controlcenter/RowDrop;->fHidden:Ljava/lang/reflect/Field;
 
     invoke-virtual {v9, v8}, Ljava/lang/reflect/Field;->getBoolean(Ljava/lang/Object;)Z
@@ -824,32 +835,32 @@
 
     if-eqz v9, :cond_9e
 
-    .line 205
+    .line 208
     goto :goto_8b
 
-    .line 207
+    .line 210
     :cond_9e
     if-eqz v6, :cond_b0
 
-    .line 208
+    .line 211
     sget-object v9, Ldev/flexy/controlcenter/RowDrop;->fDy:Ljava/lang/reflect/Field;
 
     invoke-virtual {v9, v8, v5}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 209
+    .line 212
     sget-object v9, Ldev/flexy/controlcenter/RowDrop;->fScale:Ljava/lang/reflect/Field;
 
     invoke-virtual {v9, v8, v7}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 210
+    .line 213
     sget-object v9, Ldev/flexy/controlcenter/RowDrop;->fAlpha:Ljava/lang/reflect/Field;
 
     invoke-virtual {v9, v8, v7}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 211
+    .line 214
     goto :goto_8b
 
-    .line 213
+    .line 216
     :cond_b0
     sget-object v9, Ldev/flexy/controlcenter/RowDrop;->fRow:Ljava/lang/reflect/Field;
 
@@ -871,7 +882,7 @@
 
     move-result v9
 
-    .line 214
+    .line 217
     sget-object v10, Ldev/flexy/controlcenter/RowDrop;->STARTS:[F
 
     aget v9, v10, v9
@@ -882,7 +893,7 @@
 
     sub-float v9, v1, v9
 
-    .line 215
+    .line 218
     sget-object v10, Ldev/flexy/controlcenter/RowDrop;->fDy:Ljava/lang/reflect/Field;
 
     const v11, 0x3f333333    # 0.7f
@@ -901,7 +912,7 @@
 
     invoke-virtual {v10, v8, v11}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 216
+    .line 219
     sget-object v10, Ldev/flexy/controlcenter/RowDrop;->fScale:Ljava/lang/reflect/Field;
 
     const v11, 0x3f59999a    # 0.85f
@@ -920,7 +931,7 @@
 
     invoke-virtual {v10, v8, v11}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 217
+    .line 220
     sget-object v10, Ldev/flexy/controlcenter/RowDrop;->fAlpha:Ljava/lang/reflect/Field;
 
     const/high16 v11, 0x41d80000    # 27.0f
@@ -953,55 +964,55 @@
     :goto_106
     invoke-virtual {v10, v8, v9}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 218
+    .line 221
     goto :goto_8b
 
-    .line 220
+    .line 223
     :cond_10a
     if-eqz v6, :cond_10e
 
-    .line 221
+    .line 224
     sput-boolean v0, Ldev/flexy/controlcenter/RowDrop;->active:Z
 
-    .line 226
+    .line 229
     :cond_10e
     sget-object v1, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
     if-eqz v1, :cond_118
 
-    .line 227
+    .line 230
     sget-object v1, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
     const/4 v2, -0x1
 
     invoke-virtual {v1, p0, v2}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
 
-    .line 229
+    .line 232
     :cond_118
     invoke-virtual {p0}, Landroid/view/View;->invalidate()V
     :try_end_11b
     .catchall {:try_start_9 .. :try_end_11b} :catchall_11c
 
-    .line 233
+    .line 236
     goto :goto_124
 
-    .line 230
+    .line 233
     :catchall_11c
     move-exception p0
 
-    .line 231
+    .line 234
     sput-boolean v0, Ldev/flexy/controlcenter/RowDrop;->active:Z
 
-    .line 232
+    .line 235
     const-string v0, "row drop"
 
     invoke-static {v0, p0}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 234
+    .line 237
     :goto_124
     return-void
 
-    .line 181
+    .line 184
     :cond_125
     :goto_125
     return-void
@@ -1015,14 +1026,14 @@
         }
     .end annotation
 
-    .line 115
+    .line 118
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fProg:Ljava/lang/reflect/Field;
 
     const/4 v1, 0x1
 
     if-nez v0, :cond_27
 
-    .line 116
+    .line 119
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -1035,12 +1046,12 @@
 
     sput-object v0, Ldev/flexy/controlcenter/RowDrop;->fProg:Ljava/lang/reflect/Field;
 
-    .line 117
+    .line 120
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fProg:Ljava/lang/reflect/Field;
 
     invoke-virtual {v0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 118
+    .line 121
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -1053,12 +1064,12 @@
 
     sput-object v0, Ldev/flexy/controlcenter/RowDrop;->fExp:Ljava/lang/reflect/Field;
 
-    .line 119
+    .line 122
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fExp:Ljava/lang/reflect/Field;
 
     invoke-virtual {v0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 121
+    .line 124
     :cond_27
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fProg:Ljava/lang/reflect/Field;
 
@@ -1066,7 +1077,7 @@
 
     move-result v0
 
-    .line 122
+    .line 125
     sget v2, Ldev/flexy/controlcenter/ControlCenter;->splitState:I
 
     const/4 v3, 0x0
@@ -1101,7 +1112,7 @@
 
     if-gez v2, :cond_56
 
-    .line 123
+    .line 126
     invoke-virtual {p0}, Landroid/view/View;->getVisibility()I
 
     move-result v2
@@ -1115,36 +1126,36 @@
     :cond_56
     move v2, v3
 
-    .line 124
+    .line 127
     :goto_57
     if-eqz v2, :cond_62
 
-    .line 125
+    .line 128
     sput-boolean v1, Ldev/flexy/controlcenter/RowDrop;->byProg:Z
 
-    .line 126
+    .line 129
     const/high16 v2, 0x442f0000    # 700.0f
 
     mul-float/2addr v0, v2
 
     invoke-static {p0, v0}, Ldev/flexy/controlcenter/RowDrop;->apply(Landroid/view/View;F)V
 
-    .line 127
+    .line 130
     return v1
 
-    .line 129
+    .line 132
     :cond_62
     sget-boolean v0, Ldev/flexy/controlcenter/RowDrop;->byProg:Z
 
     if-eqz v0, :cond_6b
 
-    .line 130
+    .line 133
     sput-boolean v3, Ldev/flexy/controlcenter/RowDrop;->byProg:Z
 
-    .line 131
+    .line 134
     invoke-static {p0}, Ldev/flexy/controlcenter/RowDrop;->rest(Landroid/view/View;)V
 
-    .line 133
+    .line 136
     :cond_6b
     return v3
 .end method
@@ -1157,10 +1168,10 @@
         }
     .end annotation
 
-    .line 162
+    .line 165
     invoke-static {p0}, Ldev/flexy/controlcenter/RowDrop;->fields(Landroid/view/View;)V
 
-    .line 163
+    .line 166
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fPages:Ljava/lang/reflect/Field;
 
     invoke-virtual {v0, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
@@ -1169,10 +1180,10 @@
 
     check-cast v0, Ljava/util/List;
 
-    .line 164
+    .line 167
     if-eqz v0, :cond_3f
 
-    .line 165
+    .line 168
     invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object v0
@@ -1188,7 +1199,7 @@
 
     move-result-object v1
 
-    .line 166
+    .line 169
     check-cast v1, Ljava/util/List;
 
     invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -1206,46 +1217,46 @@
 
     move-result-object v2
 
-    .line 167
+    .line 170
     sget-object v3, Ldev/flexy/controlcenter/RowDrop;->fDy:Ljava/lang/reflect/Field;
 
     const/4 v4, 0x0
 
     invoke-virtual {v3, v2, v4}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 168
+    .line 171
     sget-object v3, Ldev/flexy/controlcenter/RowDrop;->fScale:Ljava/lang/reflect/Field;
 
     const/high16 v4, 0x3f800000    # 1.0f
 
     invoke-virtual {v3, v2, v4}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 169
+    .line 172
     sget-object v3, Ldev/flexy/controlcenter/RowDrop;->fAlpha:Ljava/lang/reflect/Field;
 
     invoke-virtual {v3, v2, v4}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
-    .line 170
+    .line 173
     goto :goto_21
 
-    .line 171
+    .line 174
     :cond_3e
     goto :goto_11
 
-    .line 173
+    .line 176
     :cond_3f
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
     if-eqz v0, :cond_49
 
-    .line 174
+    .line 177
     sget-object v0, Ldev/flexy/controlcenter/RowDrop;->fRecW:Ljava/lang/reflect/Field;
 
     const/4 v1, -0x1
 
     invoke-virtual {v0, p0, v1}, Ljava/lang/reflect/Field;->setInt(Ljava/lang/Object;I)V
 
-    .line 176
+    .line 179
     :cond_49
     return-void
 .end method
@@ -1268,7 +1279,7 @@
 .method private static snap(Landroid/view/View;Ljava/lang/String;F)V
     .registers 6
 
-    .line 261
+    .line 264
     :try_start_0
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
@@ -1278,17 +1289,17 @@
 
     move-result-object p1
 
-    .line 262
+    .line 265
     const/4 v0, 0x1
 
     invoke-virtual {p1, v0}, Ljava/lang/reflect/Field;->setAccessible(Z)V
 
-    .line 263
+    .line 266
     invoke-virtual {p1, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object p0
 
-    .line 264
+    .line 267
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object p1
@@ -1305,10 +1316,10 @@
 
     move-result-object p1
 
-    .line 265
+    .line 268
     invoke-virtual {p1, v0}, Ljava/lang/reflect/Method;->setAccessible(Z)V
 
-    .line 266
+    .line 269
     invoke-static {p2}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
 
     move-result-object p2
@@ -1321,14 +1332,14 @@
     :try_end_2e
     .catchall {:try_start_0 .. :try_end_2e} :catchall_2f
 
-    .line 269
+    .line 272
     goto :goto_30
 
-    .line 267
+    .line 270
     :catchall_2f
     move-exception p0
 
-    .line 270
+    .line 273
     :goto_30
     return-void
 .end method
@@ -1336,19 +1347,19 @@
 .method private static spring(FFF)F
     .registers 11
 
-    .line 274
+    .line 277
     const/4 v0, 0x0
 
     cmpg-float v0, p0, v0
 
     if-gtz v0, :cond_8
 
-    .line 275
+    .line 278
     const/high16 p0, -0x40800000    # -1.0f
 
     return p0
 
-    .line 277
+    .line 280
     :cond_8
     float-to-double v0, p0
 
@@ -1356,7 +1367,7 @@
 
     div-double/2addr v0, v2
 
-    .line 278
+    .line 281
     float-to-double v2, p2
 
     mul-float p0, p1, p1
@@ -1373,7 +1384,7 @@
 
     mul-double/2addr v2, v4
 
-    .line 279
+    .line 282
     neg-float p0, p1
 
     mul-float/2addr p0, p2

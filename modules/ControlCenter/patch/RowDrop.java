@@ -93,6 +93,9 @@ final class RowDrop {
             return active;
         }
         try {
+            if (CcClose.frame(cc)) {
+                return true; // 3.09: closing by the finger
+            }
             if (scrubbing) {
                 FingerSwitch.forceCcOpen(cc);
                 apply(cc, scrubT);

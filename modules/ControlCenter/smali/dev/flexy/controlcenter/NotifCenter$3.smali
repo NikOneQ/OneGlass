@@ -47,7 +47,7 @@
         }
     .end annotation
 
-    .line 553
+    .line 604
     iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$3;->val$from:F
 
     iput p3, p0, Ldev/flexy/controlcenter/NotifCenter$3;->val$to:F
@@ -64,7 +64,7 @@
 .method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
     .registers 6
 
-    .line 556
+    .line 607
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$3;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iget v1, p0, Ldev/flexy/controlcenter/NotifCenter$3;->val$from:F
@@ -92,11 +92,11 @@
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->setCloseLift(F)V
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$500(Ldev/flexy/controlcenter/NotifCenter;F)V
 
-    .line 557
+    .line 608
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$3;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-static {p1}, Ldev/flexy/controlcenter/HiFps;->on(Landroid/view/View;)V
 
-    .line 558
+    .line 609
     return-void
 .end method

@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 35
+    .line 40
     iput-object p1, p0, Ldev/flexy/controlcenter/HiFps$1;->val$v:Landroid/view/View;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,7 +43,7 @@
 .method public run()V
     .registers 6
 
-    .line 38
+    .line 43
     # getter for: Ldev/flexy/controlcenter/HiFps;->LAST:Ljava/util/Map;
     invoke-static {}, Ldev/flexy/controlcenter/HiFps;->access$000()Ljava/util/Map;
 
@@ -57,7 +57,7 @@
 
     check-cast v0, Ljava/lang/Long;
 
-    .line 39
+    .line 44
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v1
@@ -76,24 +76,24 @@
     :goto_19
     sub-long/2addr v1, v3
 
-    .line 40
+    .line 45
     const-wide/16 v3, 0xfa
 
     cmp-long v0, v1, v3
 
     if-gez v0, :cond_27
 
-    .line 41
+    .line 46
     iget-object v0, p0, Ldev/flexy/controlcenter/HiFps$1;->val$v:Landroid/view/View;
 
     sub-long/2addr v3, v1
 
     invoke-virtual {v0, p0, v3, v4}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 42
+    .line 47
     return-void
 
-    .line 44
+    .line 49
     :cond_27
     # getter for: Ldev/flexy/controlcenter/HiFps;->OFF:Ljava/util/Map;
     invoke-static {}, Ldev/flexy/controlcenter/HiFps;->access$100()Ljava/util/Map;
@@ -104,7 +104,7 @@
 
     invoke-interface {v0, v1}, Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 46
+    .line 51
     :try_start_30
     iget-object v0, p0, Ldev/flexy/controlcenter/HiFps$1;->val$v:Landroid/view/View;
 
@@ -114,20 +114,20 @@
     :try_end_37
     .catchall {:try_start_30 .. :try_end_37} :catchall_38
 
-    .line 49
+    .line 54
     goto :goto_3d
 
-    .line 47
+    .line 52
     :catchall_38
     move-exception v0
 
-    .line 48
+    .line 53
     const/4 v0, 0x1
 
     # setter for: Ldev/flexy/controlcenter/HiFps;->broken:Z
     invoke-static {v0}, Ldev/flexy/controlcenter/HiFps;->access$202(Z)Z
 
-    .line 50
+    .line 55
     :goto_3d
     return-void
 .end method

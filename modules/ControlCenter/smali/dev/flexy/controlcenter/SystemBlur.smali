@@ -2652,7 +2652,7 @@
     return-object v0
 .end method
 
-.method private static onBuilder(Ljava/lang/Object;Ljava/lang/Object;)V
+.method private static onBuilder0(Ljava/lang/Object;Ljava/lang/Object;)V
     .registers 11
 
     .prologue
@@ -3832,7 +3832,7 @@
     goto :goto_47
 .end method
 
-.method private static same(F)Z
+.method private static same0(F)Z
     .registers 4
 
     .prologue
@@ -4107,7 +4107,7 @@
     goto :goto_8
 .end method
 
-.method private static write(Ljava/lang/Object;F)V
+.method private static write0(Ljava/lang/Object;F)V
     .registers 10
     .annotation system Ldalvik/annotation/Throws;
         value = {
@@ -4468,4 +4468,63 @@
     move-result v0
 
     return v0
+.end method
+
+# 3.09: closing the notification center from its bar, One UI's blur fades with the finger:
+# write0 sees One UI's fraction scaled by NotifCenter.blurFade(); same() also asks whether that fade moved;
+# onBuilder0 (One UI 9 tint) sees the share scaled by it (NotifCenter.tintPass).
+.method private static write(Ljava/lang/Object;F)V
+    .registers 4
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/lang/Throwable;
+        }
+    .end annotation
+
+    sget v0, Ldev/flexy/controlcenter/SystemBlur;->snapF:F
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->blurFade()F
+    move-result v1
+    mul-float/2addr v1, v0
+    sput v1, Ldev/flexy/controlcenter/SystemBlur;->snapF:F
+    :fold_try_a
+    invoke-static {p0, p1}, Ldev/flexy/controlcenter/SystemBlur;->write0(Ljava/lang/Object;F)V
+    :fold_try_b
+    .catchall {:fold_try_a .. :fold_try_b} :fold_catch
+    sput v0, Ldev/flexy/controlcenter/SystemBlur;->snapF:F
+    return-void
+    :fold_catch
+    move-exception v1
+    sput v0, Ldev/flexy/controlcenter/SystemBlur;->snapF:F
+    throw v1
+.end method
+
+.method private static same(F)Z
+    .registers 2
+
+    invoke-static {p0}, Ldev/flexy/controlcenter/SystemBlur;->same0(F)Z
+    move-result v0
+    if-eqz v0, :fold_r
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->fadeSame()Z
+    move-result v0
+    :fold_r
+    return v0
+.end method
+
+.method private static onBuilder(Ljava/lang/Object;Ljava/lang/Object;)V
+    .registers 4
+
+    const/4 v0, 0x1
+    sput-boolean v0, Ldev/flexy/controlcenter/NotifCenter;->tintPass:Z
+    :fold_try_a
+    invoke-static {p0, p1}, Ldev/flexy/controlcenter/SystemBlur;->onBuilder0(Ljava/lang/Object;Ljava/lang/Object;)V
+    :fold_try_b
+    .catchall {:fold_try_a .. :fold_try_b} :fold_catch
+    const/4 v0, 0x0
+    sput-boolean v0, Ldev/flexy/controlcenter/NotifCenter;->tintPass:Z
+    return-void
+    :fold_catch
+    move-exception v1
+    const/4 v0, 0x0
+    sput-boolean v0, Ldev/flexy/controlcenter/NotifCenter;->tintPass:Z
+    throw v1
 .end method

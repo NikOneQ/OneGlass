@@ -3619,6 +3619,13 @@
 .method private collapseIfSwipedUp(FF)V
     .registers 5
 
+    # 3.09: closing by the finger (CcClose)
+    invoke-static {p0, p1, p2}, Ldev/flexy/controlcenter/CcClose;->move(Ldev/flexy/controlcenter/CCView;FF)Z
+    move-result v0
+    if-eqz v0, :fold_cc_orig
+    return-void
+    :fold_cc_orig
+
     .prologue
     .line 6539
     iget v0, p0, Ldev/flexy/controlcenter/CCView;->page:I
@@ -4375,6 +4382,8 @@
 
 .method private down(Landroid/view/MotionEvent;FF)Z
     .registers 12
+
+    invoke-static {p0}, Ldev/flexy/controlcenter/CcClose;->down(Ldev/flexy/controlcenter/CCView;)V
 
     .prologue
     const-wide/16 v6, 0x15e
@@ -26583,6 +26592,8 @@
 
 .method private up(Landroid/view/MotionEvent;FFZ)V
     .registers 9
+
+    invoke-static {p0, p4}, Ldev/flexy/controlcenter/CcClose;->up(Ldev/flexy/controlcenter/CCView;Z)V
 
     .prologue
     .line 6608

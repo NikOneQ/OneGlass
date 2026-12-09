@@ -55,7 +55,7 @@
         }
     .end annotation
 
-    .line 1685
+    .line 1744
     iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->val$g:I
 
     iput-object p3, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->val$a:Landroid/graphics/Bitmap;
@@ -76,7 +76,7 @@
 .method public run()V
     .registers 6
 
-    .line 1688
+    .line 1747
     iget v0, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->val$g:I
 
     iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$11;
@@ -115,7 +115,7 @@
 
     goto :goto_88
 
-    .line 1689
+    .line 1748
     :cond_23
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$11;
 
@@ -126,7 +126,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdSharp:Landroid/graphics/Bitmap;
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$1902(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 1690
+    .line 1749
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$11;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$11;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -136,7 +136,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdMid:Landroid/graphics/Bitmap;
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$2002(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 1691
+    .line 1750
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$11;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$11;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -146,7 +146,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdFull:Landroid/graphics/Bitmap;
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$2102(Ldev/flexy/controlcenter/NotifCenter;Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
 
-    .line 1692
+    .line 1751
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$11;
 
     iget-object v0, v0, Ldev/flexy/controlcenter/NotifCenter$11;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -158,7 +158,7 @@
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->bdAt:J
     invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->access$2202(Ldev/flexy/controlcenter/NotifCenter;J)J
 
-    .line 1693
+    .line 1752
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->loggedCapture:Z
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$2300()Z
 
@@ -166,13 +166,13 @@
 
     if-nez v0, :cond_80
 
-    .line 1694
+    .line 1753
     const/4 v0, 0x1
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->loggedCapture:Z
     invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$2302(Z)Z
 
-    .line 1695
+    .line 1754
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
@@ -187,7 +187,7 @@
 
     iget-object v1, v1, Ldev/flexy/controlcenter/NotifCenter$11;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 1696
+    .line 1755
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->bdAt:J
     invoke-static {v1}, Ldev/flexy/controlcenter/NotifCenter;->access$2200(Ldev/flexy/controlcenter/NotifCenter;)J
 
@@ -218,10 +218,10 @@
 
     move-result-object v0
 
-    .line 1695
+    .line 1754
     invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
 
-    .line 1698
+    .line 1757
     :cond_80
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$11$1;->this$1:Ldev/flexy/controlcenter/NotifCenter$11;
 
@@ -229,10 +229,10 @@
 
     invoke-virtual {v0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 1699
+    .line 1758
     return-void
 
-    .line 1688
+    .line 1747
     :cond_88
     :goto_88
     return-void

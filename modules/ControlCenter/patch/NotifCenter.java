@@ -428,7 +428,26 @@ final class NotifCenter extends View {
     }
 
     private boolean homeAt(float y) {
-        return y >= homeBottom() - HOME_ZONE * u;
+        return y >= homeBottom() - homeZone();
+    }
+
+    /**
+     * 3.09: the bar's grip. It sits in the system gesture strip at the bottom, where One UI's gesture window
+     * (SGestureOverlayWindow, the bottom 100 px on the cover screen) takes every touch, so the grip also reaches
+     * 30 pt above that strip, where a finger can actually get it; the bar itself stays where it is.
+     */
+    private float homeZone() {
+        float g = 0f;
+        try {
+            android.view.WindowInsets wi = getRootWindowInsets();
+            if (wi != null) {
+                g = Math.max(wi.getInsets(android.view.WindowInsets.Type.systemGestures()).bottom,
+                        wi.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom);
+            }
+        } catch (Throwable ignored) {
+            // the bar's own zone
+        }
+        return Math.max(HOME_ZONE * u, g + 30f * u);
     }
 
     private void drawHomeBar(Canvas c) {
@@ -511,6 +530,38 @@ final class NotifCenter extends View {
         return clamp(closeLift / sheetH());
     }
 
+    /** How much of the backdrop (blur, dim, tint) is left while the sheet goes up: 1 … 0 by 90 % of the way. */
+    float closeFade() {
+        return closeLift <= 0.5f ? 1f : 1f - clamp(closeK() / 0.9f);
+    }
+
+    /** Set by SystemBlur.onBuilder around One UI 9's tint pass: blurShare scales the tint by closeFade. */
+    static boolean tintPass;
+    private static float sentFade = 1f;
+
+    private static float fadeNow() {
+        try {
+            NotifCenter v = self.get();
+            float cc = CcClose.fade(); // 3.09: Control Center closing by the finger
+            return v == null || !v.shown ? cc : Math.min(cc, v.closeFade());
+        } catch (Throwable t) {
+            return 1f;
+        }
+    }
+
+    /** Called by SystemBlur.write: One UI's blur fraction is scaled by this, so the window blur fades with the finger. */
+    static float blurFade() {
+        float f = fadeNow();
+        sentFade = f;
+        return f;
+    }
+
+    /** Called by SystemBlur.same: false while the fade moved since One UI last got the blur. */
+    static boolean fadeSame() {
+        float f = fadeNow();
+        return f == sentFade || (f > 0f && f < 1f && Math.abs(f - sentFade) < 0.004f);
+    }
+
     private void setCloseLift(float v) {
         closeLift = v;
         if (closeOut && !closeSent && closeK() > 0.94f) {
@@ -520,7 +571,7 @@ final class NotifCenter extends View {
         }
         invalidate();
         try {
-            SystemBlur.update(true);
+            SystemBlur.update(false); // in this frame, so the blur moves with the finger
         } catch (Throwable ignored) {
             // the blur follows on the next frame anyway
         }
@@ -904,11 +955,14 @@ final class NotifCenter extends View {
     static float blurShare(float cc) {
         try {
             NotifCenter v = self.get();
-            if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) return cc;
+            if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) {
+                return tintPass ? cc * CcClose.fade() : cc; // 3.09: Control Center closing by the finger
+            }
             // Sliding to Control Center: the two pages share the screen, so the blur stays
             // whole (their shares add up), the same under both.
             // 3.09: closing from the bar, the blur goes with the sheet
-            return Math.min(1f, cc + ncShare()) * (1f - v.closeK());
+            float share = Math.min(1f, cc + ncShare());
+            return tintPass ? share * v.closeFade() : share;
         } catch (Throwable t) {
             return cc;
         }
@@ -920,6 +974,11 @@ final class NotifCenter extends View {
      * fully as the center does, so there is no seam between them.
      */
     static float dimShare(float pageShare) {
+        // 3.09: closing Control Center by the finger, its dim lifts with it
+        return dimShare0(pageShare) * CcClose.fade();
+    }
+
+    private static float dimShare0(float pageShare) {
         if (FoldPrefs.swipe && NcLayout.holdCcDim()) return 1f; // 3.09 Fold
         try {
             NotifCenter v = self.get();
@@ -1735,7 +1794,15 @@ final class NotifCenter extends View {
         if (FoldPrefs.swipe) {
             // 3.09 Fold: while the panels slide FixedBackdrop is the backdrop; the column / big-screen look
             if (ControlCenter.splitState == SLIDING) return;
-            if (NcLayout.drawBand(this, c, t)) return;
+            float cf = closeFade();
+            if (cf < 1f) {
+                int layer = c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255f * cf));
+                boolean drawn = NcLayout.drawBand(this, c, t);
+                c.restoreToCount(layer);
+                if (drawn) return;
+            } else if (NcLayout.drawBand(this, c, t)) {
+                return;
+            }
         }
         Bitmap full = bdFull;
         Bitmap mid = bdMid;
@@ -1747,7 +1814,9 @@ final class NotifCenter extends View {
         // in for it, so One UI's grey panel never shows through.
         Backdrop.Snapshot sn = through || in >= 1f ? null : standIn();
         if (!through && !ours && sn == null) return;
-        float s = smooth((t - BLUR_AT) / BLUR_MS);
+        // 3.09: closing from the bar, the blur thins out and the dim lifts with the finger
+        float cf = closeFade();
+        float s = smooth((t - BLUR_AT) / BLUR_MS) * cf;
         float rest = 1f - clamp((t - DARK_AT) / DARK_MS);
         float dim = 1f - rest * rest;
         if (!through) {
@@ -1760,6 +1829,7 @@ final class NotifCenter extends View {
         // One UI's window blur can run ahead of our clock (a quick swipe): dim at least as much
         // as it blurs, so the blur never shows undimmed (a grey veil) for a moment.
         if (through) da = Math.max(da, SystemBlur.tonePart());
+        da *= cf;
         if (ccBlur) {
             // As Control Center: black at 50 % over the window blur (CCView, JOIN_MIN_ALPHA),
             // 55 % over a screen capture (BackdropPainter.DIM, alpha 140).
@@ -2606,9 +2676,9 @@ final class NotifCenter extends View {
         lensUsed = 0;
         float lift = closeLift;
         float sheetBottom = sheetH() - lift;
+        drawBackdrop(c, t, now);
         int sheet = c.save();
         if (lift > 0.5f) c.clipRect(0f, -getHeight(), getWidth(), sheetBottom);
-        drawBackdrop(c, t, now);
         headerText(now);
         int save = c.save();
         // 2.78: swiping to Control Center, the cards go and the backdrop stays on the whole screen
