@@ -1142,6 +1142,11 @@ final class NotifCenter extends View {
     static float blurShare(float cc) {
         try {
             NotifCenter v = self.get();
+            if (v != null && v.shown && !toneBroken && SystemBlur.mode() != 0 && v.closeLift > 0.5f) {
+                // 3.09, screen capture: One UI's own window blur sits under our capture; closing, it goes out with
+                // the sheet (or it showed, blurred and grey, for the last frames of One UI's collapse)
+                return tintPass ? v.closeFade() : 1f;
+            }
             if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) {
                 return tintPass ? cc * CcClose.fade() : cc; // 3.09: Control Center closing by the finger
             }
@@ -2020,9 +2025,37 @@ final class NotifCenter extends View {
         // 3.09: closing from the bar, the blur thins out and the dim lifts with the finger
         float cf = closeFade();
         float of = openFade(); // 3.09: opening, the blur and dim grow with the shade
-        float s = smooth((t - BLUR_AT) / BLUR_MS) * cf * of;
         float rest = 1f - clamp((t - DARK_AT) / DARK_MS);
         float dim = 1f - rest * rest;
+        float lift = closeLift + openLift();
+        if (!through && lift > 0.5f) {
+            // 3.09, screen capture: as iOS's sheet, the blur and the dim are the sheet's own; below its edge, where
+            // it has gone (or not come yet), the screen is as it is (the sharp capture), not a fading veil
+            float edge = sheetH() - lift;
+            int below = c.save();
+            c.clipRect(0f, Math.max(0f, edge), getWidth(), getHeight());
+            if (sn != null) drawShot(c, sn.blurred, sn.soft != null ? sn.soft : sn.blurred, sn.sharp, 1f, 0f);
+            else if (ours) drawShot(c, full, mid, sharp, in, 0f);
+            c.restoreToCount(below);
+            if (edge <= 0f) return;
+            int above = c.save();
+            c.clipRect(0f, -getHeight(), getWidth(), edge);
+            float s1 = smooth((t - BLUR_AT) / BLUR_MS);
+            if (sn != null) drawShot(c, sn.blurred, sn.soft != null ? sn.soft : sn.blurred, sn.sharp, 1f, s1);
+            else if (ours) drawShot(c, full, mid, sharp, in, s1);
+            float a1 = dim * (sn != null ? 1f : in);
+            if (ccBlur) {
+                fill.setShader(null);
+                fill.setColor(0xFF000000);
+                fill.setAlpha(Math.round(255 * a1 * 140f / 255f));
+                c.drawRect(0, 0, getWidth(), getHeight(), fill);
+            } else {
+                drawDim(c, a1);
+            }
+            c.restoreToCount(above);
+            return;
+        }
+        float s = smooth((t - BLUR_AT) / BLUR_MS) * cf * of;
         if (!through) {
             if (sn != null) {
                 drawShot(c, sn.blurred, sn.soft != null ? sn.soft : sn.blurred, sn.sharp, 1f, s);
