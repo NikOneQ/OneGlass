@@ -475,7 +475,7 @@ final class LockNotifications {
                 titleFont != null ? null : "'wght' " + LockFonts.TITLE_WEIGHT,
                 on && (titleFont != null || semibold != null));
         track(name, on && titleFont != null);
-        float size = TEXT_SIZE_OF_WIDTH * content.getWidth();
+        float size = Fit.text(content);
         resize(name, size, on && size > 0f);
         android.content.res.Resources res = content.getResources();
         for (String id : DIVIDERS) {
@@ -663,7 +663,7 @@ final class LockNotifications {
         track(title, on && titleFont != null);
         track(body, on && textFont != null);
         track(time, on && textFont != null);
-        float size = TEXT_SIZE_OF_WIDTH * content.getWidth();
+        float size = Fit.text(content);
         resize(title, size, on && size > 0f);
         resize(body, size, on && size > 0f);
         resize(time, size, on && size > 0f);
@@ -681,8 +681,9 @@ final class LockNotifications {
                 }
                 v = p instanceof View ? (View) p : null;
             }
-            // Its right edge 16 dp in from the card's right, on the title's line.
-            float tx = on ? content.getWidth() - 16f * d - (x + time.getWidth()) : 0f;
+            // Its right edge 16 dp in from the card's right (left of a picture there), on the
+            // title's line.
+            float tx = on ? Fit.timeRight(content, d) - (x + time.getWidth()) : 0f;
             move(time, 1f, Math.max(0f, tx), 0f, on);
         }
         lastCount = countAfterTitle(content, title, time, textFont, size, d, on);

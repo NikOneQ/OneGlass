@@ -420,7 +420,75 @@ final class LockGlass {
         } catch (Throwable t) {
             XLog.e("lock wallpaper listener", t);
         }
+        try {
+            // Folded or unfolded, turned: the picture placed again for the screen now shown
+            // (it was placed once, for the screen System UI started on).
+            app.getSystemService(DisplayManager.class).registerDisplayListener(
+                    new DisplayManager.DisplayListener() {
+                        @Override
+                        public void onDisplayAdded(int id) {
+                        }
+
+                        @Override
+                        public void onDisplayRemoved(int id) {
+                        }
+
+                        @Override
+                        public void onDisplayChanged(int id) {
+                            if (id == Display.DEFAULT_DISPLAY) screenChanged();
+                        }
+                    }, new Handler(Looper.getMainLooper()));
+        } catch (Throwable t) {
+            XLog.e("lock glass display listener", t);
+        }
         loadLockPicture();
+    }
+
+    /**
+     * Samsung keeps a lock wallpaper per screen of a Fold: this bit asks for the cover's
+     * ({@code dumpsys wallpaper} lists it as which 19, wallpaper_sub_display).
+     */
+    private static final int SUB_DISPLAY = 16;
+    /** The cover screen's own lock wallpaper, or null (one wallpaper for both screens). */
+    private static volatile Bitmap coverPicture;
+    /** The screen size the picture was placed for. */
+    private static final Point MAPPED_FOR = new Point();
+
+    private static Point screenSize() {
+        Point size = new Point();
+        app.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY)
+                .getRealSize(size);
+        return size;
+    }
+
+    private static float ratio(int a, int b) {
+        return Math.max(a, b) / (float) Math.max(1, Math.min(a, b));
+    }
+
+    /** Of the two screens' wallpapers, the one shaped like the screen shown now. */
+    private static Bitmap forScreen(Bitmap main, Bitmap cover) {
+        if (main == null || cover == null) return main != null ? main : cover;
+        Point s = screenSize();
+        float r = ratio(s.x, s.y);
+        return Math.abs(ratio(cover.getWidth(), cover.getHeight()) - r)
+                < Math.abs(ratio(main.getWidth(), main.getHeight()) - r) ? cover : main;
+    }
+
+    /** Main thread: the screen changed size; the picture for it, placed for it. */
+    private static void screenChanged() {
+        Bitmap cur = picture;
+        if (cur == null || app == null) return;
+        Point s = screenSize();
+        synchronized (PICTURE_TO_SCREEN) {
+            if (s.equals(MAPPED_FOR)) return;
+        }
+        Bitmap lock = lockPicture;
+        if (lock == null) {
+            usePicture(cur, "from the Home screen");
+            return;
+        }
+        Bitmap want = forScreen(lock, coverPicture);
+        usePicture(want, want == coverPicture ? "of the cover's lock screen" : "of the lock screen");
     }
 
     /**
@@ -434,6 +502,7 @@ final class LockGlass {
     private static void loadLockPicture() {
         new Thread(() -> {
             Bitmap b = null;
+            Bitmap cover = null;
             String source;
             try {
                 android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(app);
@@ -444,6 +513,22 @@ final class LockGlass {
                 if (source.equals(lockSource) && lockPicture != null) return;
                 lockSource = source;
                 b = readWallpaper(wm, which);
+                if (which == android.app.WallpaperManager.FLAG_LOCK && b != null) {
+                    try {
+                        Bitmap c = readWallpaper(wm, which | SUB_DISPLAY);
+                        // Only a different picture: a phone with one screen answers the
+                        // same file, or none.
+                        if (c != null && (c.getWidth() != b.getWidth()
+                                || c.getHeight() != b.getHeight())) {
+                            cover = c;
+                        }
+                        XLog.i("lock glass: cover lock wallpaper " + (c == null ? "none"
+                                : c.getWidth() + "x" + c.getHeight())
+                                + (cover == null ? " (not used)" : ""));
+                    } catch (Throwable t) {
+                        XLog.e("cover lock wallpaper", t);
+                    }
+                }
                 XLog.i("lock glass: lock wallpaper " + (b == null ? "not readable (live?)"
                         : b.getWidth() + "x" + b.getHeight()) + " from "
                         + (which == android.app.WallpaperManager.FLAG_LOCK ? "the lock screen"
@@ -452,6 +537,7 @@ final class LockGlass {
                 XLog.e("lock wallpaper", t);
             }
             Bitmap read = b;
+            Bitmap coverRead = cover;
             // The Home screen's picture stands in only when the lock screen's cannot be read:
             // it is decoded then, here, off the main thread.
             Bitmap home = read == null ? homePicture() : null;
@@ -465,7 +551,10 @@ final class LockGlass {
                     return;
                 }
                 homePicture = null;
-                usePicture(read, "of the lock screen");
+                coverPicture = coverRead;
+                Bitmap use = forScreen(read, coverRead);
+                usePicture(use, use == coverRead ? "of the cover's lock screen"
+                        : "of the lock screen");
             });
         }, "BlurIconsLockWallpaper").start();
     }
@@ -942,13 +1031,14 @@ final class LockGlass {
 
     /** Centre crop to the screen, like the wallpaper. */
     private static void mapPicture(Bitmap b) {
-        Point size = new Point();
-        app.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY)
-                .getRealSize(size);
-        int sw = Math.min(size.x, size.y);
-        int sh = Math.max(size.x, size.y);
+        Point size = screenSize();
+        // The screen as it is now, turned or not (portrait only before: a landscape screen got
+        // the picture placed for portrait).
+        int sw = size.x;
+        int sh = size.y;
         float s = Math.max(sw / (float) b.getWidth(), sh / (float) b.getHeight());
         synchronized (PICTURE_TO_SCREEN) {
+            MAPPED_FOR.set(size.x, size.y);
             PICTURE_TO_SCREEN.setScale(s, s);
             PICTURE_TO_SCREEN.postTranslate((sw - b.getWidth() * s) / 2f,
                     (sh - b.getHeight() * s) / 2f);
