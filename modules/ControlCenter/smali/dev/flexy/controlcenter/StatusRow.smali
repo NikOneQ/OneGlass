@@ -1637,6 +1637,10 @@
 
     iget-boolean v1, v0, Ldev/flexy/controlcenter/Controls$State;->wifi:Z
 
+    # 3.09: the Wi-Fi is on the right (the real status bar's icons, SysIcons): not again after the carrier
+    invoke-static {v1}, Ldev/flexy/controlcenter/SysIcons;->leftWifi(Z)Z
+    move-result v1
+
     if-eqz v1, :cond_ba
 
     move-object/from16 v0, p3
@@ -2348,6 +2352,10 @@
 
     .line 376
     iget-boolean v1, p0, Ldev/flexy/controlcenter/Controls$State;->wifi:Z
+
+    # 3.09: the Wi-Fi is on the right (the real status bar's icons, SysIcons): not again after the carrier
+    invoke-static {v1}, Ldev/flexy/controlcenter/SysIcons;->leftWifi(Z)Z
+    move-result v1
 
     if-eqz v1, :cond_14
 
