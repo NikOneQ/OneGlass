@@ -8,7 +8,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->setTab(I)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->slideTab(IF)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -47,7 +47,7 @@
         }
     .end annotation
 
-    .line 4807
+    .line 4942
     iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$21;->val$from:F
 
     iput p3, p0, Ldev/flexy/controlcenter/NotifCenter$21;->val$to:F
@@ -64,7 +64,7 @@
 .method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
     .registers 6
 
-    .line 4810
+    .line 4945
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$21;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     iget v1, p0, Ldev/flexy/controlcenter/NotifCenter$21;->val$from:F
@@ -90,13 +90,13 @@
     add-float/2addr v1, v2
 
     # setter for: Ldev/flexy/controlcenter/NotifCenter;->tabPos:F
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$4902(Ldev/flexy/controlcenter/NotifCenter;F)F
+    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$5002(Ldev/flexy/controlcenter/NotifCenter;F)F
 
-    .line 4811
+    .line 4946
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$21;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {p1}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 4812
+    .line 4947
     return-void
 .end method

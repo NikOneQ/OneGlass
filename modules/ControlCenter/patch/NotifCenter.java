@@ -438,7 +438,7 @@ final class NotifCenter extends View {
         float w = HOME_W * u;
         float h = HOME_H * u;
         float cx = getWidth() / 2f + pageTx;
-        float bottom = homeBottom() - HOME_GAP * u + homeLift;
+        float bottom = homeBottom() - HOME_GAP * u + homeLift - closeLift;
         homePaint.setColor(android.graphics.Color.argb(Math.round(165f * a), 255, 255, 255));
         c.drawRoundRect(cx - w / 2f, bottom - h, cx + w / 2f, bottom, h / 2f, h / 2f, homePaint);
     }
@@ -470,10 +470,133 @@ final class NotifCenter extends View {
 
     /** The bar was pulled far or fast enough: the shade closes. */
     private void homeCommit() {
+        float vy = 0f;
+        if (velocity != null) {
+            velocity.computeCurrentVelocity(1000);
+            vy = Math.min(0f, velocity.getYVelocity());
+        }
+        homeCommit(vy);
+    }
+
+    /** 3.09: the sheet carries on up from the finger's speed, its rows tucking away, then the shade closes. */
+    private void homeCommit(float vy) {
         mode = M_DONE;
         performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-        closeShade();
-        homeBack(0f);
+        closeTo(sheetH(), vy, true);
+    }
+
+    // ---- 3.09: closing from the bar as iOS's sheet: the whole notification center follows the finger up 1:1
+    // (drawn here, not by moving the view), the rows tuck away one by one under the top edge (smaller and
+    // fading), the dim and blur go with it, and a glass lip with a soft shadow runs along its bottom edge.
+
+    /** How far up (px) the sheet is lifted; the release spring's start (a finger can catch it). */
+    private float closeLift;
+    private float closeBase;
+    private ValueAnimator closeAnim;
+    private boolean closeOut;
+    private boolean closeSent;
+    private static final float TUCK = 110f;
+    private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private LinearGradient edgeShadow, edgeLip, edgeRim;
+    private float edgeFor;
+    private final Matrix edgeAt = new Matrix();
+
+    private float sheetH() {
+        float h = screenH > 0 ? screenH - screenY : getHeight();
+        return Math.max(1f, Math.min(getHeight(), h));
+    }
+
+    /** 0 sheet in place … 1 gone. */
+    float closeK() {
+        return clamp(closeLift / sheetH());
+    }
+
+    private void setCloseLift(float v) {
+        closeLift = v;
+        if (closeOut && !closeSent && closeK() > 0.94f) {
+            // the cards are gone: One UI collapses the rest (blur, window) from here
+            closeSent = true;
+            closeShade();
+        }
+        invalidate();
+        try {
+            SystemBlur.update(true);
+        } catch (Throwable ignored) {
+            // the blur follows on the next frame anyway
+        }
+    }
+
+    private void closeReset() {
+        if (closeAnim != null) closeAnim.cancel();
+        closeAnim = null;
+        closeOut = false;
+        closeSent = false;
+        closeLift = 0f;
+    }
+
+    /** Sheet spring (UISheetInteraction, ζ 1, 0.344 s) from the finger's speed (vy px/s, up negative). */
+    private void closeTo(final float to, float vy, final boolean out) {
+        if (closeAnim != null) closeAnim.cancel();
+        closeOut = out;
+        final float from = closeLift;
+        if (Math.abs(to - from) < 0.5f) {
+            setCloseLift(to);
+            if (out && !closeSent) {
+                closeSent = true;
+                closeShade();
+            }
+            return;
+        }
+        closeAnim = ValueAnimator.ofFloat(0f, 1f);
+        float vn = Math.max(-40f, Math.min(40f, -vy / (to - from)));
+        Motion.spring(closeAnim, Motion.SHEET_RESPONSE, 1f, vn);
+        closeAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator v) {
+                setCloseLift(from + (to - from) * (Float) v.getAnimatedValue());
+                HiFps.on(NotifCenter.this);
+            }
+        });
+        closeAnim.start();
+    }
+
+    /** The glass lip along the sheet's bottom edge (yb): a soft shadow on what it uncovers, a light inner lip,
+     *  a specular rim and iOS 27's dark outer line; all appear over the first 24 pt of the lift. */
+    private void drawSheetEdge(Canvas c, float yb) {
+        float w = getWidth();
+        float k = clamp(closeLift / (24f * u));
+        if (k <= 0.004f || w <= 0f) return;
+        if (edgeShadow == null || edgeFor != u) {
+            edgeFor = u;
+            edgeShadow = new LinearGradient(0f, 0f, 0f, 30f * u, 0x5A000000, 0x00000000, Shader.TileMode.CLAMP);
+            edgeLip = new LinearGradient(0f, -34f * u, 0f, 0f, 0x00FFFFFF, 0x2EFFFFFF, Shader.TileMode.CLAMP);
+            edgeRim = new LinearGradient(0f, 0f, 1f, 0f,
+                    new int[]{0x00FFFFFF, 0xB3FFFFFF, 0xE6FFFFFF, 0xB3FFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.18f, 0.5f, 0.82f, 1f}, Shader.TileMode.CLAMP);
+        }
+        int alpha = Math.round(255f * k);
+        edgePaint.setStyle(Paint.Style.FILL);
+        // the shadow it casts on the screen below
+        edgeAt.setTranslate(0f, yb);
+        edgeShadow.setLocalMatrix(edgeAt);
+        edgePaint.setShader(edgeShadow);
+        edgePaint.setAlpha(alpha);
+        c.drawRect(0f, yb, w, yb + 30f * u, edgePaint);
+        // the glass's thickness catching light just inside the edge
+        edgeLip.setLocalMatrix(edgeAt);
+        edgePaint.setShader(edgeLip);
+        c.drawRect(0f, yb - 34f * u, w, yb, edgePaint);
+        // specular rim, brightest in the middle
+        edgeAt.setScale(w, 1f);
+        edgeAt.postTranslate(0f, yb);
+        edgeRim.setLocalMatrix(edgeAt);
+        edgePaint.setShader(edgeRim);
+        c.drawRect(0f, yb - 1.3f * u, w, yb, edgePaint);
+        // iOS 27's darkened outer line
+        edgePaint.setShader(null);
+        edgePaint.setColor(0xFF000000);
+        edgePaint.setAlpha(Math.round(60f * k));
+        c.drawRect(0f, yb, w, yb + 0.8f * u, edgePaint);
     }
 
     /** 3.04: a card springing back from a swipe, so a finger can catch it mid-way. */
@@ -784,7 +907,8 @@ final class NotifCenter extends View {
             if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) return cc;
             // Sliding to Control Center: the two pages share the screen, so the blur stays
             // whole (their shares add up), the same under both.
-            return Math.min(1f, cc + ncShare());
+            // 3.09: closing from the bar, the blur goes with the sheet
+            return Math.min(1f, cc + ncShare()) * (1f - v.closeK());
         } catch (Throwable t) {
             return cc;
         }
@@ -1369,6 +1493,7 @@ final class NotifCenter extends View {
         if (want && !shown) {
             shown = true;
             shownAt = SystemClock.uptimeMillis();
+            closeReset();
             NavHint.hide(getContext()); // 3.09: no second bar under the home bar (gesture navigation)
             openStacks.clear();
             expanded.clear();
@@ -1424,6 +1549,7 @@ final class NotifCenter extends View {
             bdFull = null;
             setVisibility(GONE);
             setTranslationX(0f);
+            closeReset();
             hideOneUi(false);
             if (live) retone();
             live = false;
@@ -2469,6 +2595,7 @@ final class NotifCenter extends View {
         boolean opening = t < END && t < cap;
         boolean arriving = bdFull != null && now - bdAt < 120L;
         if (opening || busy || arriving || !badgeFade.isEmpty()) {
+            HiFps.on(this); // 3.09: at the screen's top rate (120 Hz)
             postInvalidateOnAnimation();
         } else if (Media.has() && Media.playing()) {
             postInvalidateDelayed(33);
@@ -2477,13 +2604,17 @@ final class NotifCenter extends View {
 
     private void paint(Canvas c, float t, long now) {
         lensUsed = 0;
+        float lift = closeLift;
+        float sheetBottom = sheetH() - lift;
+        int sheet = c.save();
+        if (lift > 0.5f) c.clipRect(0f, -getHeight(), getWidth(), sheetBottom);
         drawBackdrop(c, t, now);
         headerText(now);
         int save = c.save();
         // 2.78: swiping to Control Center, the cards go and the backdrop stays on the whole screen
         if (pageTx != 0f) c.translate(pageTx, 0f);
         if (scrollY > 0f) c.clipRect(0, statusBar - screenY, getWidth(), getHeight());
-        c.translate(0f, -scrollY);
+        c.translate(0f, -scrollY - lift);
         stackedAt.clear();
         stackedScale.clear();
         // 2.95: the bottom of the card drawn just before; a card still springing out of its stack
@@ -2524,15 +2655,18 @@ final class NotifCenter extends View {
                 drawHeader(c, t);
                 continue;
             }
-            float top = y - scrollY;
+            float top = y - scrollY - lift;
             if (top > getHeight() || top + r.h + 80f * u < 0) continue;
             float tt = t - start(r.order);
             float tau = r.type == R_SEG ? FADE_SEG : FADE;
             float a = t >= END ? fade
                     : fade * (tt <= HIDDEN ? 0f : 1f - (float) Math.exp(-(tt - HIDDEN) / tau));
+            // 3.09: closing from the bar, each row tucks away under the top as it gets there
+            float tuck = lift > 0.5f ? clamp((statusBar - screenY + 8f * u - top) / (TUCK * u)) : 0f;
+            a *= 1f - tuck;
             if (a <= 0.003f) continue;
             float drop = t >= END ? 0f : spring(tt, SPRING_Z, SPRING_W) * DROP * u;
-            float zoom = t >= END ? 1f : 1f + (1f - ZOOM_FROM) * spring(tt, ZOOM_Z, ZOOM_W);
+            float zoom = (t >= END ? 1f : 1f + (1f - ZOOM_FROM) * spring(tt, ZOOM_Z, ZOOM_W)) * (1f - 0.1f * tuck);
             int s2 = c.save();
             c.translate(0f, drop);
             if (Math.abs(zoom - 1f) > 0.0005f) c.scale(zoom, zoom, (left + right) / 2f, y + r.h / 2f);
@@ -2595,6 +2729,8 @@ final class NotifCenter extends View {
             c.restoreToCount(s2);
         }
         c.restoreToCount(save);
+        c.restoreToCount(sheet);
+        if (lift > 0.5f) drawSheetEdge(c, sheetBottom);
         drawHomeBar(c);
     }
 
@@ -3839,9 +3975,22 @@ final class NotifCenter extends View {
                 homeDown = homeAt(y);
                 downEmpty = emptyAt(y);
                 if (homeAnim != null) homeAnim.cancel();
+                // 3.09: a sheet springing back can be caught and pulled on from where it is
+                closeBase = 0f;
+                if (closeAnim != null && closeAnim.isRunning() && !closeOut) {
+                    closeAnim.cancel();
+                    closeBase = closeLift;
+                    homeDown = true;
+                    // caught = held (a release anywhere decides again, it never stays half up)
+                    mode = M_HOME;
+                    if (longPress != null) removeCallbacks(longPress);
+                    releaseSkip();
+                    requestDisallow(true);
+                }
                 if (maxScroll > 0f) requestDisallow(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
+                HiFps.on(this); // 3.09: following the finger at the screen's top rate
                 float dx = x - downX;
                 float dy = y - downY;
                 pressFx = x;
@@ -3866,9 +4015,10 @@ final class NotifCenter extends View {
                     requestDisallow(true);
                 }
                 if (mode == M_HOME) {
-                    float up = Math.min(0f, dy);
-                    setHomeLift(rubberBand(up, 120f * u));
-                    if (-up >= HOME_COMMIT * u) homeCommit();
+                    // 3.09: the sheet follows the finger 1:1 (down past where it rests it gives like rubber)
+                    float lift = closeBase - dy;
+                    setCloseLift(lift >= 0f ? lift : -rubberBand(-lift, 40f * u));
+                    HiFps.on(this);
                     return true;
                 }
                 if (barDown && mode == M_NONE && Math.abs(dx) > slop
@@ -3931,11 +4081,14 @@ final class NotifCenter extends View {
                         // at the bottom or a tap on empty space. (Passed on to One UI, the touch
                         // began anew on One UI's hidden notification under the finger, and
                         // letting go opened it.) Down at the top is still One UI's.
-                        if (dy < 0f && (downEmpty || scrollY >= maxScroll - 2f)) {
+                        if (dy < 0f && downEmpty) {
                             // 3.08: up on empty space (below the cards) closes the shade;
-                            // 3.09: so does up with the list at its end (or nothing to scroll),
-                            // with One UI's own collapse. Mid-list it still scrolls.
-                            homeCommit();
+                            // 3.09: as the bar does, with the sheet following the finger
+                            mode = M_HOME;
+                            if (longPress != null) removeCallbacks(longPress);
+                            releaseSkip();
+                            requestDisallow(true);
+                            setCloseLift(closeBase - dy);
                             return true;
                         }
                         boolean canScroll = dy < 0f || scrollY > 0f;
@@ -3974,9 +4127,15 @@ final class NotifCenter extends View {
                 if (mode == M_HOME) {
                     velocity.computeCurrentVelocity(1000);
                     float hv = velocity.getYVelocity();
+                    // 3.09: where the sheet is heading decides (UIKit's sheet projection, v x 0.099 s);
                     // a flick up closes it too, as iOS's
-                    if (hv < -Math.max(flingMin, 500f * u)) homeCommit();
-                    else homeBack(hv);
+                    float proj = closeLift - hv * Motion.SHEET_PROJECTION;
+                    if (proj >= 2f * HOME_COMMIT * u
+                            || (hv < -Math.max(flingMin, 500f * u) && closeLift > 8f * u)) {
+                        homeCommit(Math.min(0f, hv));
+                    } else {
+                        closeTo(0f, hv, false);
+                    }
                     endTouch();
                     return true;
                 }
@@ -4026,7 +4185,7 @@ final class NotifCenter extends View {
                 }
                 if (mode == M_TAB) slideTab(tab);
                 if (mode == M_SCROLL) bandBack(0f);
-                if (mode == M_HOME) homeBack(0f);
+                if (mode == M_HOME) closeTo(0f, 0f, false);
                 endTouch();
                 return true;
             default:

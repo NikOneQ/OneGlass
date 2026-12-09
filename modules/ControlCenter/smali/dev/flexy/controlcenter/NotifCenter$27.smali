@@ -3,7 +3,7 @@
 .source "NotifCenter.java"
 
 # interfaces
-.implements Landroid/widget/TextView$OnEditorActionListener;
+.implements Landroid/view/View$OnClickListener;
 
 
 # annotations
@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 5231
+    .line 5384
     iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$27;->val$go:Ljava/lang/Runnable;
 
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$27;->this$0:Ldev/flexy/controlcenter/NotifCenter;
@@ -55,27 +55,14 @@
 
 
 # virtual methods
-.method public onEditorAction(Landroid/widget/TextView;ILandroid/view/KeyEvent;)Z
-    .registers 4
+.method public onClick(Landroid/view/View;)V
+    .registers 2
 
-    .line 5235
-    const/4 p1, 0x4
-
-    if-ne p2, p1, :cond_a
-
-    .line 5236
+    .line 5387
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$27;->val$go:Ljava/lang/Runnable;
 
     invoke-interface {p1}, Ljava/lang/Runnable;->run()V
 
-    .line 5237
-    const/4 p1, 0x1
-
-    return p1
-
-    .line 5239
-    :cond_a
-    const/4 p1, 0x0
-
-    return p1
+    .line 5388
+    return-void
 .end method
