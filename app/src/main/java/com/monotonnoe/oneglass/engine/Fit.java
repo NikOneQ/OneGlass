@@ -27,38 +27,45 @@ final class Fit {
         return 393f * unit(v);
     }
 
-    private static boolean bottomDumped;
+    private static int[] barRect;
+    private static long barAt;
 
-    /** Temporary: the views in the bottom third of the lock screen, once, to the log. */
-    static void dumpBottom(View any) {
-        if (bottomDumped) return;
-        View root = any.getRootView();
-        if (root.getHeight() <= 0) return;
-        bottomDumped = true;
-        StringBuilder sb = new StringBuilder();
-        bottom(root, sb, root.getHeight() * 0.66f, 0);
-        XLog.i("fit bottom: " + sb);
+    /**
+     * The Now Bar's card (One UI's face widget plugin, nowbar_cardview_background) on the
+     * window: {left, top, right, bottom}, or null when it is not shown. Looked up at most every
+     * 300 ms.
+     */
+    static int[] nowBar(View any) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - barAt < 300) return barRect;
+        barAt = now;
+        View bar = find(any.getRootView(), "nowbar_cardview_background", 0);
+        if (bar == null || !bar.isShown() || bar.getWidth() <= 0 || bar.getHeight() <= 0) {
+            barRect = null;
+            return null;
+        }
+        int[] at = new int[2];
+        bar.getLocationInWindow(at);
+        barRect = new int[]{at[0], at[1], at[0] + bar.getWidth(), at[1] + bar.getHeight()};
+        return barRect;
     }
 
-    private static void bottom(View v, StringBuilder sb, float fromY, int depth) {
-        if (depth > 25 || sb.length() > 3800 || v.getVisibility() != View.VISIBLE) return;
-        int[] at = new int[2];
-        v.getLocationInWindow(at);
-        if (at[1] + v.getHeight() >= fromY && v.getWidth() > 0 && v.getHeight() > 0
-                && v.getHeight() < v.getRootView().getHeight() / 3) {
-            String name = "";
+    private static View find(View v, String name, int depth) {
+        if (depth > 30 || v.getVisibility() != View.VISIBLE) return null;
+        if (v.getId() != View.NO_ID) {
             try {
-                if (v.getId() != View.NO_ID) name = v.getResources().getResourceEntryName(v.getId());
+                if (name.equals(v.getResources().getResourceEntryName(v.getId()))) return v;
             } catch (Throwable ignored) {
             }
-            sb.append(" {").append(v.getClass().getName()).append(' ').append(name).append(" @")
-                    .append(at[0]).append(',').append(at[1]).append(' ').append(v.getWidth())
-                    .append('x').append(v.getHeight()).append('}');
         }
         if (v instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) bottom(g.getChildAt(i), sb, fromY, depth + 1);
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View f = find(g.getChildAt(i), name, depth + 1);
+                if (f != null) return f;
+            }
         }
+        return null;
     }
 
     /** Whether a digit's alpha mask is faint: its strongest pixel well below opaque. */

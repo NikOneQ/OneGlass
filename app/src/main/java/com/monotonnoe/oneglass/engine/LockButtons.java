@@ -286,8 +286,9 @@ final class LockButtons {
         if (width <= 0 || height <= 0 || width2 <= 0 || height2 <= 0 || !(parent instanceof View)) {
             return null;
         }
-        if (nowBar(view)) {
-            Fit.dumpBottom(view);
+        // With the Now Bar: placed by it below (beside it, as tall as it), else One UI's place.
+        int[] bar = nowBar(view) ? Fit.nowBar(view) : null;
+        if (nowBar(view) && bar == null) {
             return new float[]{0.0f, 0.0f};
         }
         View view2 = (View) parent;
@@ -318,6 +319,12 @@ final class LockButtons {
         float u = Fit.unit(view);
         float cx = z ? width - (1f - RIGHT_X) * 393f * u : LEFT_X * 393f * u;
         float cy = height - (1f - CENTER_Y) * 852f * u;
+        if (bar != null) {
+            // Centred in the room between the screen's edge and the Now Bar (as far from the
+            // edge as from the bar), on the bar's middle line.
+            cx = z ? (bar[2] + width) / 2f : bar[0] / 2f;
+            cy = (bar[1] + bar[3]) / 2f;
+        }
         fArr[0] = ((cx - f2) - (width2 / 2.0f)) - i;
         fArr[1] = ((cy - f) - (height2 / 2.0f)) - i2;
         return fArr;
@@ -479,7 +486,10 @@ final class LockButtons {
             } else if (width > iArr[0]) {
                 iArr[0] = width;
             }
-            float width2 = (width * (DIAMETER * Fit.width(view))) / iArr[0];
+            int[] bar = nowBar(view) ? Fit.nowBar(view) : null;
+            // Beside the Now Bar: as tall as the bar, so the three line up.
+            float full = bar != null ? bar[3] - bar[1] : DIAMETER * Fit.width(view);
+            float width2 = (width * full) / iArr[0];
             float f3 = width2 / 2.0f;
             LockCard lockCard = GLASS.get(view);
             if (lockCard == null) {
