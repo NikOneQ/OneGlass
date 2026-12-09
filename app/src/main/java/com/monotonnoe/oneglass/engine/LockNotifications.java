@@ -134,6 +134,13 @@ final class LockNotifications {
 
     /** iOS's collapsed lock screen card on a 360 dp wide screen: 58 dp tall. */
     static final float CARD_HEIGHT_DP = 58f;
+    /**
+     * A card taller than 58 dp for texts that need it (a conversation: its title, the sender
+     * and the message are three lines), as iOS's cards grow with their text; per row, in px.
+     */
+    private static final Map<View, Integer> TALL = new WeakHashMap<>();
+    /** Room above and below the texts: 58 dp less a two-line text's 40 dp. */
+    private static final float TEXT_ROOM_DP = 18f;
     /** A collapsed One UI notification row on the lock screen: up to this tall it is fitted. */
     static final float COLLAPSED_MAX_DP = 110f;
     /** A collapsed notification's content: One UI's is 72 dp; an expanded one's is taller. */
@@ -174,8 +181,10 @@ final class LockNotifications {
                             }
                             float d = v.getResources().getDisplayMetrics().density;
                             int r = (Integer) p.getResult();
-                            if (r <= CARD_HEIGHT_DP * d || r > COLLAPSED_MAX_DP * d) return;
-                            p.setResult(Math.round(CARD_HEIGHT_DP * d));
+                            int card = Math.max(Math.round(CARD_HEIGHT_DP * d),
+                                    TALL.getOrDefault(v, 0));
+                            if (r <= card || r > COLLAPSED_MAX_DP * d) return;
+                            p.setResult(card);
                         }));
                 n += h == null ? 0 : h.size();
             }
@@ -357,7 +366,26 @@ final class LockNotifications {
         }
         float cardTop = background.getTop() - contentTop;
         int cardHeight = Math.round(CARD_HEIGHT_DP * d);
+        if (collapsed) {
+            // Texts in more lines than a title and one text (a conversation's sender and
+            // message): the card grows to hold them instead of cutting the last line.
+            int columnId = background.getResources().getIdentifier(
+                    "notification_headerless_view_column", "id", "android");
+            View column = columnId != 0 ? texts.findViewById(columnId) : null;
+            int need = column != null && column.getHeight() > 0
+                    ? Math.round(column.getHeight() + TEXT_ROOM_DP * d) : 0;
+            // A few px over for an ordinary title and text (rounding) keep the 58 dp card.
+            int tall = need > cardHeight + 4f * d ? need : 0;
+            Integer was = TALL.get(rowView);
+            if (was == null ? tall != 0 : was != tall) {
+                if (tall != 0) TALL.put(rowView, tall);
+                else TALL.remove(rowView);
+                rowView.post(rowView::requestLayout);
+            }
+            if (tall != 0) cardHeight = tall;
+        }
         logLayoutOnce(rowView, content);
+        Fit.dumpOnce(content);
         // A notification whose content the lock screen hides (Secure Folder's, private
         // ones): One UI shows its header only, the app's name and time and an arrow. Laid out
         // as a collapsed card too, the name as its title.

@@ -482,7 +482,22 @@ final class LockGlass {
         synchronized (PICTURE_TO_SCREEN) {
             if (s.equals(MAPPED_FOR)) return;
         }
+        // The other screen's clock is another size: each digit's masks are built again, not
+        // stretched from the old size (stretched until a settle that, on the cover, did not
+        // always come: grey, thick digits beside the one that changed since).
+        for (Map.Entry<View, Digit> e : DIGITS.entrySet()) {
+            e.getValue().mask = null;
+            e.getKey().invalidate();
+        }
         Bitmap lock = lockPicture;
+        // The other screen of a Fold (cover / unfolded): Samsung answers the wallpaper of the
+        // screen shown, so it is read again; only turned, the same picture is placed again.
+        if (Math.abs(ratio(s.x, s.y) - ratio(cur.getWidth(), cur.getHeight())) > 0.12f
+                && (coverPicture == null || forScreen(lock, coverPicture) == cur)) {
+            lockSource = "";
+            loadLockPicture();
+            return;
+        }
         if (lock == null) {
             usePicture(cur, "from the Home screen");
             return;
