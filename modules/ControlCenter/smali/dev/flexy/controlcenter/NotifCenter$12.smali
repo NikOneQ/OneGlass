@@ -59,7 +59,7 @@
         }
     .end annotation
 
-    .line 1929
+    .line 1941
     iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$display:I
 
     iput p3, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$qw:I
@@ -82,16 +82,16 @@
 .method public run()V
     .registers 13
 
-    .line 1932
+    .line 1944
     nop
 
-    .line 1933
+    .line 1945
     nop
 
-    .line 1934
+    .line 1946
     nop
 
-    .line 1936
+    .line 1948
     const/4 v0, 0x0
 
     :try_start_4
@@ -118,7 +118,7 @@
     :try_end_18
     .catchall {:try_start_4 .. :try_end_18} :catchall_44
 
-    .line 1938
+    .line 1950
     if-eqz v1, :cond_25
 
     :try_start_1a
@@ -133,7 +133,7 @@
 
     goto :goto_25
 
-    .line 1943
+    .line 1955
     :catchall_22
     move-exception v2
 
@@ -141,12 +141,12 @@
 
     goto :goto_47
 
-    .line 1939
+    .line 1951
     :cond_25
     :goto_25
     if-eqz v1, :cond_3f
 
-    .line 1940
+    .line 1952
     iget v2, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$sigma:F
 
     const/high16 v3, 0x3f000000    # 0.5f
@@ -159,7 +159,7 @@
     :try_end_30
     .catchall {:try_start_1a .. :try_end_30} :catchall_22
 
-    .line 1941
+    .line 1953
     :try_start_30
     iget v3, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$sigma:F
 
@@ -177,7 +177,7 @@
 
     goto :goto_40
 
-    .line 1943
+    .line 1955
     :catchall_3a
     move-exception v3
 
@@ -189,11 +189,11 @@
 
     goto :goto_47
 
-    .line 1939
+    .line 1951
     :cond_3f
     move-object v2, v0
 
-    .line 1945
+    .line 1957
     :goto_40
     move-object v9, v0
 
@@ -203,7 +203,7 @@
 
     goto :goto_4f
 
-    .line 1943
+    .line 1955
     :catchall_44
     move-exception v2
 
@@ -211,7 +211,7 @@
 
     move-object v3, v1
 
-    .line 1944
+    .line 1956
     :goto_47
     const-string v4, "notification center: backdrop"
 
@@ -224,17 +224,17 @@
 
     move-object v9, v3
 
-    .line 1946
+    .line 1958
     :goto_4f
     nop
 
-    .line 1947
+    .line 1959
     nop
 
-    .line 1948
+    .line 1960
     nop
 
-    .line 1949
+    .line 1961
     # getter for: Ldev/flexy/controlcenter/NotifCenter;->MAIN:Landroid/os/Handler;
     invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$700()Landroid/os/Handler;
 
@@ -252,6 +252,6 @@
 
     invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 1965
+    .line 1977
     return-void
 .end method

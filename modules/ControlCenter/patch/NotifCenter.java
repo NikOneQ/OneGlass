@@ -656,6 +656,7 @@ final class NotifCenter extends View {
     private float openL;
     private boolean openTracked;
     private float relL, relP;
+    private boolean blurWasOff;
     private ValueAnimator openAnim;
 
     /** From Entry's onPanelExpansionChanged hook. One UI's ShadeExpansionChangeEvent has no drag pixels (AOSP's
@@ -726,9 +727,20 @@ final class NotifCenter extends View {
     static boolean tintPass;
     private static float sentFade = 1f;
 
+    /** 3.09: screen capture backdrop and the sheet on its way (opening or closing): One UI's window blur off. */
+    private boolean sheetBlurOff() {
+        try {
+            return shown && !toneBroken && SystemBlur.mode() != 0 && ControlCenter.splitState != SLIDING
+                    && closeLift + openLift() > 0.5f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static float fadeNow() {
         try {
             NotifCenter v = self.get();
+            if (v != null && v.sheetBlurOff()) return 0f;
             float cc = CcClose.fade(); // 3.09: Control Center closing by the finger
             return v == null || !v.shown ? cc : Math.min(cc, v.closeFade());
         } catch (Throwable t) {
@@ -1142,10 +1154,10 @@ final class NotifCenter extends View {
     static float blurShare(float cc) {
         try {
             NotifCenter v = self.get();
-            if (v != null && v.shown && !toneBroken && SystemBlur.mode() != 0 && v.closeLift > 0.5f) {
-                // 3.09, screen capture: One UI's own window blur sits under our capture; closing, it goes out with
-                // the sheet (or it showed, blurred and grey, for the last frames of One UI's collapse)
-                return tintPass ? v.closeFade() : 1f;
+            if (v != null && v.sheetBlurOff()) {
+                // 3.09, screen capture: One UI's own window blur sits under our capture; while the sheet moves it is
+                // off (blurFade 0), so below the sheet's edge the live screen shows sharp (above it our capture covers)
+                return tintPass ? 0.001f : 1f;
             }
             if (v == null || !v.shown || toneBroken || SystemBlur.mode() != 0) {
                 return tintPass ? cc * CcClose.fade() : cc; // 3.09: Control Center closing by the finger
@@ -2032,11 +2044,8 @@ final class NotifCenter extends View {
             // 3.09, screen capture: as iOS's sheet, the blur and the dim are the sheet's own; below its edge, where
             // it has gone (or not come yet), the screen is as it is (the sharp capture), not a fading veil
             float edge = sheetH() - lift;
-            int below = c.save();
-            c.clipRect(0f, Math.max(0f, edge), getWidth(), getHeight());
-            if (sn != null) drawShot(c, sn.blurred, sn.soft != null ? sn.soft : sn.blurred, sn.sharp, 1f, 0f);
-            else if (ours) drawShot(c, full, mid, sharp, in, 0f);
-            c.restoreToCount(below);
+            // below the edge nothing is drawn: the live screen itself shows, at full resolution (the capture is
+            // downscaled: drawn there it was pixelated, unreadable); One UI's window blur is off meanwhile (sheetBlurOff)
             if (edge <= 0f) return;
             int above = c.save();
             c.clipRect(0f, -getHeight(), getWidth(), edge);
@@ -2901,6 +2910,14 @@ final class NotifCenter extends View {
         if (laidOut && Symbols.text() != fontsTf) laidOut = false;
         if (!laidOut) layoutRows();
         stepOpen(); // 3.09: the opening sheet follows the finger
+        if (sheetBlurOff() != blurWasOff) {
+            blurWasOff = !blurWasOff;
+            try {
+                SystemBlur.update(false); // One UI's window blur off / back as the sheet starts / stops moving
+            } catch (Throwable ignored) {
+                // next update
+            }
+        }
         BottomGrip.install(this); // 3.09: once on the screen (no display yet at show)
         boolean busy = stepRows(now);
         if (stepPress()) busy = true;
