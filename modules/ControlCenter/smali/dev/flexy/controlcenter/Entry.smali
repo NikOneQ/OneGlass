@@ -15,6 +15,8 @@
 
 
 # static fields
+.field private static foldInitDone:Z
+
 .field private static final COMPOSE_ROOT:Ldev/flexy/controlcenter/Entry$CachedField;
 
 .field private static final CURRENT_STATE:Ldev/flexy/controlcenter/Entry$CachedField;
@@ -733,10 +735,18 @@
 
     .line 28
     :cond_1a
+    sget-boolean v0, Ldev/flexy/controlcenter/Entry;->foldInitDone:Z
+
+    if-nez v0, :fold_second_load
+
+    const/4 v0, 0x1
+
+    sput-boolean v0, Ldev/flexy/controlcenter/Entry;->foldInitDone:Z
+
     iget-object v2, p1, Lde/robv/android/xposed/callbacks/XC_LoadPackage$LoadPackageParam;->classLoader:Ljava/lang/ClassLoader;
 
     .line 29
-    const-string v0, "Control Center 3.08 in System UI"
+    const-string v0, "Control Center 3.09 in System UI"
 
     invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
 
@@ -1357,4 +1367,10 @@
     move-exception v0
 
     goto/16 :goto_79
+    :fold_second_load
+    const-string v0, "second load in System UI skipped (its class loader cannot see System UI)"
+
+    invoke-static {v0}, Ldev/flexy/controlcenter/XLog;->i(Ljava/lang/String;)V
+
+    return-void
 .end method
