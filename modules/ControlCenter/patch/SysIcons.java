@@ -21,6 +21,11 @@ import java.util.List;
 final class SysIcons {
     private static WeakReference<View> icons = new WeakReference<>(null);
     private static WeakReference<View> clock = new WeakReference<>(null);
+    /** 3.09: One UI's own expanded header icons (shade_header_system_icons): every icon One UI shows by its
+     *  settings (alarm, Bluetooth, DND, rotation lock, screen recording, ...). The status bar's group drops the ones
+     *  that don't fit next to the camera on a narrow screen (IndicatorGarden). Light icons on the dark shade. */
+    private static WeakReference<View> header = new WeakReference<>(null);
+    private static boolean fromHeader;
     private static boolean ok;
     private static long lookedAt;
     private static final Paint LAYER = new Paint();
@@ -38,7 +43,9 @@ final class SysIcons {
     static float drawRight(Canvas canvas, CCView cc, float right, float cy, float alpha) {
         ok = false;
         try {
-            View v = icons.get();
+            View hv = header.get();
+            View v = hv != null && hv.isAttachedToWindow() && hv.getWidth() > 0 && hv.getHeight() > 0 ? hv : icons.get();
+            fromHeader = v != null && v == hv;
             if (v == null || !v.isAttachedToWindow()) {
                 long now = android.os.SystemClock.uptimeMillis();
                 if (now - lookedAt < 2000L) {
@@ -46,7 +53,9 @@ final class SysIcons {
                 }
                 lookedAt = now;
                 find();
-                v = icons.get();
+                hv = header.get();
+                v = hv != null && hv.isAttachedToWindow() && hv.getWidth() > 0 && hv.getHeight() > 0 ? hv : icons.get();
+                fromHeader = v != null && v == hv;
             }
             if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0 || !(v instanceof ViewGroup)) {
                 return right;
@@ -56,7 +65,7 @@ final class SysIcons {
             float left = right - w;
             float top = cy - h / 2.0f;
             LAYER.setAlpha(Math.round(Math.max(0.0f, Math.min(1.0f, alpha)) * 255.0f));
-            LAYER.setColorFilter(darkIcons() ? new ColorMatrixColorFilter(INVERT) : null);
+            LAYER.setColorFilter(!fromHeader && darkIcons() ? new ColorMatrixColorFilter(INVERT) : null);
             int save = canvas.saveLayer(left - w * 0.6f, top - h * 0.2f, right + w * 0.1f, top + h * 1.2f, LAYER);
             canvas.translate(left, top);
             float inkLeft;
@@ -239,6 +248,16 @@ final class SysIcons {
         List<?> roots = (List<?>) f.get(wmg);
         for (Object r : roots) {
             View root = (View) r.getClass().getMethod("getView").invoke(r);
+            if (root != null && root.getClass().getName().endsWith("NotificationShadeWindowView")) {
+                View hd = byId(root, "shade_header_system_icons");
+                if (hd != null && header.get() != hd) {
+                    header = new WeakReference<>(hd);
+                    XLog.i("sys icons: One UI's header icons (all it shows by its settings) in the panels' status rows");
+                }
+            }
+        }
+        for (Object r : roots) {
+            View root = (View) r.getClass().getMethod("getView").invoke(r);
             if (root == null || !root.getClass().getName().endsWith("StatusBarWindowView")) {
                 continue;
             }
@@ -246,7 +265,7 @@ final class SysIcons {
             if (i != null) {
                 icons = new WeakReference<>(i);
                 clock = new WeakReference<>(byId(root, "clock"));
-                XLog.i("sys icons: the status bar's system_icons drawn in the panels' status rows");
+                XLog.i("sys icons: the status bar's system_icons (fallback)");
                 return;
             }
         }
