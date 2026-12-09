@@ -27,46 +27,6 @@ final class Fit {
         return 393f * unit(v);
     }
 
-    private static final java.util.Set<String> DUMPED = new java.util.HashSet<>();
-
-    /** Temporary: a card's views once per layout kind (names, places, sizes), to the log. */
-    static void dumpOnce(View content) {
-        try {
-            StringBuilder sb = new StringBuilder();
-            dump(content, sb, 0);
-            String key = sb.toString().replaceAll("\\[[^\\]]*\\]|\"[^\"]*\"", "");
-            if (DUMPED.size() > 20 || !DUMPED.add(key)) return;
-            XLog.i("fit card " + content.getHeight() + "px: " + sb);
-        } catch (Throwable t) {
-            XLog.e("fit dump", t);
-        }
-    }
-
-    private static void dump(View v, StringBuilder sb, int depth) {
-        if (depth > 9 || sb.length() > 3500) return;
-        if (v.getVisibility() != View.VISIBLE) return;
-        String name = "";
-        try {
-            if (v.getId() != View.NO_ID) name = v.getResources().getResourceEntryName(v.getId());
-        } catch (Throwable ignored) {
-        }
-        sb.append(" {").append(v.getClass().getSimpleName()).append(' ').append(name)
-                .append(" [").append(v.getLeft()).append(',').append(v.getTop()).append(' ')
-                .append(v.getWidth()).append('x').append(v.getHeight()).append(" ty")
-                .append(Math.round(v.getTranslationY())).append(" a")
-                .append(Math.round(v.getAlpha() * 100)).append(']');
-        if (v instanceof android.widget.TextView) {
-            CharSequence t = ((android.widget.TextView) v).getText();
-            sb.append(" \"").append(t == null ? "" : t.length() > 12 ? t.subSequence(0, 12) : t)
-                    .append("\" lines").append(((android.widget.TextView) v).getLineCount());
-        }
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) dump(g.getChildAt(i), sb, depth + 1);
-        }
-        sb.append('}');
-    }
-
     /** A notification's text size: 3.93 % of the card's width as before, at most 15.5 dp. */
     static float text(View card) {
         float d = card.getResources().getDisplayMetrics().density;

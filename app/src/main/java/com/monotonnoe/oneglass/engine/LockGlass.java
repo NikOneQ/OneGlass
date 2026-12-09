@@ -1319,7 +1319,12 @@ final class LockGlass {
                 stretched = false;
                 effect(s, color);
             } else if (color != builtColor) {
-                if (!empty) {
+                if (!empty && Color.alpha(color) > Color.alpha(builtColor) + 8) {
+                    // More opaque than when its masks were made (One UI fades the clock in as
+                    // the screen wakes): the mask is the digit's alpha, made in the fade it is
+                    // faint, and the glass stayed grey and see-through until the minute changed.
+                    build(v, p, s, color);
+                } else if (!empty) {
                     // Only the colour: the same masks, the tint set again (no CPU work).
                     effect(s, color);
                 } else {

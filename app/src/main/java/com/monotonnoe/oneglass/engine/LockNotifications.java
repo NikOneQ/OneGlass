@@ -385,7 +385,6 @@ final class LockNotifications {
             if (tall != 0) cardHeight = tall;
         }
         logLayoutOnce(rowView, content);
-        Fit.dumpOnce(content);
         // A notification whose content the lock screen hides (Secure Folder's, private
         // ones): One UI shows its header only, the app's name and time and an arrow. Laid out
         // as a collapsed card too, the name as its title.
