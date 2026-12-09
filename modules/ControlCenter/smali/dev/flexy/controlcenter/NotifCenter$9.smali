@@ -1,14 +1,11 @@
 .class Ldev/flexy/controlcenter/NotifCenter$9;
-.super Ljava/lang/Object;
+.super Lde/robv/android/xposed/XC_MethodHook;
 .source "NotifCenter.java"
-
-# interfaces
-.implements Ljava/lang/Runnable;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->readSetting(Landroid/content/Context;)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->installHooks(Ljava/lang/ClassLoader;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -21,21 +18,53 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 1044
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    .line 858
+    invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public run()V
-    .registers 1
+.method protected beforeHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
+    .registers 3
 
-    .line 1047
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->retone()V
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1400()V
+    .line 861
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->self:Ljava/lang/ref/WeakReference;
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$000()Ljava/lang/ref/WeakReference;
 
-    .line 1048
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ldev/flexy/controlcenter/NotifCenter;
+
+    .line 862
+    if-eqz v0, :cond_1f
+
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->shown:Z
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$100(Ldev/flexy/controlcenter/NotifCenter;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1f
+
+    iget-object v0, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
+
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->isHidden(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1f
+
+    .line 863
+    sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+
+    invoke-virtual {p1, v0}, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->setResult(Ljava/lang/Object;)V
+
+    .line 865
+    :cond_1f
     return-void
 .end method

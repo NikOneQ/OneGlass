@@ -3,17 +3,26 @@
 .source "NotifCenter.java"
 
 # interfaces
-.implements Landroid/view/Choreographer$FrameCallback;
+.implements Ljava/util/Comparator;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->startTrace(Ljava/lang/String;)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->reload()V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
     accessFlags = 0x0
     name = null
+.end annotation
+
+.annotation system Ldalvik/annotation/Signature;
+    value = {
+        "Ljava/lang/Object;",
+        "Ljava/util/Comparator<",
+        "Ldev/flexy/controlcenter/NotifCenter$Item;",
+        ">;"
+    }
 .end annotation
 
 
@@ -33,7 +42,7 @@
         }
     .end annotation
 
-    .line 4055
+    .line 1921
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,61 +52,42 @@
 
 
 # virtual methods
-.method public doFrame(J)V
+.method public compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
     .registers 5
 
-    .line 4059
-    :try_start_0
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$14;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    .line 1924
+    iget-wide v0, p2, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
 
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->traceFrame(J)V
-    invoke-static {v0, p1, p2}, Ldev/flexy/controlcenter/NotifCenter;->access$3400(Ldev/flexy/controlcenter/NotifCenter;J)V
-    :try_end_5
-    .catchall {:try_start_0 .. :try_end_5} :catchall_6
+    iget-wide p1, p1, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
 
-    .line 4062
-    goto :goto_c
+    invoke-static {v0, v1, p1, p2}, Ljava/lang/Long;->compare(JJ)I
 
-    .line 4060
-    :catchall_6
-    move-exception p1
+    move-result p1
 
-    .line 4061
-    const-string p2, "CCTRACE frame"
+    return p1
+.end method
 
-    invoke-static {p2, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
+.method public bridge synthetic compare(Ljava/lang/Object;Ljava/lang/Object;)I
+    .registers 3
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x1000,
+            0x1000
+        }
+        names = {
+            null,
+            null
+        }
+    .end annotation
 
-    .line 4063
-    :goto_c
-    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+    .line 1921
+    check-cast p1, Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    move-result-wide p1
+    check-cast p2, Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    # getter for: Ldev/flexy/controlcenter/NotifCenter;->traceUntil:J
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$3500()J
+    invoke-virtual {p0, p1, p2}, Ldev/flexy/controlcenter/NotifCenter$14;->compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
 
-    move-result-wide v0
+    move-result p1
 
-    cmp-long p1, p1, v0
-
-    if-gez p1, :cond_20
-
-    .line 4064
-    invoke-static {}, Landroid/view/Choreographer;->getInstance()Landroid/view/Choreographer;
-
-    move-result-object p1
-
-    invoke-virtual {p1, p0}, Landroid/view/Choreographer;->postFrameCallback(Landroid/view/Choreographer$FrameCallback;)V
-
-    goto :goto_25
-
-    .line 4066
-    :cond_20
-    const-string p1, "end"
-
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->trace(Ljava/lang/String;)V
-
-    .line 4068
-    :goto_25
-    return-void
+    return p1
 .end method

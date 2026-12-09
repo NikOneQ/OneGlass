@@ -8,7 +8,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->watchControlCenter(J)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->loadCustom()V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -20,18 +20,26 @@
 # instance fields
 .field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-.field final synthetic val$until:J
+.field final synthetic val$ctx:Landroid/content/Context;
+
+.field final synthetic val$into:Ljava/util/HashMap;
+
+.field final synthetic val$stamps:Ljava/util/HashMap;
 
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;J)V
-    .registers 4
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;Landroid/content/Context;Ljava/util/HashMap;Ljava/util/HashMap;)V
+    .registers 5
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
             0x8010,
+            0x1010,
+            0x1010,
             0x1010
         }
         names = {
+            null,
+            null,
             null,
             null
         }
@@ -43,10 +51,14 @@
         }
     .end annotation
 
-    .line 4129
-    iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    .line 2106
+    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$ctx:Landroid/content/Context;
 
-    iput-wide p2, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$until:J
+    iput-object p3, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$into:Ljava/util/HashMap;
+
+    iput-object p4, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$stamps:Ljava/util/HashMap;
+
+    iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -58,150 +70,31 @@
 .method public run()V
     .registers 5
 
-    .line 4132
-    nop
+    .line 2109
+    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$ctx:Landroid/content/Context;
 
-    .line 4134
-    :try_start_1
-    invoke-static {}, Ldev/flexy/controlcenter/ControlCenter;->current()Ldev/flexy/controlcenter/CCView;
+    iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$into:Ljava/util/HashMap;
 
-    move-result-object v0
-    :try_end_5
-    .catchall {:try_start_1 .. :try_end_5} :catchall_6
+    iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$stamps:Ljava/util/HashMap;
 
-    .line 4137
-    goto :goto_8
+    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NcIcons;->load(Landroid/content/Context;Ljava/util/Map;Ljava/util/Map;)V
 
-    .line 4135
-    :catchall_6
-    move-exception v0
-
-    .line 4136
-    const/4 v0, 0x0
-
-    .line 4138
-    :goto_8
-    if-eqz v0, :cond_51
-
-    sget v1, Ldev/flexy/controlcenter/ControlCenter;->expansion:F
-
-    const/4 v2, 0x0
-
-    cmpl-float v1, v1, v2
-
-    if-lez v1, :cond_51
-
-    .line 4139
-    nop
-
-    .line 4141
-    :try_start_12
-    const-class v1, Ldev/flexy/controlcenter/CCView;
-
-    const-string v3, "prog"
-
-    invoke-virtual {v1, v3}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
-
-    move-result-object v1
-
-    .line 4142
-    const/4 v3, 0x1
-
-    invoke-virtual {v1, v3}, Ljava/lang/reflect/Field;->setAccessible(Z)V
-
-    .line 4143
-    invoke-virtual {v1, v0}, Ljava/lang/reflect/Field;->getFloat(Ljava/lang/Object;)F
-
-    move-result v2
-    :try_end_22
-    .catchall {:try_start_12 .. :try_end_22} :catchall_23
-
-    .line 4146
-    goto :goto_25
-
-    .line 4144
-    :catchall_23
-    move-exception v0
-
-    .line 4145
-    nop
-
-    .line 4147
-    :goto_25
-    new-instance v0, Ljava/lang/StringBuilder;
-
-    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v1, "Control Center on, prog="
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    .line 2110
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->MAIN:Landroid/os/Handler;
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$600()Landroid/os/Handler;
 
     move-result-object v0
 
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(F)Ljava/lang/StringBuilder;
+    new-instance v1, Ldev/flexy/controlcenter/NotifCenter$15$1;
 
-    move-result-object v0
+    iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$into:Ljava/util/HashMap;
 
-    const v1, 0x3f666666    # 0.9f
+    iget-object v3, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$stamps:Ljava/util/HashMap;
 
-    cmpl-float v1, v2, v1
+    invoke-direct {v1, p0, v2, v3}, Ldev/flexy/controlcenter/NotifCenter$15$1;-><init>(Ldev/flexy/controlcenter/NotifCenter$15;Ljava/util/HashMap;Ljava/util/HashMap;)V
 
-    if-lez v1, :cond_3e
+    invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    const-string v2, ": replay"
-
-    goto :goto_40
-
-    :cond_3e
-    const-string v2, ": plays by itself"
-
-    :goto_40
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->trace(Ljava/lang/String;)V
-
-    .line 4148
-    if-lez v1, :cond_63
-
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->replayControlCenter()V
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$3600()V
-
-    goto :goto_63
-
-    .line 4149
-    :cond_51
-    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
-
-    move-result-wide v0
-
-    iget-wide v2, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$until:J
-
-    cmp-long v0, v0, v2
-
-    if-gez v0, :cond_63
-
-    .line 4150
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$15;->this$0:Ldev/flexy/controlcenter/NotifCenter;
-
-    iget-wide v1, p0, Ldev/flexy/controlcenter/NotifCenter$15;->val$until:J
-
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->watchControlCenter(J)V
-    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NotifCenter;->access$3700(Ldev/flexy/controlcenter/NotifCenter;J)V
-
-    goto :goto_64
-
-    .line 4149
-    :cond_63
-    :goto_63
-    nop
-
-    .line 4152
-    :goto_64
+    .line 2123
     return-void
 .end method

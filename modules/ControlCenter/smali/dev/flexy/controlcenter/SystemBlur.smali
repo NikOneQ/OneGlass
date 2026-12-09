@@ -2848,6 +2848,10 @@
     sget-object v1, Ldev/flexy/controlcenter/SystemBlur;->mSetBgAdjust:Ljava/lang/reflect/Method;
 
     sget-object v2, Ldev/flexy/controlcenter/SystemBlur;->BG_ARGS:[Ljava/lang/Object;
+    invoke-static {v2}, Ldev/flexy/controlcenter/FoldPrefs;->tintArgs([Ljava/lang/Object;)[Ljava/lang/Object;
+
+    move-result-object v2
+
 
     invoke-virtual {v1, p1, v2}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -4239,6 +4243,10 @@
     add-float/2addr v0, v4
 
     :goto_62
+    invoke-static {v0}, Ldev/flexy/controlcenter/FoldPrefs;->windowBlur(F)F
+
+    move-result v0
+
     invoke-virtual {v3, p0, v0}, Ljava/lang/reflect/Field;->setFloat(Ljava/lang/Object;F)V
 
     .line 719
@@ -4430,6 +4438,18 @@
 # UI's window blur, so the blur never shows undimmed (the grey veil while opening).
 .method static dimDrive(F)F
     .registers 3
+
+    invoke-static {}, Ldev/flexy/controlcenter/FoldPrefs;->replaying()Z
+
+    move-result v0
+
+    if-eqz v0, :fold_not_replaying
+
+    const/high16 v0, 0x3f800000    # 1.0f
+
+    return v0
+
+    :fold_not_replaying
 
     const v0, 0x3f266666    # 0.65f
 
