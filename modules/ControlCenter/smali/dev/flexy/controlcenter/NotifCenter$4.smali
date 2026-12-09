@@ -1,14 +1,11 @@
 .class Ldev/flexy/controlcenter/NotifCenter$4;
-.super Ljava/lang/Object;
+.super Lde/robv/android/xposed/XC_MethodHook;
 .source "NotifCenter.java"
-
-# interfaces
-.implements Landroid/animation/ValueAnimator$AnimatorUpdateListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->sheetAway(F)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->installHooks(Ljava/lang/ClassLoader;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -17,80 +14,57 @@
 .end annotation
 
 
-# instance fields
-.field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
-
-.field final synthetic val$from:F
-
-.field final synthetic val$to:F
-
-
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;FF)V
-    .registers 4
-    .annotation system Ldalvik/annotation/MethodParameters;
-        accessFlags = {
-            0x8010,
-            0x1010,
-            0x1010
-        }
-        names = {
-            null,
-            null,
-            null
-        }
-    .end annotation
+.method constructor <init>()V
+    .registers 1
 
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()V"
-        }
-    .end annotation
-
-    .line 549
-    iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$4;->val$from:F
-
-    iput p3, p0, Ldev/flexy/controlcenter/NotifCenter$4;->val$to:F
-
-    iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$4;->this$0:Ldev/flexy/controlcenter/NotifCenter;
-
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    .line 706
+    invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
-    .registers 6
+.method protected afterHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
+    .registers 3
 
-    .line 552
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$4;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    .line 710
+    :try_start_0
+    iget-object v0, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
 
-    iget v1, p0, Ldev/flexy/controlcenter/NotifCenter$4;->val$from:F
+    instance-of v0, v0, Landroid/service/notification/NotificationListenerService;
 
-    iget v2, p0, Ldev/flexy/controlcenter/NotifCenter$4;->val$to:F
+    if-eqz v0, :cond_d
 
-    iget v3, p0, Ldev/flexy/controlcenter/NotifCenter$4;->val$from:F
+    .line 711
+    iget-object p1, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
 
-    sub-float/2addr v2, v3
+    check-cast p1, Landroid/service/notification/NotificationListenerService;
 
-    invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
+    # setter for: Ldev/flexy/controlcenter/NotifCenter;->listener:Landroid/service/notification/NotificationListenerService;
+    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$602(Landroid/service/notification/NotificationListenerService;)Landroid/service/notification/NotificationListenerService;
 
-    move-result-object p1
+    .line 713
+    :cond_d
+    # invokes: Ldev/flexy/controlcenter/NotifCenter;->changed()V
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$700()V
+    :try_end_10
+    .catchall {:try_start_0 .. :try_end_10} :catchall_11
 
-    check-cast p1, Ljava/lang/Float;
+    .line 716
+    goto :goto_17
 
-    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F
+    .line 714
+    :catchall_11
+    move-exception p1
 
-    move-result p1
+    .line 715
+    const-string v0, "notification center: listener"
 
-    mul-float/2addr v2, p1
+    invoke-static {v0, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    add-float/2addr v1, v2
-
-    invoke-virtual {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->setTranslationY(F)V
-
-    .line 553
+    .line 717
+    :goto_17
     return-void
 .end method

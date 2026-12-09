@@ -3,12 +3,12 @@
 .source "NotifCenter.java"
 
 # interfaces
-.implements Ljava/lang/Runnable;
+.implements Landroid/view/View$OnClickListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->startSeek()V
+    value = Ldev/flexy/controlcenter/NotifCenter;->reply(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -20,20 +20,32 @@
 # instance fields
 .field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
+.field final synthetic val$go:Ljava/lang/Runnable;
+
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;)V
-    .registers 2
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;Ljava/lang/Runnable;)V
+    .registers 3
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
-            0x8010
+            0x8010,
+            0x1010
         }
         names = {
+            null,
             null
         }
     .end annotation
 
-    .line 5085
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "()V"
+        }
+    .end annotation
+
+    .line 5221
+    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$26;->val$go:Ljava/lang/Runnable;
+
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$26;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,15 +55,14 @@
 
 
 # virtual methods
-.method public run()V
+.method public onClick(Landroid/view/View;)V
     .registers 2
 
-    .line 5088
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$26;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+    .line 5224
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$26;->val$go:Ljava/lang/Runnable;
 
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->stepSeek()V
-    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$5200(Ldev/flexy/controlcenter/NotifCenter;)V
+    invoke-interface {p1}, Ljava/lang/Runnable;->run()V
 
-    .line 5089
+    .line 5225
     return-void
 .end method

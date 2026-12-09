@@ -3,12 +3,12 @@
 .source "NotifCenter.java"
 
 # interfaces
-.implements Landroid/animation/ValueAnimator$AnimatorUpdateListener;
+.implements Landroid/view/View$OnClickListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->setTab(I)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->reply(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -20,21 +20,33 @@
 # instance fields
 .field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-.field final synthetic val$from:F
+.field final synthetic val$ac:Landroid/app/Notification$Action;
 
-.field final synthetic val$to:F
+.field final synthetic val$ch:Ljava/lang/CharSequence;
+
+.field final synthetic val$d:Landroid/app/Dialog;
+
+.field final synthetic val$input:Landroid/app/RemoteInput;
+
+.field final synthetic val$it:Ldev/flexy/controlcenter/NotifCenter$Item;
 
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;FF)V
-    .registers 4
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Ljava/lang/CharSequence;Landroid/app/Dialog;)V
+    .registers 7
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
             0x8010,
             0x1010,
+            0x1010,
+            0x1010,
+            0x1010,
             0x1010
         }
         names = {
+            null,
+            null,
+            null,
             null,
             null,
             null
@@ -47,10 +59,16 @@
         }
     .end annotation
 
-    .line 4908
-    iput p2, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$from:F
+    .line 5132
+    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$it:Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    iput p3, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$to:F
+    iput-object p3, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$ac:Landroid/app/Notification$Action;
+
+    iput-object p4, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$input:Landroid/app/RemoteInput;
+
+    iput-object p5, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$ch:Ljava/lang/CharSequence;
+
+    iput-object p6, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$d:Landroid/app/Dialog;
 
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$24;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
@@ -61,42 +79,30 @@
 
 
 # virtual methods
-.method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
-    .registers 6
+.method public onClick(Landroid/view/View;)V
+    .registers 8
 
-    .line 4911
+    .line 5135
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$24;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    iget v1, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$from:F
+    iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$it:Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    iget v2, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$to:F
+    iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$ac:Landroid/app/Notification$Action;
 
-    iget v3, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$from:F
+    iget-object v3, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$input:Landroid/app/RemoteInput;
 
-    sub-float/2addr v2, v3
+    iget-object v4, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$ch:Ljava/lang/CharSequence;
 
-    invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
+    const/4 v5, 0x1
 
-    move-result-object p1
+    # invokes: Ldev/flexy/controlcenter/NotifCenter;->sendReply(Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Ljava/lang/CharSequence;Z)V
+    invoke-static/range {v0 .. v5}, Ldev/flexy/controlcenter/NotifCenter;->access$5200(Ldev/flexy/controlcenter/NotifCenter;Ldev/flexy/controlcenter/NotifCenter$Item;Landroid/app/Notification$Action;Landroid/app/RemoteInput;Ljava/lang/CharSequence;Z)V
 
-    check-cast p1, Ljava/lang/Float;
+    .line 5136
+    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$24;->val$d:Landroid/app/Dialog;
 
-    invoke-virtual {p1}, Ljava/lang/Float;->floatValue()F
+    invoke-virtual {p1}, Landroid/app/Dialog;->dismiss()V
 
-    move-result p1
-
-    mul-float/2addr v2, p1
-
-    add-float/2addr v1, v2
-
-    # setter for: Ldev/flexy/controlcenter/NotifCenter;->tabPos:F
-    invoke-static {v0, v1}, Ldev/flexy/controlcenter/NotifCenter;->access$5002(Ldev/flexy/controlcenter/NotifCenter;F)F
-
-    .line 4912
-    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$24;->this$0:Ldev/flexy/controlcenter/NotifCenter;
-
-    invoke-virtual {p1}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
-
-    .line 4913
+    .line 5137
     return-void
 .end method

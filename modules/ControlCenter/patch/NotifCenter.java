@@ -407,12 +407,11 @@ final class NotifCenter extends View {
 
     // ---- 3.07: the bar at the bottom (iOS's home indicator): pulled up, it closes the shade
 
-    /** iOS: 134 × 5 pt, 8 pt above the bottom edge; its touch area is the bottom 44 pt (3.09: above the system's
-     *  gesture zone, which Android keeps for its own home gesture). */
+    /** iOS: 134 × 5 pt, 8 pt above the bottom edge; its touch area is the bottom 34 pt. */
     private static final float HOME_W = 134f;
     private static final float HOME_H = 5f;
     private static final float HOME_GAP = 8f;
-    private static final float HOME_ZONE = 44f;
+    private static final float HOME_ZONE = 34f;
     /** How far up the bar is pulled before the shade goes. */
     private static final float HOME_COMMIT = 44f;
     private final Paint homePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -425,28 +424,7 @@ final class NotifCenter extends View {
     /** The screen's bottom edge in this view. */
     private float homeBottom() {
         float b = screenH > 0 ? screenH - screenY : getHeight();
-        return Math.min(getHeight(), b) - navInset();
-    }
-
-    /**
-     * 3.09: the height of the system's navigation area at the bottom (gesture zone or buttons). Touches that start
-     * there are Android's (a swipe up from it is the home gesture: it closed the shade and went home or opened an
-     * app), so the bar and its touch area sit just above it.
-     */
-    private float navInset() {
-        try {
-            android.view.WindowInsets wi = getRootWindowInsets();
-            if (wi != null) {
-                android.graphics.Insets in = wi.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars()
-                        | android.view.WindowInsets.Type.mandatorySystemGestures());
-                if (in.bottom > 0) return in.bottom;
-            }
-            Resources r = Resources.getSystem();
-            int id = r.getIdentifier("navigation_bar_height", "dimen", "android");
-            return id != 0 ? r.getDimensionPixelSize(id) : 0f;
-        } catch (Throwable th) {
-            return 0f;
-        }
+        return Math.min(getHeight(), b);
     }
 
     private boolean homeAt(float y) {
@@ -492,91 +470,10 @@ final class NotifCenter extends View {
 
     /** The bar was pulled far or fast enough: the shade closes. */
     private void homeCommit() {
-        float vy = 0f;
-        if (velocity != null) {
-            velocity.computeCurrentVelocity(1000);
-            vy = Math.min(0f, velocity.getYVelocity());
-        }
-        homeCommit(vy);
-    }
-
-    /** 3.09: the sheet flies up with the finger's speed, then the shade closes (it used to vanish at once). */
-    private void homeCommit(float vy) {
         mode = M_DONE;
         performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-        sheetAway(vy);
-    }
-
-    // ---- 3.09: the whole notification center follows the finger up from the bar (as iOS's)
-
-    private ValueAnimator sheetAnim;
-
-    private void sheetTo(final float to, float vy, float response) {
-        if (sheetAnim != null) sheetAnim.cancel();
-        final float from = getTranslationY();
-        if (Math.abs(to - from) < 0.5f) {
-            setTranslationY(to);
-            return;
-        }
-        sheetAnim = ValueAnimator.ofFloat(0f, 1f);
-        float vn = Math.max(-40f, Math.min(40f, vy / (to - from)));
-        Motion.spring(sheetAnim, response, 1f, vn);
-        sheetAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator v) {
-                float f = (Float) v.getAnimatedValue();
-                setTranslationY(from + (to - from) * f);
-            }
-        });
-        sheetAnim.start();
-    }
-
-    /**
-     * Off the top of the screen, starting with the finger's speed (at least 2.5 screens a second) and slowing down
-     * (decelerate: its start speed is 2 x distance / duration); the shade closes once the sheet is gone (closed
-     * earlier, the cards faded with One UI's collapse in two frames).
-     */
-    private void sheetAway(float vy) {
-        if (sheetAnim != null) sheetAnim.cancel();
-        float h = getHeight() > 0 ? getHeight() : 2000f;
-        final float from = getTranslationY();
-        final float to = -h;
-        float speed = Math.max(Math.abs(Math.min(vy, 0f)), 2.5f * h);
-        long ms = Math.max(160L, Math.min(320L, Math.round(2000f * Math.abs(to - from) / speed)));
-        sheetAnim = ValueAnimator.ofFloat(0f, 1f);
-        sheetAnim.setDuration(ms);
-        sheetAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        sheetAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator v) {
-                setTranslationY(from + (to - from) * (Float) v.getAnimatedValue());
-            }
-        });
-        sheetAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            private boolean cancelled;
-
-            @Override
-            public void onAnimationCancel(android.animation.Animator a) {
-                cancelled = true;
-            }
-
-            @Override
-            public void onAnimationEnd(android.animation.Animator a) {
-                if (!cancelled && shown) closeShade();
-            }
-        });
-        sheetAnim.start();
-    }
-
-    /** Back in place (sheet spring), from the finger's speed. */
-    private void sheetBack(float vy) {
-        sheetTo(0f, vy, Motion.SHEET_RESPONSE);
-    }
-
-    private void sheetReset() {
-        if (sheetAnim != null) sheetAnim.cancel();
-        sheetAnim = null;
-        setTranslationY(0f);
+        closeShade();
+        homeBack(0f);
     }
 
     /** 3.04: a card springing back from a swipe, so a finger can catch it mid-way. */
@@ -1469,7 +1366,6 @@ final class NotifCenter extends View {
         if (want && !shown) {
             shown = true;
             shownAt = SystemClock.uptimeMillis();
-            sheetReset();
             NavHint.hide(getContext()); // 3.09: no second bar under the home bar (gesture navigation)
             openStacks.clear();
             expanded.clear();
@@ -1525,7 +1421,6 @@ final class NotifCenter extends View {
             bdFull = null;
             setVisibility(GONE);
             setTranslationX(0f);
-            sheetReset();
             hideOneUi(false);
             if (live) retone();
             live = false;
@@ -3967,9 +3862,9 @@ final class NotifCenter extends View {
                     requestDisallow(true);
                 }
                 if (mode == M_HOME) {
-                    // 3.09: the whole sheet follows the finger (down past the start it gives like rubber)
-                    if (sheetAnim != null) sheetAnim.cancel();
-                    setTranslationY(dy <= 0f ? dy : rubberBand(dy, 60f * u));
+                    float up = Math.min(0f, dy);
+                    setHomeLift(rubberBand(up, 120f * u));
+                    if (-up >= HOME_COMMIT * u) homeCommit();
                     return true;
                 }
                 if (barDown && mode == M_NONE && Math.abs(dx) > slop
@@ -4032,8 +3927,10 @@ final class NotifCenter extends View {
                         // at the bottom or a tap on empty space. (Passed on to One UI, the touch
                         // began anew on One UI's hidden notification under the finger, and
                         // letting go opened it.) Down at the top is still One UI's.
-                        if (dy < 0f && downEmpty) {
-                            // 3.08: up on empty space (below the cards) closes the shade
+                        if (dy < 0f && (downEmpty || scrollY >= maxScroll - 2f)) {
+                            // 3.08: up on empty space (below the cards) closes the shade;
+                            // 3.09: so does up with the list at its end (or nothing to scroll),
+                            // with One UI's own collapse. Mid-list it still scrolls.
                             homeCommit();
                             return true;
                         }
@@ -4073,11 +3970,9 @@ final class NotifCenter extends View {
                 if (mode == M_HOME) {
                     velocity.computeCurrentVelocity(1000);
                     float hv = velocity.getYVelocity();
-                    // 3.09: past HOME_COMMIT x 2 (with the flick's projection, UIKit's 0.099 s) or a flick up
-                    // it flies off and the shade closes; else it springs back
-                    float up = -getTranslationY() - hv * Motion.SHEET_PROJECTION;
-                    if (hv < -Math.max(flingMin, 500f * u) || up >= 2f * HOME_COMMIT * u) homeCommit(Math.min(0f, hv));
-                    else sheetBack(hv);
+                    // a flick up closes it too, as iOS's
+                    if (hv < -Math.max(flingMin, 500f * u)) homeCommit();
+                    else homeBack(hv);
                     endTouch();
                     return true;
                 }
@@ -4127,7 +4022,7 @@ final class NotifCenter extends View {
                 }
                 if (mode == M_TAB) slideTab(tab);
                 if (mode == M_SCROLL) bandBack(0f);
-                if (mode == M_HOME) sheetBack(0f);
+                if (mode == M_HOME) homeBack(0f);
                 endTouch();
                 return true;
             default:

@@ -8,7 +8,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->readSetting(Landroid/content/Context;)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->loadCustom()V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -17,11 +17,49 @@
 .end annotation
 
 
-# direct methods
-.method constructor <init>()V
-    .registers 1
+# instance fields
+.field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 1149
+.field final synthetic val$ctx:Landroid/content/Context;
+
+.field final synthetic val$into:Ljava/util/HashMap;
+
+.field final synthetic val$stamps:Ljava/util/HashMap;
+
+
+# direct methods
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;Landroid/content/Context;Ljava/util/HashMap;Ljava/util/HashMap;)V
+    .registers 5
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x8010,
+            0x1010,
+            0x1010,
+            0x1010
+        }
+        names = {
+            null,
+            null,
+            null,
+            null
+        }
+    .end annotation
+
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "()V"
+        }
+    .end annotation
+
+    .line 2001
+    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$ctx:Landroid/content/Context;
+
+    iput-object p3, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$into:Ljava/util/HashMap;
+
+    iput-object p4, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$stamps:Ljava/util/HashMap;
+
+    iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$12;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -30,12 +68,33 @@
 
 # virtual methods
 .method public run()V
-    .registers 1
+    .registers 5
 
-    .line 1152
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->retone()V
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1500()V
+    .line 2004
+    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$ctx:Landroid/content/Context;
 
-    .line 1153
+    iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$into:Ljava/util/HashMap;
+
+    iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$stamps:Ljava/util/HashMap;
+
+    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NcIcons;->load(Landroid/content/Context;Ljava/util/Map;Ljava/util/Map;)V
+
+    .line 2005
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->MAIN:Landroid/os/Handler;
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$500()Landroid/os/Handler;
+
+    move-result-object v0
+
+    new-instance v1, Ldev/flexy/controlcenter/NotifCenter$12$1;
+
+    iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$into:Ljava/util/HashMap;
+
+    iget-object v3, p0, Ldev/flexy/controlcenter/NotifCenter$12;->val$stamps:Ljava/util/HashMap;
+
+    invoke-direct {v1, p0, v2, v3}, Ldev/flexy/controlcenter/NotifCenter$12$1;-><init>(Ldev/flexy/controlcenter/NotifCenter$12;Ljava/util/HashMap;Ljava/util/HashMap;)V
+
+    invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+
+    .line 2018
     return-void
 .end method
