@@ -1812,7 +1812,10 @@ final class NotifCenter extends View {
         float in = through ? 1f : ours ? clamp((now - bdAt) / 90f) : 0f;
         // Until our capture is in, Control Center's own (taken as the shade was pulled) stands
         // in for it, so One UI's grey panel never shows through.
-        Backdrop.Snapshot sn = through || in >= 1f ? null : standIn();
+        // 3.09: Control Center's capture is the backdrop whenever there is one (not only until ours is in), so the
+        // notifications, the slide (FixedBackdrop) and the quick settings show one and the same background
+        Backdrop.Snapshot sn = through ? null : standIn();
+        if (sn != null) ours = false;
         if (!through && !ours && sn == null) return;
         // 3.09: closing from the bar, the blur thins out and the dim lifts with the finger
         float cf = closeFade();

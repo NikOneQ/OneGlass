@@ -175,6 +175,18 @@ final class FixedBackdrop extends View {
         try {
             // Redrawn every frame while shown (only during the slide): the capture often lands mid-slide.
             postInvalidateOnAnimation();
+            if (!SystemBlur.live()) {
+                // 3.09, screen capture backdrop: the very capture both panels show (Control Center's, which the
+                // notification center now uses too) with their 55 % dim, so nothing changes under the slide (the
+                // flat 39 % over One UI's own heavier blur flashed light at its start)
+                Backdrop.Snapshot shot = Backdrop.current();
+                Bitmap b = shot != null ? shot.blurred : null;
+                if (b != null && !b.isRecycled()) {
+                    canvas.drawBitmap(b, shot.toView(this, matrix), paint);
+                    canvas.drawColor(0x8C000000);
+                    return;
+                }
+            }
             if (true) {
                 // a flat dim, as between the panels the other way (the blurred capture + 55 % black here made
                 // the switch to the quick settings darker than the switch back)

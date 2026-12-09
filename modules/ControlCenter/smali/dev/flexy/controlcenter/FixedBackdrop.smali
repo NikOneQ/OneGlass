@@ -955,30 +955,82 @@
     :try_start_0
     invoke-virtual {p0}, Ldev/flexy/controlcenter/FixedBackdrop;->postInvalidateOnAnimation()V
 
+    .line 178
+    invoke-static {}, Ldev/flexy/controlcenter/SystemBlur;->live()Z
+
+    move-result v0
+
+    if-nez v0, :cond_2c
+
+    .line 182
+    invoke-static {}, Ldev/flexy/controlcenter/Backdrop;->current()Ldev/flexy/controlcenter/Backdrop$Snapshot;
+
+    move-result-object v0
+
     .line 183
+    if-eqz v0, :cond_12
+
+    iget-object v1, v0, Ldev/flexy/controlcenter/Backdrop$Snapshot;->blurred:Landroid/graphics/Bitmap;
+
+    goto :goto_13
+
+    :cond_12
+    const/4 v1, 0x0
+
+    .line 184
+    :goto_13
+    if-eqz v1, :cond_2c
+
+    invoke-virtual {v1}, Landroid/graphics/Bitmap;->isRecycled()Z
+
+    move-result v2
+
+    if-nez v2, :cond_2c
+
+    .line 185
+    iget-object v2, p0, Ldev/flexy/controlcenter/FixedBackdrop;->matrix:Landroid/graphics/Matrix;
+
+    invoke-virtual {v0, p0, v2}, Ldev/flexy/controlcenter/Backdrop$Snapshot;->toView(Landroid/view/View;Landroid/graphics/Matrix;)Landroid/graphics/Matrix;
+
+    move-result-object v0
+
+    iget-object v2, p0, Ldev/flexy/controlcenter/FixedBackdrop;->paint:Landroid/graphics/Paint;
+
+    invoke-virtual {p1, v1, v0, v2}, Landroid/graphics/Canvas;->drawBitmap(Landroid/graphics/Bitmap;Landroid/graphics/Matrix;Landroid/graphics/Paint;)V
+
+    .line 186
+    const/high16 v0, -0x74000000
+
+    invoke-virtual {p1, v0}, Landroid/graphics/Canvas;->drawColor(I)V
+
+    .line 187
+    return-void
+
+    .line 195
+    :cond_2c
     sget v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
-    :try_end_5
-    .catchall {:try_start_0 .. :try_end_5} :catchall_39
+    :try_end_2e
+    .catchall {:try_start_0 .. :try_end_2e} :catchall_62
 
-    if-gez v0, :cond_31
+    if-gez v0, :cond_5a
 
-    .line 188
-    :try_start_7
+    .line 200
+    :try_start_30
     invoke-static {p0}, Ldev/flexy/controlcenter/NcLayout;->bigScreen(Landroid/view/View;)Z
 
     move-result v0
 
-    if-eqz v0, :cond_11
+    if-eqz v0, :cond_3a
 
     const v0, 0x3ee66666    # 0.45f
 
-    goto :goto_14
+    goto :goto_3d
 
-    :cond_11
+    :cond_3a
     const v0, 0x3ec7ae14    # 0.39f
 
-    .line 189
-    :goto_14
+    .line 201
+    :goto_3d
     invoke-virtual {p0}, Ldev/flexy/controlcenter/FixedBackdrop;->getContext()Landroid/content/Context;
 
     move-result-object v1
@@ -1002,57 +1054,57 @@
     move-result v0
 
     sput v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
-    :try_end_2b
-    .catchall {:try_start_7 .. :try_end_2b} :catchall_2c
+    :try_end_54
+    .catchall {:try_start_30 .. :try_end_54} :catchall_55
 
-    .line 192
-    goto :goto_31
+    .line 204
+    goto :goto_5a
 
-    .line 190
-    :catchall_2c
+    .line 202
+    :catchall_55
     move-exception v0
 
-    .line 191
+    .line 203
     const/16 v0, 0x73
 
-    :try_start_2f
+    :try_start_58
     sput v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
 
-    .line 194
-    :cond_31
-    :goto_31
+    .line 206
+    :cond_5a
+    :goto_5a
     sget v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
 
     shl-int/lit8 v0, v0, 0x18
 
     invoke-virtual {p1, v0}, Landroid/graphics/Canvas;->drawColor(I)V
-    :try_end_38
-    .catchall {:try_start_2f .. :try_end_38} :catchall_39
-
-    .line 195
-    return-void
-
-    .line 205
-    :catchall_39
-    move-exception p1
-
-    .line 206
-    sget-boolean v0, Ldev/flexy/controlcenter/FixedBackdrop;->failed:Z
-
-    if-nez v0, :cond_46
+    :try_end_61
+    .catchall {:try_start_58 .. :try_end_61} :catchall_62
 
     .line 207
+    return-void
+
+    .line 217
+    :catchall_62
+    move-exception p1
+
+    .line 218
+    sget-boolean v0, Ldev/flexy/controlcenter/FixedBackdrop;->failed:Z
+
+    if-nez v0, :cond_6f
+
+    .line 219
     const/4 v0, 0x1
 
     sput-boolean v0, Ldev/flexy/controlcenter/FixedBackdrop;->failed:Z
 
-    .line 208
+    .line 220
     const-string v0, "fixed backdrop draw"
 
     invoke-static {v0, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 211
-    :cond_46
+    .line 223
+    :cond_6f
     return-void
 .end method
 
