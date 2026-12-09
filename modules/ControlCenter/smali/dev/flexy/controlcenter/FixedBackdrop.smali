@@ -958,25 +958,38 @@
     .line 183
     sget v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
     :try_end_5
-    .catchall {:try_start_0 .. :try_end_5} :catchall_2f
+    .catchall {:try_start_0 .. :try_end_5} :catchall_39
 
-    if-gez v0, :cond_27
+    if-gez v0, :cond_31
 
-    .line 185
+    .line 188
     :try_start_7
+    invoke-static {p0}, Ldev/flexy/controlcenter/NcLayout;->bigScreen(Landroid/view/View;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_11
+
+    const v0, 0x3ee66666    # 0.45f
+
+    goto :goto_14
+
+    :cond_11
+    const v0, 0x3ec7ae14    # 0.39f
+
+    .line 189
+    :goto_14
     invoke-virtual {p0}, Ldev/flexy/controlcenter/FixedBackdrop;->getContext()Landroid/content/Context;
 
-    move-result-object v0
+    move-result-object v1
 
-    invoke-virtual {v0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+    invoke-virtual {v1}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
 
-    move-result-object v0
+    move-result-object v1
 
-    const-string v1, "cc_fb"
+    const-string v2, "cc_fb"
 
-    const v2, 0x3ee66666    # 0.45f
-
-    invoke-static {v0, v1, v2}, Landroid/provider/Settings$Global;->getFloat(Landroid/content/ContentResolver;Ljava/lang/String;F)F
+    invoke-static {v1, v2, v0}, Landroid/provider/Settings$Global;->getFloat(Landroid/content/ContentResolver;Ljava/lang/String;F)F
 
     move-result v0
 
@@ -989,57 +1002,57 @@
     move-result v0
 
     sput v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
-    :try_end_21
-    .catchall {:try_start_7 .. :try_end_21} :catchall_22
+    :try_end_2b
+    .catchall {:try_start_7 .. :try_end_2b} :catchall_2c
 
-    .line 188
-    goto :goto_27
-
-    .line 186
-    :catchall_22
-    move-exception v0
-
-    .line 187
-    const/16 v0, 0x73
-
-    :try_start_25
-    sput v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
+    .line 192
+    goto :goto_31
 
     .line 190
-    :cond_27
-    :goto_27
+    :catchall_2c
+    move-exception v0
+
+    .line 191
+    const/16 v0, 0x73
+
+    :try_start_2f
+    sput v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
+
+    .line 194
+    :cond_31
+    :goto_31
     sget v0, Ldev/flexy/controlcenter/FixedBackdrop;->fbAlpha:I
 
     shl-int/lit8 v0, v0, 0x18
 
     invoke-virtual {p1, v0}, Landroid/graphics/Canvas;->drawColor(I)V
-    :try_end_2e
-    .catchall {:try_start_25 .. :try_end_2e} :catchall_2f
+    :try_end_38
+    .catchall {:try_start_2f .. :try_end_38} :catchall_39
 
-    .line 191
+    .line 195
     return-void
 
-    .line 201
-    :catchall_2f
+    .line 205
+    :catchall_39
     move-exception p1
 
-    .line 202
+    .line 206
     sget-boolean v0, Ldev/flexy/controlcenter/FixedBackdrop;->failed:Z
 
-    if-nez v0, :cond_3c
+    if-nez v0, :cond_46
 
-    .line 203
+    .line 207
     const/4 v0, 0x1
 
     sput-boolean v0, Ldev/flexy/controlcenter/FixedBackdrop;->failed:Z
 
-    .line 204
+    .line 208
     const-string v0, "fixed backdrop draw"
 
     invoke-static {v0, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
 
-    .line 207
-    :cond_3c
+    .line 211
+    :cond_46
     return-void
 .end method
 

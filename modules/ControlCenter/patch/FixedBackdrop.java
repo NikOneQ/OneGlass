@@ -182,7 +182,11 @@ final class FixedBackdrop extends View {
                 // the only dim while sliding (the Control Center's own is off then: NcLayout.ccDim)
                 if (fbAlpha < 0) {
                     try {
-                        fbAlpha = Math.round(255.0f * android.provider.Settings.Global.getFloat(getContext().getContentResolver(), "cc_fb", 0.45f));
+                        // 3.09: phone screens (the Fold's cover) 39 %: the notifications and the quick settings over One UI's
+                        // blur measure 113-115 there, 45 % made the slide a darker dip (103) with a step at each end;
+                        // big screens keep 45 %, the quick settings' band dim the column layout matches
+                        float dflt = NcLayout.bigScreen(this) ? 0.45f : 0.39f;
+                        fbAlpha = Math.round(255.0f * android.provider.Settings.Global.getFloat(getContext().getContentResolver(), "cc_fb", dflt));
                     } catch (Throwable th) {
                         fbAlpha = 0x73;
                     }
