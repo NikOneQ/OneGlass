@@ -61,6 +61,30 @@ final class Fit {
         }
     }
 
+    /** Whether a digit's alpha mask is faint: its strongest pixel well below opaque. */
+    static boolean faint(android.graphics.Bitmap mask) {
+        try {
+            if (mask == null || mask.getConfig() != android.graphics.Bitmap.Config.ALPHA_8) {
+                return false;
+            }
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(mask.getRowBytes() * mask.getHeight());
+            mask.copyPixelsToBuffer(b);
+            byte[] a = b.array();
+            int max = 0;
+            for (byte x : a) {
+                int v = x & 0xFF;
+                if (v > max) {
+                    max = v;
+                    if (max >= 240) return false;
+                }
+            }
+            // Nothing drawn at all is an empty digit, handled as such: not faint.
+            return max > 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** A notification's text size: 3.93 % of the card's width as before, at most 15.5 dp. */
     static float text(View card) {
         float d = card.getResources().getDisplayMetrics().density;

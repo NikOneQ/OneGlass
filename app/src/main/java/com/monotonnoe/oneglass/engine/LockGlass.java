@@ -437,7 +437,6 @@ final class LockGlass {
                         public void onDisplayChanged(int id) {
                             if (id != Display.DEFAULT_DISPLAY) return;
                             screenChanged();
-                            screenStateChanged();
                         }
                     }, new Handler(Looper.getMainLooper()));
         } catch (Throwable t) {
@@ -474,27 +473,6 @@ final class LockGlass {
         float r = ratio(s.x, s.y);
         return Math.abs(ratio(cover.getWidth(), cover.getHeight()) - r)
                 < Math.abs(ratio(main.getWidth(), main.getHeight()) - r) ? cover : main;
-    }
-
-    private static int lastScreenState = -1;
-
-    /**
-     * The screen turned on (from off or Always On Display): One UI fades the clock in, and a
-     * digit built during the fade kept a faint mask (grey, see-through glass until the minute
-     * changed). Every digit is built again once the fade is over.
-     */
-    private static void screenStateChanged() {
-        Display d = app.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
-        int state = d != null ? d.getState() : -1;
-        boolean on = state == Display.STATE_ON && lastScreenState != Display.STATE_ON;
-        lastScreenState = state;
-        if (!on) return;
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            for (Map.Entry<View, Digit> e : DIGITS.entrySet()) {
-                e.getValue().mask = null;
-                e.getKey().invalidate();
-            }
-        }, 600);
     }
 
     /** Main thread: the screen changed size; the picture for it, placed for it. */
@@ -1290,7 +1268,31 @@ final class LockGlass {
 
         private final int[] sized = new int[2];
 
+        /**
+         * The mask was made while One UI faded the clock in or out (its strongest pixel not
+         * opaque): the glass would be grey and see-through. Made again a moment later, until the
+         * digit is drawn whole, however long One UI's fade takes.
+         */
+        boolean faint;
+        private int faintTries;
+        private boolean faintPosted;
+
+        private void rebuildFaint(View v) {
+            if (faintPosted || faintTries >= 40) return;
+            faintPosted = true;
+            faintTries++;
+            v.postDelayed(() -> {
+                faintPosted = false;
+                if (faint && v.isAttachedToWindow()) {
+                    mask = null;
+                    v.invalidate();
+                }
+            }, 150);
+        }
+
         boolean draw(View v, Canvas canvas, MethodHookParam p) throws Exception {
+            if (!faint) faintTries = 0;
+            else rebuildFaint(v);
             if (view() != v) viewRef = new java.lang.ref.WeakReference<>(v);
             resolution(v, sized);
             width = sized[0];
@@ -1427,6 +1429,7 @@ final class LockGlass {
                 // only that, so the mask keeps one byte a pixel instead of four.
                 mask = drawn.extractAlpha();
                 drawn.recycle();
+                faint = Fit.faint(mask);
                 // A digit drawn empty (no glyph yet) gets no glass.
                 stroke = strokeWidth(mask);
                 empty = stroke < 0f;
