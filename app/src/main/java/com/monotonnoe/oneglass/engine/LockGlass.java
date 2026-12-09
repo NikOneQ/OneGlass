@@ -435,7 +435,9 @@ final class LockGlass {
 
                         @Override
                         public void onDisplayChanged(int id) {
-                            if (id == Display.DEFAULT_DISPLAY) screenChanged();
+                            if (id != Display.DEFAULT_DISPLAY) return;
+                            screenChanged();
+                            screenStateChanged();
                         }
                     }, new Handler(Looper.getMainLooper()));
         } catch (Throwable t) {
@@ -472,6 +474,27 @@ final class LockGlass {
         float r = ratio(s.x, s.y);
         return Math.abs(ratio(cover.getWidth(), cover.getHeight()) - r)
                 < Math.abs(ratio(main.getWidth(), main.getHeight()) - r) ? cover : main;
+    }
+
+    private static int lastScreenState = -1;
+
+    /**
+     * The screen turned on (from off or Always On Display): One UI fades the clock in, and a
+     * digit built during the fade kept a faint mask (grey, see-through glass until the minute
+     * changed). Every digit is built again once the fade is over.
+     */
+    private static void screenStateChanged() {
+        Display d = app.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+        int state = d != null ? d.getState() : -1;
+        boolean on = state == Display.STATE_ON && lastScreenState != Display.STATE_ON;
+        lastScreenState = state;
+        if (!on) return;
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            for (Map.Entry<View, Digit> e : DIGITS.entrySet()) {
+                e.getValue().mask = null;
+                e.getKey().invalidate();
+            }
+        }, 600);
     }
 
     /** Main thread: the screen changed size; the picture for it, placed for it. */

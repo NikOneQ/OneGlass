@@ -287,6 +287,7 @@ final class LockButtons {
             return null;
         }
         if (nowBar(view)) {
+            Fit.dumpBottom(view);
             return new float[]{0.0f, 0.0f};
         }
         View view2 = (View) parent;

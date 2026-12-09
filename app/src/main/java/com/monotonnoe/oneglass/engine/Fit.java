@@ -27,6 +27,40 @@ final class Fit {
         return 393f * unit(v);
     }
 
+    private static boolean bottomDumped;
+
+    /** Temporary: the views in the bottom third of the lock screen, once, to the log. */
+    static void dumpBottom(View any) {
+        if (bottomDumped) return;
+        View root = any.getRootView();
+        if (root.getHeight() <= 0) return;
+        bottomDumped = true;
+        StringBuilder sb = new StringBuilder();
+        bottom(root, sb, root.getHeight() * 0.66f, 0);
+        XLog.i("fit bottom: " + sb);
+    }
+
+    private static void bottom(View v, StringBuilder sb, float fromY, int depth) {
+        if (depth > 25 || sb.length() > 3800 || v.getVisibility() != View.VISIBLE) return;
+        int[] at = new int[2];
+        v.getLocationInWindow(at);
+        if (at[1] + v.getHeight() >= fromY && v.getWidth() > 0 && v.getHeight() > 0
+                && v.getHeight() < v.getRootView().getHeight() / 3) {
+            String name = "";
+            try {
+                if (v.getId() != View.NO_ID) name = v.getResources().getResourceEntryName(v.getId());
+            } catch (Throwable ignored) {
+            }
+            sb.append(" {").append(v.getClass().getName()).append(' ').append(name).append(" @")
+                    .append(at[0]).append(',').append(at[1]).append(' ').append(v.getWidth())
+                    .append('x').append(v.getHeight()).append('}');
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) bottom(g.getChildAt(i), sb, fromY, depth + 1);
+        }
+    }
+
     /** A notification's text size: 3.93 % of the card's width as before, at most 15.5 dp. */
     static float text(View card) {
         float d = card.getResources().getDisplayMetrics().density;

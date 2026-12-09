@@ -352,8 +352,11 @@ final class LockNotifications {
         // beside the icon), whatever the row's height. Not the expanded one a touch opens
         // (80 dp for a short text, a header and the texts under it: 6.45 took it for
         // collapsed and moved its views as a collapsed one's, askew).
+        // A card grown for its texts (TALL) is as tall as One UI's content then: still collapsed.
+        float collapsedMax = Math.max(CONTENT_COLLAPSED_MAX_DP * d,
+                TALL.getOrDefault(rowView, 0) + 4f * d);
         boolean collapsed = allowed && texts != null && content.getHeight() > 0
-                && content.getHeight() <= CONTENT_COLLAPSED_MAX_DP * d
+                && content.getHeight() <= collapsedMax
                 && !userExpanded(rowView);
         // Laid out in the card at rest, 58 dp from the row's top: not in the part the stack
         // shows now, which it clips and shortens while the cards slide (a quick swipe up):
@@ -375,7 +378,10 @@ final class LockNotifications {
             int need = column != null && column.getHeight() > 0
                     ? Math.round(column.getHeight() + TEXT_ROOM_DP * d) : 0;
             // A few px over for an ordinary title and text (rounding) keep the 58 dp card.
-            int tall = need > cardHeight + 4f * d ? need : 0;
+            // At most One UI's own collapsed content (75 dp for a conversation): a taller row
+            // makes One UI show the expanded content instead (header with the time, an arrow).
+            int tall = need > cardHeight + 4f * d ? Math.min(need, content.getHeight()) : 0;
+            if (tall <= cardHeight) tall = 0;
             Integer was = TALL.get(rowView);
             if (was == null ? tall != 0 : was != tall) {
                 if (tall != 0) TALL.put(rowView, tall);
@@ -396,7 +402,7 @@ final class LockNotifications {
         boolean headerOnly = allowed && !collapsed && texts == null
                 && appName instanceof android.widget.TextView && appName.isShown()
                 && appName.getWidth() > 0 && content.getHeight() > 0
-                && content.getHeight() <= CONTENT_COLLAPSED_MAX_DP * d
+                && content.getHeight() <= collapsedMax
                 && !userExpanded(rowView) && !hasShownTitle(content);
         boolean compact = collapsed || headerOnly;
         View icon = iconId != 0 ? content.findViewById(iconId) : null;
