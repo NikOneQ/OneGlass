@@ -33,7 +33,7 @@
         }
     .end annotation
 
-    .line 5570
+    .line 5587
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$24;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -46,12 +46,12 @@
 .method public run()V
     .registers 2
 
-    .line 5573
+    .line 5590
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$24;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->startSeek()V
     invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$5200(Ldev/flexy/controlcenter/NotifCenter;)V
 
-    .line 5574
+    .line 5591
     return-void
 .end method

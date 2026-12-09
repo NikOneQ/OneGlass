@@ -47,7 +47,7 @@
         }
     .end annotation
 
-    .line 4747
+    .line 4764
     iput-boolean p2, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$jump:Z
 
     iput-object p3, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$jumped:[Z
@@ -64,7 +64,7 @@
 .method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
     .registers 5
 
-    .line 4750
+    .line 4767
     iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedValue()Ljava/lang/Object;
@@ -80,7 +80,7 @@
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->setPageTx(F)V
     invoke-static {v0, p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4000(Ldev/flexy/controlcenter/NotifCenter;F)V
 
-    .line 4752
+    .line 4769
     iget-boolean p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$jump:Z
 
     if-eqz p1, :cond_3d
@@ -120,20 +120,20 @@
 
     if-ltz p1, :cond_3d
 
-    .line 4753
+    .line 4770
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->val$jumped:[Z
 
     const/4 v1, 0x1
 
     aput-boolean v1, p1, v0
 
-    .line 4754
+    .line 4771
     iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$18;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     # invokes: Ldev/flexy/controlcenter/NotifCenter;->switchToControlCenter()V
     invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$4200(Ldev/flexy/controlcenter/NotifCenter;)V
 
-    .line 4756
+    .line 4773
     :cond_3d
     return-void
 .end method

@@ -144,7 +144,7 @@ final class CcClose {
         CCView cc = (CCView) v;
         try {
             fields(cc);
-            if (sent && !cc.isShown()) {
+            if (sent && ControlCenter.expansion <= 0f) {
                 reset(cc);
                 return false;
             }
@@ -160,21 +160,23 @@ final class CcClose {
 
     private static void setLift(CCView cc, float l) {
         lift = l;
-        if (out && !sent && k() > 0.94f) {
+        if (out && !sent && k() >= 0.999f) {
             sent = true;
             try {
                 fClosing.setBoolean(cc, true);
             } catch (Throwable ignored) {
                 // only a guard
             }
-            Launch.collapse();
+            collapseNow();
             final long at = SystemClock.uptimeMillis();
-            cc.postDelayed(new Runnable() {
+            final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            main.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    // the rows come back only once One UI's collapse has hidden the panel
-                    if (cc.isShown() && SystemClock.uptimeMillis() - at < 3000L) {
-                        cc.postDelayed(this, 150L);
+                    // everything comes back (rows, One UI's blur and dim) only once One UI's collapse is over: the
+                    // panel hides before it, and One UI's dim came back on the sharp screen for 250 ms
+                    if (ControlCenter.expansion > 0f && SystemClock.uptimeMillis() - at < 3000L) {
+                        main.postDelayed(this, 50L);
                         return;
                     }
                     reset(cc);
@@ -192,6 +194,27 @@ final class CcClose {
         } catch (Throwable ignored) {
             // next frame
         }
+    }
+
+    /**
+     * The panel is already gone (rows tucked away, blur and dim melted): the shade closes at once, without One UI's
+     * own collapse animation, which played 250 ms of its dim over the screen after ours had finished.
+     * ShadeControllerImpl.instantCollapseShade (kept by ShotGate); else the animated collapse.
+     */
+    static void collapseNow() {
+        try {
+            Field f = ShotGate.class.getDeclaredField("shadeController");
+            f.setAccessible(true);
+            Object ref = f.get(null);
+            Object sc = ref == null ? null : ((java.lang.ref.WeakReference<?>) ref).get();
+            if (sc != null) {
+                sc.getClass().getMethod("instantCollapseShade").invoke(sc);
+                return;
+            }
+        } catch (Throwable th) {
+            XLog.e("collapse now", th);
+        }
+        Launch.collapse();
     }
 
     private static void springTo(final CCView cc, float to, float vy, boolean go) {

@@ -8046,7 +8046,9 @@
     .line 6493
     iget-object v0, p0, Ldev/flexy/controlcenter/CCView;->backdrop:Ldev/flexy/controlcenter/BackdropPainter;
 
-    invoke-virtual {v0}, Ldev/flexy/controlcenter/BackdropPainter;->appear()F
+    # 3.09: the grey stand-in scrim (backdrop not there yet) follows the capture's arrival only, not the melting
+    # of a finger close (CcClose): it came up grey as the backdrop melted
+    invoke-virtual {v0}, Ldev/flexy/controlcenter/BackdropPainter;->appear0()F
 
     move-result v0
 
@@ -10869,7 +10871,8 @@
 
     iget-object v4, v0, Ldev/flexy/controlcenter/CCView;->backdrop:Ldev/flexy/controlcenter/BackdropPainter;
 
-    invoke-virtual {v4}, Ldev/flexy/controlcenter/BackdropPainter;->appear()F
+    # 3.09: as above (stand-in scrim)
+    invoke-virtual {v4}, Ldev/flexy/controlcenter/BackdropPainter;->appear0()F
 
     move-result v4
 

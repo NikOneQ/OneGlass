@@ -22,20 +22,24 @@
 
 .field final synthetic val$cc:Ldev/flexy/controlcenter/CCView;
 
+.field final synthetic val$main:Landroid/os/Handler;
+
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/CCView;J)V
-    .registers 4
+.method constructor <init>(JLandroid/os/Handler;Ldev/flexy/controlcenter/CCView;)V
+    .registers 5
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "()V"
         }
     .end annotation
 
-    .line 172
-    iput-object p1, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
+    .line 173
+    iput-wide p1, p0, Ldev/flexy/controlcenter/CcClose$1;->val$at:J
 
-    iput-wide p2, p0, Ldev/flexy/controlcenter/CcClose$1;->val$at:J
+    iput-object p3, p0, Ldev/flexy/controlcenter/CcClose$1;->val$main:Landroid/os/Handler;
+
+    iput-object p4, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -47,14 +51,14 @@
 .method public run()V
     .registers 5
 
-    .line 176
-    iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
+    .line 178
+    sget v0, Ldev/flexy/controlcenter/ControlCenter;->expansion:F
 
-    invoke-virtual {v0}, Ldev/flexy/controlcenter/CCView;->isShown()Z
+    const/4 v1, 0x0
 
-    move-result v0
+    cmpl-float v0, v0, v1
 
-    if-eqz v0, :cond_1d
+    if-lez v0, :cond_1c
 
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
@@ -68,25 +72,25 @@
 
     cmp-long v0, v0, v2
 
-    if-gez v0, :cond_1d
+    if-gez v0, :cond_1c
 
-    .line 177
-    iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
+    .line 179
+    iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$1;->val$main:Landroid/os/Handler;
 
-    const-wide/16 v1, 0x96
+    const-wide/16 v1, 0x32
 
-    invoke-virtual {v0, p0, v1, v2}, Ldev/flexy/controlcenter/CCView;->postDelayed(Ljava/lang/Runnable;J)Z
-
-    .line 178
-    return-void
+    invoke-virtual {v0, p0, v1, v2}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
 
     .line 180
-    :cond_1d
+    return-void
+
+    .line 182
+    :cond_1c
     iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     # invokes: Ldev/flexy/controlcenter/CcClose;->reset(Ldev/flexy/controlcenter/CCView;)V
     invoke-static {v0}, Ldev/flexy/controlcenter/CcClose;->access$000(Ldev/flexy/controlcenter/CCView;)V
 
-    .line 181
+    .line 183
     return-void
 .end method

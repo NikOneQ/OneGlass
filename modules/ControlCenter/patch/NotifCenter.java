@@ -737,9 +737,19 @@ final class NotifCenter extends View {
         }
     }
 
+    /** 3.09: screen capture backdrop and Control Center closing by the finger: One UI's window blur off. */
+    private static boolean ccCloseBlurOff() {
+        try {
+            return CcClose.active() && !toneBroken && SystemBlur.mode() != 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static float fadeNow() {
         try {
             NotifCenter v = self.get();
+            if (ccCloseBlurOff()) return 0f;
             if (v != null && v.sheetBlurOff()) return 0f;
             float cc = CcClose.fade(); // 3.09: Control Center closing by the finger
             return v == null || !v.shown ? cc : Math.min(cc, v.closeFade());
@@ -763,10 +773,12 @@ final class NotifCenter extends View {
 
     private void setCloseLift(float v) {
         closeLift = v;
-        if (closeOut && !closeSent && closeK() > 0.94f) {
-            // the cards are gone: One UI collapses the rest (blur, window) from here
+        if (closeOut && !closeSent && closeK() >= 0.999f) {
+            // 3.09: the sheet is gone: the shade closes at once (One UI's collapse animation would play its dim
+            // over the screen after the sheet had left)
             closeSent = true;
-            closeShade();
+            if (longPress != null) removeCallbacks(longPress);
+            CcClose.collapseNow();
         }
         invalidate();
         try {
@@ -1154,6 +1166,11 @@ final class NotifCenter extends View {
     static float blurShare(float cc) {
         try {
             NotifCenter v = self.get();
+            if (ccCloseBlurOff()) {
+                // 3.09, screen capture: Control Center closing by the finger: One UI's window blur under its capture
+                // is off, so the screen comes through as the capture melts (it showed flat grey for the last 200 ms)
+                return tintPass ? 0.001f : 1f;
+            }
             if (v != null && v.sheetBlurOff()) {
                 // 3.09, screen capture: One UI's own window blur sits under our capture; while the sheet moves it is
                 // off (blurFade 0), so below the sheet's edge the live screen shows sharp (above it our capture covers)

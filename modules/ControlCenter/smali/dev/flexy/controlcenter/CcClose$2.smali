@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 211
+    .line 234
     iput-object p1, p0, Ldev/flexy/controlcenter/CcClose$2;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     iput p2, p0, Ldev/flexy/controlcenter/CcClose$2;->val$from:F
@@ -51,7 +51,7 @@
 .method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V
     .registers 6
 
-    .line 214
+    .line 237
     iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$2;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     iget v1, p0, Ldev/flexy/controlcenter/CcClose$2;->val$from:F
@@ -79,12 +79,12 @@
     # invokes: Ldev/flexy/controlcenter/CcClose;->setLift(Ldev/flexy/controlcenter/CCView;F)V
     invoke-static {v0, v1}, Ldev/flexy/controlcenter/CcClose;->access$100(Ldev/flexy/controlcenter/CCView;F)V
 
-    .line 215
+    .line 238
     iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$2;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     invoke-static {v0}, Ldev/flexy/controlcenter/HiFps;->on(Landroid/view/View;)V
 
-    .line 216
+    .line 239
     # getter for: Ldev/flexy/controlcenter/CcClose;->out:Z
     invoke-static {}, Ldev/flexy/controlcenter/CcClose;->access$200()Z
 
@@ -107,7 +107,7 @@
     # invokes: Ldev/flexy/controlcenter/CcClose;->reset(Ldev/flexy/controlcenter/CCView;)V
     invoke-static {p1}, Ldev/flexy/controlcenter/CcClose;->access$000(Ldev/flexy/controlcenter/CCView;)V
 
-    .line 217
+    .line 240
     :cond_32
     return-void
 .end method
