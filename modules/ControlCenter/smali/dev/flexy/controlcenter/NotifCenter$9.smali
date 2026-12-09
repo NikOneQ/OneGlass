@@ -1,11 +1,14 @@
 .class Ldev/flexy/controlcenter/NotifCenter$9;
-.super Landroid/database/ContentObserver;
+.super Ljava/lang/Object;
 .source "NotifCenter.java"
+
+# interfaces
+.implements Landroid/view/ViewTreeObserver$OnPreDrawListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->observe(Landroid/content/Context;)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->attach(Landroid/view/ViewGroup;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -14,42 +17,27 @@
 .end annotation
 
 
-# instance fields
-.field final synthetic val$c:Landroid/content/Context;
-
-
 # direct methods
-.method constructor <init>(Landroid/os/Handler;Landroid/content/Context;)V
-    .registers 3
+.method constructor <init>()V
+    .registers 1
 
-    .line 1209
-    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$9;->val$c:Landroid/content/Context;
-
-    invoke-direct {p0, p1}, Landroid/database/ContentObserver;-><init>(Landroid/os/Handler;)V
+    .line 1356
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public onChange(Z)V
+.method public onPreDraw()Z
     .registers 2
 
-    .line 1212
-    const/4 p1, 0x1
+    .line 1359
+    # invokes: Ldev/flexy/controlcenter/NotifCenter;->guard()V
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1300()V
 
-    # setter for: Ldev/flexy/controlcenter/NotifCenter;->customStale:Z
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$1302(Z)Z
+    .line 1360
+    const/4 v0, 0x1
 
-    .line 1213
-    iget-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$9;->val$c:Landroid/content/Context;
-
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->readSetting(Landroid/content/Context;)V
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$1400(Landroid/content/Context;)V
-
-    .line 1214
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->update()V
-
-    .line 1215
-    return-void
+    return v0
 .end method

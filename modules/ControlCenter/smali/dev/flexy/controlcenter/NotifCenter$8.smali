@@ -1,14 +1,11 @@
 .class Ldev/flexy/controlcenter/NotifCenter$8;
-.super Ljava/lang/Object;
+.super Lde/robv/android/xposed/XC_MethodHook;
 .source "NotifCenter.java"
-
-# interfaces
-.implements Landroid/view/ViewTreeObserver$OnPreDrawListener;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->attach(Landroid/view/ViewGroup;)V
+    value = Ldev/flexy/controlcenter/NotifCenter;->installHooks(Ljava/lang/ClassLoader;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -21,23 +18,53 @@
 .method constructor <init>()V
     .registers 1
 
-    .line 1169
-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    .line 1119
+    invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
 
     return-void
 .end method
 
 
 # virtual methods
-.method public onPreDraw()Z
-    .registers 2
+.method protected beforeHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
+    .registers 3
 
-    .line 1172
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->guard()V
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$1200()V
+    .line 1122
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->self:Ljava/lang/ref/WeakReference;
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$000()Ljava/lang/ref/WeakReference;
 
-    .line 1173
-    const/4 v0, 0x1
+    move-result-object v0
 
-    return v0
+    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ldev/flexy/controlcenter/NotifCenter;
+
+    .line 1123
+    if-eqz v0, :cond_1f
+
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->shown:Z
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$100(Ldev/flexy/controlcenter/NotifCenter;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1f
+
+    iget-object v0, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
+
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->isHidden(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1f
+
+    .line 1124
+    sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+
+    invoke-virtual {p1, v0}, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->setResult(Ljava/lang/Object;)V
+
+    .line 1126
+    :cond_1f
+    return-void
 .end method

@@ -32,7 +32,7 @@
         }
     .end annotation
 
-    .line 156
+    .line 172
     iput-object p1, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     iput-wide p2, p0, Ldev/flexy/controlcenter/CcClose$1;->val$at:J
@@ -47,7 +47,7 @@
 .method public run()V
     .registers 5
 
-    .line 160
+    .line 176
     iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     invoke-virtual {v0}, Ldev/flexy/controlcenter/CCView;->isShown()Z
@@ -70,23 +70,23 @@
 
     if-gez v0, :cond_1d
 
-    .line 161
+    .line 177
     iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     const-wide/16 v1, 0x96
 
     invoke-virtual {v0, p0, v1, v2}, Ldev/flexy/controlcenter/CCView;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 162
+    .line 178
     return-void
 
-    .line 164
+    .line 180
     :cond_1d
     iget-object v0, p0, Ldev/flexy/controlcenter/CcClose$1;->val$cc:Ldev/flexy/controlcenter/CCView;
 
     # invokes: Ldev/flexy/controlcenter/CcClose;->reset(Ldev/flexy/controlcenter/CCView;)V
     invoke-static {v0}, Ldev/flexy/controlcenter/CcClose;->access$000(Ldev/flexy/controlcenter/CCView;)V
 
-    .line 165
+    .line 181
     return-void
 .end method

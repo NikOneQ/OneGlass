@@ -4878,6 +4878,11 @@
 .method private drawContent(Landroid/graphics/Canvas;FFFFFJF)Z
     .registers 49
 
+    # 3.09: closing by the finger, the status row and the + / power buttons melt with it too
+    invoke-static {}, Ldev/flexy/controlcenter/CcClose;->fade()F
+    move-result v0
+    mul-float p2, p2, v0
+
     .prologue
     .line 4212
     const/4 v8, 0x0

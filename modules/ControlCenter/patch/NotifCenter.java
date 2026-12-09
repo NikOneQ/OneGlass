@@ -431,6 +431,109 @@ final class NotifCenter extends View {
         return y >= homeBottom() - homeZone();
     }
 
+    // ---- 3.09: from BottomGrip (a gesture monitor): touches in the bottom strip One UI's gesture window takes.
+    private static boolean gripTracking, gripTaken;
+    private static float gripX, gripY;
+    private static long gripDown;
+    private static int gripLog;
+    private static final int[] GRIP_AT = new int[2];
+
+    /** 3.09: where the finger is now (any touch on the screen, from the gesture monitor). */
+    private static float fingerRawY;
+    private static boolean fingerDown;
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        BottomGrip.install(this); // 3.09: watching from the start, so the first pull is followed too
+    }
+
+    static void bottomEvent(MotionEvent ev) {
+        NotifCenter v = self.get();
+        int act = ev.getActionMasked();
+        if (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE) {
+            fingerDown = true;
+            fingerRawY = ev.getRawY();
+            if (v != null && v.shown && act == MotionEvent.ACTION_MOVE && ControlCenter.tracking) v.invalidate();
+        } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+            fingerDown = false;
+        }
+        if (act == MotionEvent.ACTION_DOWN) {
+            gripTracking = false;
+            gripTaken = false;
+            if (gripLog < 30) {
+                gripLog++;
+                XLog.i("bottom grip down " + ev.getRawY() + " v " + (v != null) + " shown " + (v != null && v.shown)
+                        + " mode " + (v != null ? v.mode : -1) + " strip " + (v != null ? v.homeBottom() - v.gripStrip() : 0f));
+            }
+            if (v == null || !v.shown || !v.isAttachedToWindow() || v.mode != M_NONE || v.closeOut) return;
+            v.getLocationOnScreen(GRIP_AT);
+            float y = ev.getRawY() - GRIP_AT[1];
+            // only the strip the view itself never gets (above it, its own touches do the same)
+            if (y < v.homeBottom() - v.gripStrip()) return;
+            gripTracking = true;
+            gripX = ev.getRawX();
+            gripY = ev.getRawY();
+            gripDown = ev.getDownTime();
+            return;
+        }
+        if (!gripTracking || v == null) return;
+        boolean end = act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL;
+        if (!gripTaken) {
+            if (act == MotionEvent.ACTION_MOVE) {
+                float dx = ev.getRawX() - gripX;
+                float dy = ev.getRawY() - gripY;
+                if (dy < -v.slop && -dy > Math.abs(dx)) {
+                    gripTaken = true;
+                    if (gripLog < 30) {
+                        gripLog++;
+                        XLog.i("bottom grip taken");
+                    }
+                    BottomGrip.pilfer();
+                    v.getLocationOnScreen(GRIP_AT);
+                    MotionEvent d = MotionEvent.obtain(gripDown, ev.getEventTime(), MotionEvent.ACTION_DOWN,
+                            gripX - GRIP_AT[0], gripY - GRIP_AT[1], 0);
+                    try {
+                        v.onTouchEvent(d);
+                    } finally {
+                        d.recycle();
+                    }
+                    v.feedGrip(ev);
+                } else if (Math.abs(dx) > v.slop || dy > v.slop) {
+                    gripTracking = false;
+                }
+            } else if (end) {
+                gripTracking = false;
+            }
+            return;
+        }
+        v.feedGrip(ev);
+        if (end) gripTracking = false;
+    }
+
+    private void feedGrip(MotionEvent ev) {
+        getLocationOnScreen(GRIP_AT);
+        MotionEvent e = MotionEvent.obtain(ev);
+        e.setLocation(ev.getRawX() - GRIP_AT[0], ev.getRawY() - GRIP_AT[1]);
+        try {
+            onTouchEvent(e);
+        } finally {
+            e.recycle();
+        }
+    }
+
+    /** The bottom strip One UI's gesture window covers (its height is not ours to read: the bar's zone or the inset). */
+    private float gripStrip() {
+        float g = 0f;
+        try {
+            android.view.WindowInsets wi = getRootWindowInsets();
+            if (wi != null) g = wi.getInsets(android.view.WindowInsets.Type.systemGestures()).bottom;
+        } catch (Throwable ignored) {
+            // the bar's zone
+        }
+        return Math.max(HOME_ZONE * u, g);
+    }
+
     /**
      * 3.09: the bar's grip. It sits in the system gesture strip at the bottom, where One UI's gesture window
      * (SGestureOverlayWindow, the bottom 100 px on the cover screen) takes every touch, so the grip also reaches
@@ -501,7 +604,7 @@ final class NotifCenter extends View {
     private void homeCommit(float vy) {
         mode = M_DONE;
         performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-        closeTo(sheetH(), vy, true);
+        closeTo(1.25f * sheetH(), vy, true); // past the end: the spring's slow tail is spent off the screen
     }
 
     // ---- 3.09: closing from the bar as iOS's sheet: the whole notification center follows the finger up 1:1
@@ -528,6 +631,90 @@ final class NotifCenter extends View {
     /** 0 sheet in place … 1 gone. */
     float closeK() {
         return clamp(closeLift / sheetH());
+    }
+
+    /**
+     * 3.09: opening, the sheet comes down with the shade's expansion (the finger, then One UI's own release), as
+     * it goes up when closing; sliding between the panels, the rows go up under the top as the notifications
+     * leave and come down as they arrive (as Control Center's rows do).
+     */
+    private float openLift() {
+        if (ControlCenter.splitState == SLIDING) return (1f - ncShare()) * sheetH();
+        return openL;
+    }
+
+    /** The backdrop's share while the shade opens (1 once open): with the sheet, so with the finger. */
+    private float openFade() {
+        return 1f - clamp(openL / sheetH());
+    }
+
+    // One UI's expansion reaches 1 about halfway down the screen, so a sheet put by it ran ahead of the finger:
+    // while the finger is down the sheet's edge is where the finger has pulled it (ShadeExpansionChangeEvent
+    // .dragDownPxAmount); let go, it goes on from there with One UI's own settle (or a sheet spring once One UI
+    // is already fully open), with no jump.
+    /** The sheet's lift while opening (px above its place). */
+    private float openL;
+    private boolean openTracked;
+    private float relL, relP;
+    private ValueAnimator openAnim;
+
+    /** From Entry's onPanelExpansionChanged hook. One UI's ShadeExpansionChangeEvent has no drag pixels (AOSP's
+     *  dragDownPxAmount): the finger comes from the gesture monitor (BottomGrip) instead. */
+    static void onShadeEvent(Object e) {
+    }
+
+    /** Each frame before painting: where the opening sheet is. */
+    private void stepOpen() {
+        float h = sheetH();
+        if (ControlCenter.splitState == SLIDING) return;
+        // the sheet's edge under the finger (the gesture monitor's touch; One UI's event has no pixels)
+        float fy = -1f;
+        if (fingerDown) {
+            getLocationOnScreen(GRIP_AT);
+            fy = fingerRawY - GRIP_AT[1];
+        }
+        boolean finger = ControlCenter.tracking && fy > 0f && progress > 0f;
+        if (finger && closeLift <= 0.5f) {
+            if (openAnim != null) openAnim.cancel();
+            openAnim = null;
+            openL = Math.max(0f, h - fy);
+            openTracked = true;
+            relL = openL;
+            relP = progress;
+            return;
+        }
+        if (openAnim != null && openAnim.isRunning()) return;
+        if (openTracked) {
+            openTracked = false;
+            if (relL > 0.5f && relP >= 0.999f) {
+                // One UI is open already: the rest of the way on the sheet spring
+                final float from = relL;
+                openAnim = ValueAnimator.ofFloat(0f, 1f);
+                Motion.spring(openAnim, Motion.SHEET_RESPONSE, 1f, 0f);
+                openAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    @Override
+                    public void onAnimationUpdate(ValueAnimator a) {
+                        openL = from * (1f - (Float) a.getAnimatedValue());
+                        invalidate();
+                        HiFps.on(NotifCenter.this);
+                    }
+                });
+                openAnim.start();
+                return;
+            }
+        }
+        if (relL > 0.5f) {
+            // let go part way: One UI settles its expansion; the sheet goes on from where it was
+            if (progress >= relP) {
+                openL = relP >= 0.999f ? 0f : relL * clamp((1f - progress) / (1f - relP));
+            } else {
+                openL = relL + (h - relL) * clamp((relP - progress) / Math.max(0.001f, relP));
+            }
+            if (progress >= 0.999f && openL <= 0.5f) relL = 0f;
+            return;
+        }
+        // not pulled by a finger (opened from a button, a shortcut): with One UI's expansion
+        openL = progress >= 0.999f ? 0f : (1f - progress) * h;
     }
 
     /** How much of the backdrop (blur, dim, tint) is left while the sheet goes up: 1 … 0 by 90 % of the way. */
@@ -613,9 +800,9 @@ final class NotifCenter extends View {
 
     /** The glass lip along the sheet's bottom edge (yb): a soft shadow on what it uncovers, a light inner lip,
      *  a specular rim and iOS 27's dark outer line; all appear over the first 24 pt of the lift. */
-    private void drawSheetEdge(Canvas c, float yb) {
+    private void drawSheetEdge(Canvas c, float yb, float lift) {
         float w = getWidth();
-        float k = clamp(closeLift / (24f * u));
+        float k = clamp(lift / (24f * u));
         if (k <= 0.004f || w <= 0f) return;
         if (edgeShadow == null || edgeFor != u) {
             edgeFor = u;
@@ -1258,6 +1445,7 @@ final class NotifCenter extends View {
                     && v.isAttachedToWindow();
             v.show(want, ControlCenter.expansion);
             v.follow();
+            if (v.shown && ControlCenter.splitState == SLIDING) v.invalidate(); // 3.09: rows ride the slide
         } catch (Throwable t) {
             XLog.e("notification center: update", t);
         }
@@ -1548,12 +1736,18 @@ final class NotifCenter extends View {
     }
 
     private void show(boolean want, float expansion) {
+        float was = progress;
         progress = Math.max(0f, Math.min(1f, expansion));
+        if (shown && progress != was) {
+            invalidate(); // 3.09: the sheet follows the shade's expansion
+            HiFps.on(this);
+        }
         if (want && !shown) {
             shown = true;
             shownAt = SystemClock.uptimeMillis();
             closeReset();
             NavHint.hide(getContext()); // 3.09: no second bar under the home bar (gesture navigation)
+            BottomGrip.install(this); // 3.09: a swipe up from the very bottom closes it too
             openStacks.clear();
             expanded.clear();
             scrollY = 0f;
@@ -1563,7 +1757,13 @@ final class NotifCenter extends View {
             moving.clear();
             stackedAt.clear();
             tabPos = tab;
-            t = 0f;
+            // 3.09: no timed entrance: the sheet comes down with the shade (openLift), as it goes up when closing
+            t = END;
+            if (openAnim != null) openAnim.cancel();
+            openAnim = null;
+            openTracked = false;
+            relL = 0f;
+            openL = sheetH();
             lastFrame = 0L;
             lastStep = 0L;
             textAt = 0L;
@@ -1819,7 +2019,8 @@ final class NotifCenter extends View {
         if (!through && !ours && sn == null) return;
         // 3.09: closing from the bar, the blur thins out and the dim lifts with the finger
         float cf = closeFade();
-        float s = smooth((t - BLUR_AT) / BLUR_MS) * cf;
+        float of = openFade(); // 3.09: opening, the blur and dim grow with the shade
+        float s = smooth((t - BLUR_AT) / BLUR_MS) * cf * of;
         float rest = 1f - clamp((t - DARK_AT) / DARK_MS);
         float dim = 1f - rest * rest;
         if (!through) {
@@ -1828,7 +2029,7 @@ final class NotifCenter extends View {
             }
             if (ours) drawShot(c, full, mid, sharp, in, s);
         }
-        float da = dim * (through || sn != null ? 1f : in);
+        float da = dim * of * (through || sn != null ? 1f : in);
         // One UI's window blur can run ahead of our clock (a quick swipe): dim at least as much
         // as it blurs, so the blur never shows undimmed (a grey veil) for a moment.
         if (through) da = Math.max(da, SystemBlur.tonePart());
@@ -2472,6 +2673,10 @@ final class NotifCenter extends View {
         // so the rows moving as a stack or a card opens are seen (from the old Fold build).
         // 3.03: as in ControlCenter73_1.zip: AnimationKit's content spring (0.3 s, 0.8);
         // "Старые анимации": 2.92's soft one (k 60, c 11.6)
+        if (pullStack != null) {
+            pullRows(); // 3.09: the finger holds the rows
+            return true;
+        }
         float w = (float) Math.sqrt(Motion.rowK());
         float z = Motion.rowC() / (2f * w);
         long nowMs = SystemClock.uptimeMillis();
@@ -2662,6 +2867,8 @@ final class NotifCenter extends View {
         // The font chosen in the module's settings came in (or changed) after the first layout.
         if (laidOut && Symbols.text() != fontsTf) laidOut = false;
         if (!laidOut) layoutRows();
+        stepOpen(); // 3.09: the opening sheet follows the finger
+        BottomGrip.install(this); // 3.09: once on the screen (no display yet at show)
         boolean busy = stepRows(now);
         if (stepPress()) busy = true;
         paint(c, t, now);
@@ -2677,7 +2884,7 @@ final class NotifCenter extends View {
 
     private void paint(Canvas c, float t, long now) {
         lensUsed = 0;
-        float lift = closeLift;
+        float lift = closeLift + openLift();
         float sheetBottom = sheetH() - lift;
         drawBackdrop(c, t, now);
         int sheet = c.save();
@@ -2803,7 +3010,7 @@ final class NotifCenter extends View {
         }
         c.restoreToCount(save);
         c.restoreToCount(sheet);
-        if (lift > 0.5f) drawSheetEdge(c, sheetBottom);
+        if (lift > 0.5f && ControlCenter.splitState != SLIDING) drawSheetEdge(c, sheetBottom, lift);
         drawHomeBar(c);
     }
 
@@ -3971,6 +4178,8 @@ final class NotifCenter extends View {
     private static final int M_DONE = 7;
     /** 3.07: pulling the bar at the bottom up (it closes the shade past HOME_COMMIT). */
     private static final int M_HOME = 8;
+    /** 3.09: pulling a stack open with the finger. */
+    private static final int M_PULL = 9;
     private boolean barDown;
     private boolean scrubbing;
     private float barFrac;
@@ -4087,6 +4296,13 @@ final class NotifCenter extends View {
                     releaseSkip();
                     requestDisallow(true);
                 }
+                if (mode == M_PULL) {
+                    float raw = (y - pullY0) / Math.max(1f, pullD);
+                    pullF = raw <= 1f ? Math.max(0f, raw) : 1f + rubberBand(raw - 1f, 0.15f);
+                    invalidate();
+                    HiFps.on(this);
+                    return true;
+                }
                 if (mode == M_HOME) {
                     // 3.09: the sheet follows the finger 1:1 (down past where it rests it gives like rubber)
                     float lift = closeBase - dy;
@@ -4164,6 +4380,12 @@ final class NotifCenter extends View {
                             setCloseLift(closeBase - dy);
                             return true;
                         }
+                        if (dy > 0f && downRow != null && downRow.type == R_STACK
+                                && downRow.stackId != null && !openStacks.contains(downRow.stackId)) {
+                            // 3.09: pulled down, a stack opens with the finger
+                            startPull(downRow, y);
+                            return true;
+                        }
                         boolean canScroll = dy < 0f || scrollY > 0f;
                         mode = canScroll ? M_SCROLL : M_IGNORE;
                         if (canScroll) requestDisallow(true);
@@ -4197,6 +4419,15 @@ final class NotifCenter extends View {
                 return true;
             }
             case MotionEvent.ACTION_UP: {
+                if (mode == M_PULL) {
+                    velocity.computeCurrentVelocity(1000);
+                    float pv = velocity.getYVelocity() / Math.max(1f, pullD);
+                    // where it is heading decides (projection, v x 0.099 s); a flick down opens it
+                    float proj = pullF + pv * Motion.SHEET_PROJECTION;
+                    endPull(proj >= 0.35f || (pv * pullD > Math.max(flingMin, 500f * u) && pullF > 0.05f), pv);
+                    endTouch();
+                    return true;
+                }
                 if (mode == M_HOME) {
                     velocity.computeCurrentVelocity(1000);
                     float hv = velocity.getYVelocity();
@@ -4243,7 +4474,10 @@ final class NotifCenter extends View {
                         && downRow.item != null) {
                     // 3.04: a card caught mid-way and let go: it goes on back (no tap)
                     settle(downRow.item.key, 0f, false);
-                } else if (mode == M_NONE && !longFired && !downCaught) {
+                } else if (mode == M_NONE && !longFired && !downCaught
+                        && Math.hypot(x - downX, y - downY) <= 2f * slop) {
+                    // 3.09: a tap only where the finger came down (a swipe whose moves went elsewhere ended
+                    // here as a "tap" far from its start and opened a notification)
                     tap(x, y);
                 }
                 endTouch();
@@ -4259,6 +4493,7 @@ final class NotifCenter extends View {
                 if (mode == M_TAB) slideTab(tab);
                 if (mode == M_SCROLL) bandBack(0f);
                 if (mode == M_HOME) closeTo(0f, 0f, false);
+                if (mode == M_PULL) endPull(false, 0f);
                 endTouch();
                 return true;
             default:
@@ -4946,6 +5181,17 @@ final class NotifCenter extends View {
                         return;
                     }
                 }
+                foldStack(r);
+                return;
+            case R_HEADER:
+            case R_EMPTY:
+            default:
+                Launch.collapse();
+        }
+    }
+
+    /** The fold row's "show less": the stack closes (its rows spring back into it). */
+    private void foldStack(Row r) {
                 {
                     t = Math.max(t, END);
                     float[] fm = moving.get(r.key);
@@ -4961,12 +5207,108 @@ final class NotifCenter extends View {
                 for (Item it : r.stackItems) expanded.remove(it.key);
                 laidOut = false;
                 invalidate();
-                return;
-            case R_HEADER:
-            case R_EMPTY:
-            default:
-                Launch.collapse();
+    }
+
+    // ---- 3.09: a stack pulled open with the finger. It opens as a tap opens it (the layout changes and every row
+    // gets a spring from where it was), but while the finger is down each row stands at the pull's share of its way
+    // (position, height, scale, fade); let go, the same springs carry on with the finger's speed, or the stack folds
+    // back if the pull is heading back (projection).
+
+    private String pullStack;
+    private float pullF, pullD, pullY0;
+    private boolean pullCapture;
+    /** key -> {y, alpha, h, scale} where the row was when the pull began. */
+    private final Map<String, float[]> pullFrom = new HashMap<>();
+
+    private void startPull(Row r, float y) {
+        mode = M_PULL;
+        if (longPress != null) removeCallbacks(longPress);
+        releaseSkip();
+        requestDisallow(true);
+        t = Math.max(t, END);
+        badgeFade.put(r.item.key, new long[]{r.stackItems.size(), SystemClock.uptimeMillis()});
+        openStacks.add(r.stackId);
+        laidOut = false;
+        pullStack = r.stackId;
+        pullF = 0f;
+        pullD = 120f * u;
+        pullY0 = y;
+        pullCapture = true;
+        pullFrom.clear();
+        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        invalidate();
+    }
+
+    /** From stepRows while pulling: the rows at the pull's share of their way. */
+    private void pullRows() {
+        if (pullCapture) {
+            pullCapture = false;
+            float far = 0f;
+            for (Row r : rows) {
+                float[] m = moving.get(r.key);
+                if (m == null) continue;
+                float[] g = r.type == R_CARD && r.item != null ? grow.get(r.key) : null;
+                pullFrom.put(r.key, new float[]{m[0], m[2], g != null ? g[0] : (r.item != null ? r.item.h : 0f),
+                        g != null ? g[2] : 1f});
+                far = Math.max(far, Math.abs(r.y - m[0]));
+            }
+            // the finger moves the farthest row about 1:1 at first
+            pullD = Math.max(80f * u, far * 0.8f);
         }
+        float f = pullF;
+        for (Row r : rows) {
+            float[] from = pullFrom.get(r.key);
+            float[] m = moving.get(r.key);
+            if (from == null || m == null) continue;
+            m[0] = from[0] + (r.y - from[0]) * f;
+            m[1] = 0f;
+            m[2] = Math.min(1f, from[1] + (1f - from[1]) * Math.min(1f, f));
+            if (r.type == R_CARD && r.item != null) {
+                float[] g = grow.get(r.key);
+                if (g != null) {
+                    g[0] = from[2] + (r.item.h - from[2]) * f;
+                    g[1] = 0f;
+                    g[2] = from[3] + (1f - from[3]) * f;
+                    g[3] = 0f;
+                }
+            }
+        }
+    }
+
+    private void endPull(boolean open, float fv) {
+        String id = pullStack;
+        pullStack = null;
+        pullCapture = false;
+        if (open) {
+            // the springs carry on from here with the finger's speed (the share's speed x each row's way)
+            fv = Math.max(-12f, Math.min(12f, fv));
+            for (Row r : rows) {
+                float[] from = pullFrom.get(r.key);
+                float[] m = moving.get(r.key);
+                if (from == null || m == null) continue;
+                m[1] = (r.y - from[0]) * fv;
+                if (r.type == R_CARD && r.item != null) {
+                    float[] g = grow.get(r.key);
+                    if (g != null) {
+                        g[1] = (r.item.h - from[2]) * fv;
+                        g[3] = (1f - from[3]) * fv;
+                    }
+                }
+            }
+        } else if (id != null) {
+            Row fold = null;
+            for (Row r : rows) {
+                if (r.type == R_FOLD && id.equals(r.stackId)) fold = r;
+            }
+            if (fold != null) {
+                foldStack(fold);
+            } else {
+                openStacks.remove(id);
+                laidOut = false;
+            }
+        }
+        pullFrom.clear();
+        invalidate();
     }
 
     /** The capsule's travel from Priority to Recent, as drawSeg lays it out. */

@@ -1,11 +1,14 @@
 .class Ldev/flexy/controlcenter/NotifCenter$5;
-.super Lde/robv/android/xposed/XC_MethodHook;
+.super Ljava/lang/Object;
 .source "NotifCenter.java"
+
+# interfaces
+.implements Ljava/lang/Runnable;
 
 
 # annotations
-.annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->installHooks(Ljava/lang/ClassLoader;)V
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Ldev/flexy/controlcenter/NotifCenter;
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -14,57 +17,81 @@
 .end annotation
 
 
-# direct methods
-.method constructor <init>()V
-    .registers 1
+# instance fields
+.field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 882
-    invoke-direct {p0}, Lde/robv/android/xposed/XC_MethodHook;-><init>()V
+
+# direct methods
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;)V
+    .registers 2
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x8010
+        }
+        names = {
+            null
+        }
+    .end annotation
+
+    .line 1017
+    iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$5;->this$0:Ldev/flexy/controlcenter/NotifCenter;
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
 .end method
 
 
 # virtual methods
-.method protected afterHookedMethod(Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;)V
-    .registers 3
+.method public run()V
+    .registers 4
 
-    .line 886
-    :try_start_0
-    iget-object v0, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
+    .line 1020
+    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$5;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    instance-of v0, v0, Landroid/service/notification/NotificationListenerService;
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->shown:Z
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->access$100(Ldev/flexy/controlcenter/NotifCenter;)Z
 
-    if-eqz v0, :cond_d
+    move-result v0
 
-    .line 887
-    iget-object p1, p1, Lde/robv/android/xposed/XC_MethodHook$MethodHookParam;->thisObject:Ljava/lang/Object;
+    if-nez v0, :cond_9
 
-    check-cast p1, Landroid/service/notification/NotificationListenerService;
+    return-void
 
-    # setter for: Ldev/flexy/controlcenter/NotifCenter;->listener:Landroid/service/notification/NotificationListenerService;
-    invoke-static {p1}, Ldev/flexy/controlcenter/NotifCenter;->access$702(Landroid/service/notification/NotificationListenerService;)Landroid/service/notification/NotificationListenerService;
+    .line 1021
+    :cond_9
+    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$5;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-    .line 889
-    :cond_d
-    # invokes: Ldev/flexy/controlcenter/NotifCenter;->changed()V
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$800()V
-    :try_end_10
-    .catchall {:try_start_0 .. :try_end_10} :catchall_11
+    invoke-virtual {v0}, Ldev/flexy/controlcenter/NotifCenter;->invalidate()V
 
-    .line 892
-    goto :goto_17
+    .line 1022
+    # getter for: Ldev/flexy/controlcenter/NotifCenter;->MAIN:Landroid/os/Handler;
+    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$700()Landroid/os/Handler;
 
-    .line 890
-    :catchall_11
-    move-exception p1
+    move-result-object v0
 
-    .line 891
-    const-string v0, "notification center: listener"
+    invoke-static {}, Ldev/flexy/controlcenter/Media;->has()Z
 
-    invoke-static {v0, p1}, Ldev/flexy/controlcenter/XLog;->e(Ljava/lang/String;Ljava/lang/Throwable;)V
+    move-result v1
 
-    .line 893
-    :goto_17
+    if-eqz v1, :cond_21
+
+    invoke-static {}, Ldev/flexy/controlcenter/Media;->playing()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_21
+
+    const-wide/16 v1, 0x1f4
+
+    goto :goto_23
+
+    :cond_21
+    const-wide/16 v1, 0x3a98
+
+    :goto_23
+    invoke-virtual {v0, p0, v1, v2}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+
+    .line 1023
     return-void
 .end method

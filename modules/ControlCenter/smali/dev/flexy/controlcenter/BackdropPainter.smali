@@ -847,7 +847,7 @@
 
 
 # virtual methods
-.method appear()F
+.method appear0()F
     .registers 8
 
     .prologue
@@ -1823,4 +1823,16 @@
     move-result-object v0
 
     return-object v0
+.end method
+
+# 3.09: closing Control Center by the finger, its screen capture backdrop (blur and dim) melts with it
+.method appear()F
+    .registers 3
+
+    invoke-virtual {p0}, Ldev/flexy/controlcenter/BackdropPainter;->appear0()F
+    move-result v0
+    invoke-static {}, Ldev/flexy/controlcenter/CcClose;->fade()F
+    move-result v1
+    mul-float/2addr v0, v1
+    return v0
 .end method

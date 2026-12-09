@@ -33,8 +33,23 @@ final class CcClose {
     private CcClose() {
     }
 
+    /** How far up all rows are tucked away (the last row too: it lingered at the end when this was 0.6 H). */
     private static float travel(CCView cc) {
-        return Math.max(1f, cc.getHeight() * 0.6f);
+        float span = 0f;
+        try {
+            fields(cc);
+            List<?> pages = (List<?>) fPages.get(cc);
+            if (pages != null && !pages.isEmpty()) {
+                int last = 0;
+                for (Object m : (List<?>) pages.get(0)) {
+                    if (!fHidden.getBoolean(m)) last = Math.max(last, fRow.getInt(m));
+                }
+                span = last * (cc.u() + cc.gap()) + (TUCK_PT + 6f) * cc.pt();
+            }
+        } catch (Throwable ignored) {
+            // the screen's share
+        }
+        return Math.max(1f, Math.max(span, cc.getHeight() * 0.4f));
     }
 
     /** 0 rows in place ... 1 gone. */
@@ -115,7 +130,8 @@ final class CcClose {
             float proj = lift - vy * Motion.SHEET_PROJECTION;
             boolean go = !cancelled && (proj >= 0.3f * travel(cc)
                     || (vy < -Math.max(500f * pt, 1f) && lift > 8f * pt));
-            springTo(cc, go ? travel(cc) : 0f, go ? Math.min(0f, vy) : vy, go);
+            // going: aimed past the end, so the spring's slow tail is spent off the screen (the last row hung there)
+            springTo(cc, go ? 1.25f * travel(cc) : 0f, go ? Math.min(0f, vy) : vy, go);
         } catch (Throwable th) {
             XLog.e("cc close up", th);
             springTo(cc, 0f, 0f, false);

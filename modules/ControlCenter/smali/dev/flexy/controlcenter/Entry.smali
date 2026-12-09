@@ -436,6 +436,7 @@
 
     .line 174
     :cond_1d
+    invoke-static {v0}, Ldev/flexy/controlcenter/NotifCenter;->onShadeEvent(Ljava/lang/Object;)V
     sget-object v1, Ldev/flexy/controlcenter/Entry;->FRACTION:Ldev/flexy/controlcenter/Entry$CachedField;
 
     const/high16 v2, 0x3f800000    # 1.0f

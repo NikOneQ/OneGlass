@@ -3,12 +3,12 @@
 .source "NotifCenter.java"
 
 # interfaces
-.implements Ljava/lang/Runnable;
+.implements Ljava/util/Comparator;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Ldev/flexy/controlcenter/NotifCenter;->loadCustom()V
+    value = Ldev/flexy/controlcenter/NotifCenter;->reload()V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -16,48 +16,33 @@
     name = null
 .end annotation
 
+.annotation system Ldalvik/annotation/Signature;
+    value = {
+        "Ljava/lang/Object;",
+        "Ljava/util/Comparator<",
+        "Ldev/flexy/controlcenter/NotifCenter$Item;",
+        ">;"
+    }
+.end annotation
+
 
 # instance fields
 .field final synthetic this$0:Ldev/flexy/controlcenter/NotifCenter;
 
-.field final synthetic val$ctx:Landroid/content/Context;
-
-.field final synthetic val$into:Ljava/util/HashMap;
-
-.field final synthetic val$stamps:Ljava/util/HashMap;
-
 
 # direct methods
-.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;Landroid/content/Context;Ljava/util/HashMap;Ljava/util/HashMap;)V
-    .registers 5
+.method constructor <init>(Ldev/flexy/controlcenter/NotifCenter;)V
+    .registers 2
     .annotation system Ldalvik/annotation/MethodParameters;
         accessFlags = {
-            0x8010,
-            0x1010,
-            0x1010,
-            0x1010
+            0x8010
         }
         names = {
-            null,
-            null,
-            null,
             null
         }
     .end annotation
 
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()V"
-        }
-    .end annotation
-
-    .line 2203
-    iput-object p2, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$ctx:Landroid/content/Context;
-
-    iput-object p3, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$into:Ljava/util/HashMap;
-
-    iput-object p4, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$stamps:Ljava/util/HashMap;
-
+    .line 2219
     iput-object p1, p0, Ldev/flexy/controlcenter/NotifCenter$13;->this$0:Ldev/flexy/controlcenter/NotifCenter;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -67,34 +52,42 @@
 
 
 # virtual methods
-.method public run()V
+.method public compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
     .registers 5
 
-    .line 2206
-    iget-object v0, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$ctx:Landroid/content/Context;
+    .line 2222
+    iget-wide v0, p2, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
 
-    iget-object v1, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$into:Ljava/util/HashMap;
+    iget-wide p1, p1, Ldev/flexy/controlcenter/NotifCenter$Item;->when:J
 
-    iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$stamps:Ljava/util/HashMap;
+    invoke-static {v0, v1, p1, p2}, Ljava/lang/Long;->compare(JJ)I
 
-    invoke-static {v0, v1, v2}, Ldev/flexy/controlcenter/NcIcons;->load(Landroid/content/Context;Ljava/util/Map;Ljava/util/Map;)V
+    move-result p1
 
-    .line 2207
-    # getter for: Ldev/flexy/controlcenter/NotifCenter;->MAIN:Landroid/os/Handler;
-    invoke-static {}, Ldev/flexy/controlcenter/NotifCenter;->access$600()Landroid/os/Handler;
+    return p1
+.end method
 
-    move-result-object v0
+.method public bridge synthetic compare(Ljava/lang/Object;Ljava/lang/Object;)I
+    .registers 3
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x1000,
+            0x1000
+        }
+        names = {
+            null,
+            null
+        }
+    .end annotation
 
-    new-instance v1, Ldev/flexy/controlcenter/NotifCenter$13$1;
+    .line 2219
+    check-cast p1, Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    iget-object v2, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$into:Ljava/util/HashMap;
+    check-cast p2, Ldev/flexy/controlcenter/NotifCenter$Item;
 
-    iget-object v3, p0, Ldev/flexy/controlcenter/NotifCenter$13;->val$stamps:Ljava/util/HashMap;
+    invoke-virtual {p0, p1, p2}, Ldev/flexy/controlcenter/NotifCenter$13;->compare(Ldev/flexy/controlcenter/NotifCenter$Item;Ldev/flexy/controlcenter/NotifCenter$Item;)I
 
-    invoke-direct {v1, p0, v2, v3}, Ldev/flexy/controlcenter/NotifCenter$13$1;-><init>(Ldev/flexy/controlcenter/NotifCenter$13;Ljava/util/HashMap;Ljava/util/HashMap;)V
+    move-result p1
 
-    invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
-
-    .line 2220
-    return-void
+    return p1
 .end method
