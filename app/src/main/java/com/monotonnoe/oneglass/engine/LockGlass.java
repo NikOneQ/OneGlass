@@ -590,7 +590,10 @@ final class LockGlass {
                         .getRealSize(size);
                 float cover = Math.max(Math.min(size.x, size.y) / (float) o.outWidth,
                         Math.max(size.x, size.y) / (float) o.outHeight);
-                float keep = Math.min(1f, cover * 0.5f);
+                // The screen's own size: at half of it (as before) the cover's 1248 x 1972 picture
+                // came at 624 x 986 while the unfolded screen's came whole (its rounding), and the
+                // cover's clock refracted a picture twice as soft: grey, matte digits there.
+                float keep = Math.min(1f, cover);
                 int sample = 1;
                 while (sample * 2 <= 1f / keep) sample *= 2;
                 in.getChannel().position(0);
